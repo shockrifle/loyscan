@@ -108,6 +108,7 @@
     <string name="looks_like_card_from">It looks like a card from:</string>
     <string name="scanned_format">Scanned · %1$s</string>
     <string name="looks_like_store_card">This looks like a %1$s card</string>
+    <string name="store_already_listed">%1$s is already in the store list</string>
     <string name="use_store">Use %1$s</string>
     <string name="scanned_number_format">Scanned · %1$s · %2$s</string>
     <string name="number_entered_by_hand">Number entered by hand</string>

@@ -401,6 +401,54 @@ class CustomStoreScreenTest {
     }
 
     @Test
+    fun aNameEqualToAStoresName_saysItIsListed_useOpensItsCardForm_andCreateStillWorks() { // #188
+        stores.stores.value = listOf(aStore(id = "tesco", name = "Tesco"))
+        setScreen(CustomStore(manualEntry = true))
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextReplacement("tesco")
+
+        composeRule.onNodeWithText("Tesco is already in the store list").assertIsDisplayed()
+        composeRule.onNodeWithText("Create").performScrollTo().assertIsEnabled()
+        composeRule.onNodeWithText("Use Tesco").performClick()
+
+        composeRule.runOnIdle { assertThat(usedStores).containsExactly("tesco") }
+    }
+
+    @Test
+    fun aNameOtherThanAnyStores_saysNothingIsListed() { // #188
+        stores.stores.value = listOf(aStore(id = "tesco", name = "Tesco"))
+        setScreen(CustomStore(manualEntry = true))
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextReplacement("Tesco Express")
+
+        composeRule.onNodeWithText("already in the store list", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Use Tesco").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theNameHint_isTranslated() { // #188
+        stores.stores.value = listOf(aStore(id = "tesco", name = "Tesco"))
+        setScreen(CustomStore(manualEntry = true))
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextReplacement("tesco")
+        val shown = ShownTexts(composeRule)
+        shown.collect()
+
+        shown.assertSeen("Tesco már szerepel a boltok között")
+        shown.assertSeen("Tesco használata")
+        shown.assertEveryTextIsTranslated("tesco")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_aNameHintForALongName_fits() { // #188
+        stores.stores.value = listOf(aStore(id = "long", name = "Corner Shop And Bakery Of The Old Town"))
+        setScreen(CustomStore(manualEntry = true), fontScale = 2f)
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextReplacement("corner shop and bakery of the old town")
+
+        composeRule.onNodeWithText("Use Corner Shop And Bakery Of The Old Town").assertExists()
+        composeRule.assertTextFitsAndDoesNotOverlap()
+    }
+
+    @Test
     fun theEditForm_showsNoScanLine() { // #188
         stores.stores.value = listOf(aStore(id = "custom", name = "My Shop", isCustom = true))
         setScreen(CustomStore("custom"))

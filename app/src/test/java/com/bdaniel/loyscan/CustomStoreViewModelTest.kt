@@ -38,7 +38,8 @@ class CustomStoreViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val now = Instant.parse("2026-10-22T10:00:00Z")
-    private val stores = FakeStoreRepository(listOf(aStore(id = "existing", name = "Existing Store")))
+    private val existing = aStore(id = "existing", name = "Existing Store")
+    private val stores = FakeStoreRepository(listOf(existing))
     private val cards = FakeLoyaltyCardRepository()
     // 8 digits, the last a Luhn check digit (12345674 is valid); the same rule for GS1-128, for QR, and starting with 9.
     private val rule = CardNumberRule(
@@ -111,6 +112,85 @@ class CustomStoreViewModelTest {
         stores.stores.value = listOf(ruledStore)
         viewModel(SavedStateHandle(route = CustomStore(manualEntry = true))).state.test {
             assertThat(expectMostRecentItem().scanSuggestions).isEmpty()
+        }
+    }
+
+    @Test
+    fun aNameEqualToAStoresNameOrAlias_hintsAtThatStore_andTheStoreCanStillBeCreated() = runTest { // #188
+        val tesco = aStore(id = "tesco", name = "Tesco", aliases = listOf("Tesco Clubcard"))
+        val gym = aStore(id = "gym", name = "Gym", isCustom = true) // the user's own stores too: a duplicate name
+        stores.stores.value = listOf(existing, tesco, gym)
+        val viewModel = viewModel(SavedStateHandle(route = CustomStore(manualEntry = true)))
+        viewModel.state.test {
+            viewModel.onNameChange(" existing STORE ")
+            expectMostRecentItem().let { state ->
+                assertThat(state.nameMatches).containsExactly(existing)
+                assertThat(state.canSave).isTrue()
+            }
+            viewModel.onNameChange("tesco clubcard")
+            assertThat(expectMostRecentItem().nameMatches).containsExactly(tesco)
+            viewModel.onNameChange("GYM")
+            assertThat(expectMostRecentItem().nameMatches).containsExactly(gym)
+        }
+    }
+
+    @Test
+    fun aNameHoldingOnlyPartOfAStoresName_hintsAtNoStore() = runTest { // #188
+        stores.stores.value = listOf(aStore(id = "tesco", name = "Tesco"))
+        val viewModel = viewModel(SavedStateHandle(route = CustomStore(manualEntry = true)))
+        viewModel.state.test {
+            viewModel.onNameChange("Tesco Express")
+            assertThat(expectMostRecentItem().nameMatches).isEmpty()
+            viewModel.onNameChange("Tes")
+            assertThat(expectMostRecentItem().nameMatches).isEmpty()
+        }
+    }
+
+    @Test
+    fun theEditForm_hintsAtNoStore() = runTest { // #188: the hint is for a new store
+        stores.stores.value = listOf(custom, aStore(id = "tesco", name = "Tesco"))
+        val viewModel = editViewModel()
+        viewModel.state.test {
+            viewModel.onNameChange("Tesco")
+            assertThat(expectMostRecentItem().nameMatches).isEmpty()
+        }
+    }
+
+    @Test
+    fun aStoreTheScanSuggests_isNotHintedAtAgainByName() = runTest { // #188: one Use <store> per store
+        stores.stores.value = listOf(ruledStore)
+        val viewModel = viewModel(SavedStateHandle(route = CustomStore(scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128)))
+        viewModel.state.test {
+            viewModel.onNameChange("Ruled Store")
+            expectMostRecentItem().let { state ->
+                assertThat(state.scanSuggestions).containsExactly(ruledStore)
+                assertThat(state.nameMatches).isEmpty()
+            }
+        }
+    }
+
+    @Test
+    fun theCreatedStore_isNotHintedAtByItsOwnName() = runTest { // #188: the list then holds it, under the typed name
+        stores.stores.value = emptyList()
+        val viewModel = viewModel(SavedStateHandle(route = CustomStore(manualEntry = true)))
+        viewModel.state.test {
+            viewModel.onNameChange("My Shop")
+            viewModel.save()
+            val created = expectMostRecentItem()
+            assertThat(created.createdStoreId).isNotNull()
+            assertThat(stores.stores.value.map { it.name }).containsExactly("My Shop")
+            assertThat(created.nameMatches).isEmpty()
+        }
+    }
+
+    @Test
+    fun theNameHint_isBackAfterProcessDeath() = runTest { // #188: the name is in the saved state
+        stores.stores.value = listOf(aStore(id = "tesco", name = "Tesco"))
+        val handle = SavedStateHandle(route = CustomStore(manualEntry = true))
+        viewModel(handle).onNameChange("tesco")
+
+        viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })).state.test {
+            assertThat(expectMostRecentItem().nameMatches.map { it.id }).containsExactly("tesco")
         }
     }
 

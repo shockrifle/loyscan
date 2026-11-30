@@ -55,7 +55,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `StorePickerScreenTest.inHungarian_everyTextOnThePicker_isTranslated`, `CardFormScreenTest.inHungarian_…`
   (`everyTextOnTheNewCardForm_isTranslated` walks the number checks, the photo menu, the crop screen and a failed
   save; one small test per other state).
-- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in slices, the order, the scan line and the scan suggestion since 2026-11-30):
+- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in slices, the order, the scan line and the suggestions since 2026-11-30):
   "Other card" opens the scanner with no store (`Scanner(storeId = null)`); a scan, or "Enter manually", replaces it
   with the custom-store form holding the scan (`CustomStore(scannedContent, scannedFormat)`) or `manualEntry`, and
   Create replaces the form with the new store's card form, with the scan or an empty number. So Back from the form or
@@ -84,6 +84,19 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `inHungarian_theScanSuggestion_isTranslated`, `atFontScale2_onANarrowScreen_aSuggestedStoreWithALongName_fits`;
   `AddCardDirectionsTest.useStoreOnTheNewStoreForm_replacesItWithThatStoresCardFormHoldingTheScan`,
   `aSecondUseStoreTap_opensOneCardForm`.
+  A typed name that is a listed store's name or alias, whole, after the picker search's case, accent and space folding
+  (`namedExactly` in `app/src/main/java/com/bdaniel/loyscan/domain/StoreSearch.kt`), shows "<store> is already in the store
+  list" with **Use <store>** (`CustomStoreState.nameMatches`). The user's own stores count too (a duplicate name);
+  a store the scan already suggests and the store the form just created are left out; the edit form shows none.
+  Create still works. Tests: `StoreSearchTest.namedExactly_findsAStoreByItsName_ignoringCaseAccentsAndSpaces`,
+  `namedExactly_findsAStoreByAnAlias`, `namedExactly_ignoresAPartOfANameOrAlias`, `namedExactly_aBlankName_findsNoStore`,
+  `namedExactly_listsEveryStoreSoNamed_byName`; `CustomStoreViewModelTest.aNameEqualToAStoresNameOrAlias_hintsAtThatStore_andTheStoreCanStillBeCreated`,
+  `aNameHoldingOnlyPartOfAStoresName_hintsAtNoStore`, `theEditForm_hintsAtNoStore`, `aStoreTheScanSuggests_isNotHintedAtAgainByName`,
+  `theCreatedStore_isNotHintedAtByItsOwnName`, `theNameHint_isBackAfterProcessDeath`;
+  `CustomStoreScreenTest.aNameEqualToAStoresName_saysItIsListed_useOpensItsCardForm_andCreateStillWorks`,
+  `aNameOtherThanAnyStores_saysNothingIsListed`, `inHungarian_theNameHint_isTranslated`,
+  `atFontScale2_onANarrowScreen_aNameHintForALongName_fits`;
+  `AppNavigationTest.aNewStoreNamedAsAListedStore_useOpensThatStoresCardForm_andBackReturnsToThePicker`.
 - **Custom store** ([[2026-10-22-custom-stores]]): a name (required, trimmed) and one of eight colours (the first picked
   by default). Since #187 it asks for no barcode type: a new store's typed cards start at Code 128, and each card's type
   is chosen on the card form (The type selector, below; `CustomStoreScreenTest.theNewStoreForm_asksForNoBarcodeType`,

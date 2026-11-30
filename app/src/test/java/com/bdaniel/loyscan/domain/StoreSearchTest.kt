@@ -13,6 +13,37 @@ class StoreSearchTest {
     private val cafe = aStore(id = "cafe", name = "Café Ödön", aliases = listOf("Kávézó"))
 
     @Test
+    fun namedExactly_findsAStoreByItsName_ignoringCaseAccentsAndSpaces() { // #188
+        assertThat(listOf(apple, berry, cafe).namedExactly("cafe odon")).containsExactly(cafe)
+        assertThat(listOf(apple, berry, cafe).namedExactly("  APPLE market ")).containsExactly(apple)
+    }
+
+    @Test
+    fun namedExactly_findsAStoreByAnAlias() { // #188
+        assertThat(listOf(apple, berry, cafe).namedExactly("kavezo")).containsExactly(cafe)
+        assertThat(listOf(apple, berry, cafe).namedExactly("Am")).containsExactly(apple)
+    }
+
+    @Test
+    fun namedExactly_ignoresAPartOfANameOrAlias() { // #188: a substring would hint at most stores for one letter
+        assertThat(listOf(apple, berry, cafe).namedExactly("apple")).isEmpty()
+        assertThat(listOf(apple, berry, cafe).namedExactly("café ödön bistro")).isEmpty()
+        assertThat(listOf(apple, berry, cafe).namedExactly("a")).isEmpty()
+    }
+
+    @Test
+    fun namedExactly_aBlankName_findsNoStore() { // #188
+        assertThat(listOf(apple, berry, cafe, aStore(id = "blank", name = "Blank", aliases = listOf(" "))).namedExactly("  ")).isEmpty()
+    }
+
+    @Test
+    fun namedExactly_listsEveryStoreSoNamed_byName() { // #188
+        val zebra = aStore(id = "zebra", name = "Zebra", aliases = listOf("Corner"))
+        val ant = aStore(id = "ant", name = "ant", aliases = listOf("corner"))
+        assertThat(listOf(zebra, apple, ant).namedExactly("CORNER")).containsExactly(ant, zebra).inOrder()
+    }
+
+    @Test
     fun blankQuery_returnsEveryStoreByName() {
         assertThat(listOf(cafe, berry, apple).search("  ").map { it.id }).containsExactly("apple", "berry", "cafe").inOrder()
     }
