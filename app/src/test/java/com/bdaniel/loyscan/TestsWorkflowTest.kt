@@ -131,6 +131,29 @@ class TestsWorkflowTest {
     }
 
     @Test
+    fun theGate_buildsTheDebugApp_inAStepOfItsOwn() {
+        // Agents no longer build the debug app at merge (#262), so CI does; a step of its own names the cause.
+        val debug = steps.single { it.label == "Debug build" }
+
+        assertThat(debug.condition).isEqualTo(GATE)
+        assertThat(debug.text).contains("\n        run: ./gradlew assembleDebug\n")
+    }
+
+    @Test
+    fun aBuildThatRewritesARoomSchema_failsTheRun_afterEveryBuildOfTheApp() {
+        // Room exports its schemas when the app compiles: a changed entity without a version bump rewrites a committed
+        // app/schemas file, a bump without its export adds one (#262, wiki/workflows/database-schema-changes.md).
+        val check = steps.single { it.label == "Room schemas unchanged by the build" }
+        val builds = listOf("Tests and coverage gate", "Minified release build", "Debug build")
+            .map { label -> steps.single { it.label == label }.index }
+
+        assertThat(check.condition).isEqualTo(GATE)
+        assertThat(check.text).contains("git status --porcelain --untracked-files=all -- app/schemas")
+        assertThat(check.text).contains("exit 1")
+        assertThat(builds.all { it < check.index }).isTrue()
+    }
+
+    @Test
     fun theDecision_canReadTheActionsApi_andNothingMore() {
         assertThat(workflow).contains("\npermissions:\n  actions: read\n  contents: read\n\n")
         assertThat(workflow.split("\npermissions:")).hasSize(2)

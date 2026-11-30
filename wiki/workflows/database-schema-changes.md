@@ -28,7 +28,8 @@ the unit-test task (`app/build.gradle.kts`, `testOptions`), so editing a schema 
    `FrozenSchemaTest` says a schema "changed in place", the entity change needs a bump, not a new hash. A build with
    the entity changed but the version not yet bumped rewrites the old version's JSON in place, and the migration test
    then builds its "old" database from that rewritten file and passes with no migration at all: `git checkout
-   app/schemas/` before bumping (seen on #184; only `FrozenSchemaTest` was red).
+   app/schemas/` before bumping (seen on #184; only `FrozenSchemaTest` was red). CI's **Room schemas unchanged by the
+   build** step fails a push whose build changed or added a file under `app/schemas/` ([[ci]], #262).
 4. Write the migration: a `Migration(old, new)` in `AppDatabase.MIGRATIONS`, or an `@AutoMigration(from, to)` in
    `@Database` when Room can work it out (it needs the exported schemas, which are committed). An added `NOT NULL`
    column needs `@ColumnInfo(defaultValue = …)` on the entity for an auto-migration to fill the existing rows. Room

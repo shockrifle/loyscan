@@ -70,6 +70,14 @@ A **Lint** step follows: `./gradlew lintDebug`. A lint error fails the run, warn
 R8 must succeed on release, and the on-device smoke test must compile. The smoke test itself doesn't run on CI
 ([[2026-11-05-r8-smoke-test-on-a-device]], #73).
 
+**Debug build** follows: `./gradlew assembleDebug`. An agent runs it locally only once per PR, before the first push,
+so CI builds it on every push (#262). Then **Room schemas unchanged by the build** fails
+the run when `git status --porcelain --untracked-files=all -- app/schemas` lists anything: Room exports its schemas
+whenever the app compiles, so an entity changed without a version bump rewrites a committed `app/schemas` file, and a
+bump whose export wasn't committed adds one ([[database-schema-changes]]). It prints the files and their diff.
+`/review-changes` checks the same locally when it builds; CI now checks it on every push, fix commits after a review
+included.
+
 **Release build checks** runs `.github/scripts/check-release-build.sh` (#74): the version scheme through what Gradle
 resolves (`./gradlew -q :app:printVersion -Ployscan.versionName=…`), hand-worked values (1.2.3 → 10203, 0.9.1 → 901)
 and names the build must reject (`1.0`, `v1.0.0`, `1.100.0`) ([[2026-11-17-release-versioning]]). Then signing,

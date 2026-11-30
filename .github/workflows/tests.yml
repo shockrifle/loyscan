@@ -122,6 +122,25 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: ./gradlew assembleRelease compileSmokeAndroidTestKotlin
 
+      # The debug app must build too: agents run the full gate and assembleDebug locally only once, before a PR's first
+      # push (#262): wiki/workflows/ci.md
+      - name: Debug build
+        if: steps.gate.outputs.run == 'true'
+        run: ./gradlew assembleDebug
+
+      # Room exports its schemas when the app compiles. A changed entity without a version bump rewrites a committed
+      # app/schemas file, and a bump whose export wasn't committed adds one (#262): wiki/workflows/database-schema-changes.md
+      - name: Room schemas unchanged by the build
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          changes=$(git status --porcelain --untracked-files=all -- app/schemas)
+          if [ -n "$changes" ]; then
+            echo "::error::The build changed app/schemas: bump the database version or commit its schema export (wiki/workflows/database-schema-changes.md)"
+            printf '%s\n' "$changes"
+            git diff -- app/schemas
+            exit 1
+          fi
+
       # The release version scheme, through what Gradle resolves (#74): wiki/workflows/ci.md
       - name: Release build checks
         if: steps.gate.outputs.run == 'true'
