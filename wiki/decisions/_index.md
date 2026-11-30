@@ -48,7 +48,7 @@ inferred whys as inferred.
 - [[2026-11-26-logo-treatments]] — how a store's logo is drawn on its brand colour (As is, Single colour, Recolour, pre-selected by a contrast check on a new logo, plus an Outline), stored on the store, applied to the decoded bitmap on every surface; Single colour's solid end follows the logo (#240)
 - [[2026-11-26-unsaved-changes-on-back]] — Back from a changed form asks first; "changed" compares with an opening state derived from the route and the repository, not saved; Discard deletes the form's own picks (#209)
 - [[2026-11-24-detail-header-band]] — the card screen's top bar and logo header become one brand-colour band, a 128dp logo or the initials between the buttons; no title (#210)
-- [[2026-11-20-other-card-scan-first]] — (partly built: the order, the scan line and the scan suggestion) "Other card": scan → new-store form with a logo slot, scan and duplicate-name suggestions → card form, each step replacing the last (#188)
+- [[2026-11-20-other-card-scan-first]] — (partly built: the order, the scan line and both suggestions) "Other card": scan → new-store form with a logo slot, scan and duplicate-name suggestions → card form, each step replacing the last (#188)
 - [[2026-11-18-launcher-icon]] — launcher icon: two fanned cards, the front card's barcode a heart, on plum; chosen against 154 Play icons, away from Google Wallet's and the Hearts card games' look (#75)
 
 ## Superseded

@@ -238,6 +238,28 @@ class AppNavigationTest {
     }
 
     @Test
+    fun aNewStoreNamedAsAListedStore_useOpensThatStoresCardForm_andBackReturnsToThePicker() { // #188
+        composeRule.onNodeWithContentDescription("Add card").performClick()
+        waitForText("Other card")
+        composeRule.onNodeWithText("Other card").performClick()
+        waitForText("Enter manually")
+        composeRule.onNodeWithText("Enter manually").performClick()
+        waitForText("New store")
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("test store")
+        waitForText("Test Store is already in the store list")
+        composeRule.onNodeWithText("Use Test Store").performClick()
+        waitForText("Card number")
+        composeRule.onNodeWithText("New store").assertDoesNotExist()
+        composeRule.onNodeWithText("Test Store").assertExists()
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("Choose store")
+        waitForTextToGo("Card number")
+        composeRule.onNodeWithText("test store").assertDoesNotExist() // no store was created
+    }
+
+    @Test
     fun addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt() {
         composeRule.onNodeWithContentDescription("Add card").performClick()
         waitForText("Choose store")

@@ -14,6 +14,16 @@ fun List<Store>.search(query: String): List<Store> {
         .sortedWith(BY_NAME)
 }
 
+/**
+ * The stores whose name or an alias is [name], ignoring case, accents and surrounding spaces as [search] does, but whole,
+ * not a part (#188: a part would match most stores for one letter); by name. A blank name matches none.
+ */
+fun List<Store>.namedExactly(name: String): List<Store> {
+    val key = name.searchKey()
+    if (key.isEmpty()) return emptyList()
+    return filter { store -> (listOf(store.name) + store.aliases).any { it.searchKey() == key } }.sortedWith(BY_NAME)
+}
+
 /** The stores marked frequently added that operate in [country] (#6), by name; none when the country isn't known. */
 fun List<Store>.frequentlyAddedIn(country: String?): List<Store> =
     filter { it.frequentlyAdded && country != null && country in it.countryCodes }.sortedWith(BY_NAME)

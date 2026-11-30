@@ -106,6 +106,7 @@
     <string name="looks_like_card_from">Ezek közül valamelyik bolt kártyájának tűnik:</string>
     <string name="scanned_format">Beolvasva · %1$s</string>
     <string name="looks_like_store_card">Úgy tűnik, ez egy %1$s kártya</string>
+    <string name="store_already_listed">%1$s már szerepel a boltok között</string>
     <string name="use_store">%1$s használata</string>
     <string name="scanned_number_format">Beolvasva · %1$s · %2$s</string>
     <string name="number_entered_by_hand">Kézzel megadott szám</string>

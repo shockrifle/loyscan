@@ -58,7 +58,8 @@ const val CUSTOM_STORE_NAME_TAG = "customStoreName"
 /**
  * "Other card": a store that isn't listed, with a name and a colour (its cards' barcode type is chosen on the card form,
  * #187). It follows the scan (#188) and says what was scanned, or that the number is typed by hand; creating it opens
- * its card form. Editing a custom store (#53) saves it and goes back; it can also be deleted,
+ * its card form. It offers the listed stores the scan or the typed name points to, each with "Use <store>", which opens
+ * that store's card form instead. Editing a custom store (#53) saves it and goes back; it can also be deleted,
  * after a confirmation that says how many cards go with it, and its logo is shown with a way to its logo screen (#151).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -154,6 +155,9 @@ fun CustomStoreScreen(
                 label = { Text(stringResource(R.string.store_name)) },
                 singleLine = true,
             )
+            state.nameMatches.forEach { store -> // the typed name is a listed store's (#188)
+                SuggestedStore(stringResource(R.string.store_already_listed, store.name), store.name) { directions.useStore(store.id) }
+            }
             Text(stringResource(R.string.store_colour), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 CustomStoreViewModel.COLORS.forEach { swatch ->

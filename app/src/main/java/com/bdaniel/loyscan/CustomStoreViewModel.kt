@@ -13,6 +13,7 @@ import com.bdaniel.loyscan.domain.BarcodeFormat
 import com.bdaniel.loyscan.domain.LoyaltyCard
 import com.bdaniel.loyscan.domain.Store
 import com.bdaniel.loyscan.domain.matchingScan
+import com.bdaniel.loyscan.domain.namedExactly
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -81,6 +82,11 @@ data class CustomStoreState(
      * ([com.bdaniel.loyscan.domain.matchingScan]); none after Enter manually and on the edit form.
      */
     val scanSuggestions: List<Store> = emptyList(),
+    /**
+     * The stores, the user's own too, named as the typed name or with it as an alias (#188), except those in
+     * [scanSuggestions] and the store this form created; none on the edit form. Create still works.
+     */
+    val nameMatches: List<Store> = emptyList(),
 ) {
     val canSave: Boolean get() = ready && name.isNotBlank() && !saving && createdStoreId == null && !saved
 }
@@ -147,6 +153,7 @@ class CustomStoreViewModel @Inject constructor(
         combine(edited, name, color, combine(progress, cardCount, deletion, ::Triple), stores) {
                 edited, name, color, (progress, cardCount, deletion), stores ->
             val inputs = inputs(edited, name, color)
+            val scanSuggestions = scanned?.let { (content, format) -> stores.orEmpty().matchingScan(content, format) }.orEmpty()
             CustomStoreState(
                 name = inputs.name,
                 color = inputs.color,
@@ -168,7 +175,9 @@ class CustomStoreViewModel @Inject constructor(
                 hasChanges = (edited is Edited.New || edited is Edited.Found) && inputs.differFrom(inputs(edited, null, null)) &&
                     !progress.saving && progress.createdStoreId == null && !progress.saved && deletion == Deletion.NONE,
                 scan = scan,
-                scanSuggestions = scanned?.let { (content, format) -> stores.orEmpty().matchingScan(content, format) }.orEmpty(),
+                scanSuggestions = scanSuggestions,
+                nameMatches = if (route.storeId != null) emptyList() else stores.orEmpty().namedExactly(inputs.name)
+                    .filter { it !in scanSuggestions && it.id != progress.createdStoreId },
             )
         }.stateIn(
             scope = viewModelScope,
