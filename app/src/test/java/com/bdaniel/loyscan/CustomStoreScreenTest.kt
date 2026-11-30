@@ -312,6 +312,54 @@ class CustomStoreScreenTest {
     }
 
     @Test
+    fun aScan_isShownOnTheNewStoreForm_withItsNumberAndType() { // #188
+        setScreen(CustomStore(scannedContent = "5901234123457", scannedFormat = BarcodeFormat.EAN_13))
+
+        composeRule.onNodeWithText("Scanned · 5901234123457 · EAN-13").assertIsDisplayed()
+        composeRule.onNodeWithText("Number entered by hand").assertDoesNotExist()
+    }
+
+    @Test
+    fun aNumberToTypeByHand_isSaidOnTheNewStoreForm() { // #188
+        setScreen(CustomStore(manualEntry = true))
+
+        composeRule.onNodeWithText("Number entered by hand").assertIsDisplayed()
+        composeRule.onNodeWithText("Scanned", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theEditForm_showsNoScanLine() { // #188
+        stores.stores.value = listOf(aStore(id = "custom", name = "My Shop", isCustom = true))
+        setScreen(CustomStore("custom"))
+
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).assertExists()
+        composeRule.onNodeWithText("Scanned", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Number entered by hand").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theScanLine_isTranslated() { // #188
+        setScreen(CustomStore(scannedContent = "5901234123457", scannedFormat = BarcodeFormat.EAN_13))
+        val shown = ShownTexts(composeRule)
+        shown.collect()
+
+        shown.assertSeen("Beolvasva · 5901234123457 · EAN-13")
+        shown.assertEveryTextIsTranslated("5901234123457")
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theByHandLine_isTranslated() { // #188
+        setScreen(CustomStore(manualEntry = true))
+        val shown = ShownTexts(composeRule)
+        shown.collect()
+
+        shown.assertSeen("Kézzel megadott szám")
+        shown.assertEveryTextIsTranslated()
+    }
+
+    @Test
     fun aNewStore_hasNoDeleteAction() { // #53
         setScreen()
 
@@ -399,6 +447,15 @@ class CustomStoreScreenTest {
     fun atFontScale2_onANarrowScreen_noTextIsClippedOrOverlaps() { // #108; Robolectric's default screen is 320dp wide
         setScreen(fontScale = 2f)
 
+        composeRule.assertTextFitsAndDoesNotOverlap()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_aLongScanLine_fits() { // #188: a scan's number has no length limit and may have no spaces
+        setScreen(CustomStore(scannedContent = "010950110102091710ABCDEFGHIJKLMNOPQRST", scannedFormat = BarcodeFormat.GS1_128), fontScale = 2f)
+
+        composeRule.onNodeWithText("Scanned", substring = true).assertExists()
         composeRule.assertTextFitsAndDoesNotOverlap()
     }
 

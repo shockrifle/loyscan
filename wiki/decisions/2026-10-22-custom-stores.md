@@ -44,7 +44,7 @@ would get a check digit ZXing computes, i.e. become another number.
 ## Consequences
 - *Amended 2026-11-20:* the type moves to the card form ([[2026-11-20-barcode-type-per-card]], #187, built
   2026-11-27: neither custom-store form asks for it, a new store starts its typed cards at Code 128) and "Other card"
-  scans before the store is made ([[2026-11-20-other-card-scan-first]], #188; the order built 2026-11-30).
+  scans before the store is made ([[2026-11-20-other-card-scan-first]], #188; the order and the scan line built 2026-11-30).
 - A custom store abandoned before its first card stays in the picker until the user deletes it. Since #53 a custom
   store's name, colour and format can be edited from the picker, and the store deleted with its cards
   ([[edit-store]]). Changing the format redrew its typed cards until #187; since then every card keeps the type it was

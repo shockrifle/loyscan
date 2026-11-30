@@ -10,6 +10,7 @@ import com.bdaniel.loyscan.data.photos.CardPhotos
 import com.bdaniel.loyscan.data.repository.LoyaltyCardRepository
 import com.bdaniel.loyscan.data.repository.StoreRepository
 import com.bdaniel.loyscan.domain.BarcodeFormat
+import com.bdaniel.loyscan.domain.LoyaltyCard
 import com.bdaniel.loyscan.domain.Store
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -27,6 +28,15 @@ import timber.log.Timber
 import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
+
+/** The number the card of a new store will get (#188), shown on its form. */
+sealed interface ScanLine {
+    /** A scan: [number] as a card of a store without a rule shows it, in [format]. */
+    data class Scanned(val number: String, val format: BarcodeFormat) : ScanLine
+
+    /** "Enter manually", or a shared picture without a barcode: the number is typed on the card form. */
+    data object ByHand : ScanLine
+}
 
 /** What the custom-store form shows. */
 data class CustomStoreState(
@@ -63,6 +73,8 @@ data class CustomStoreState(
      * form is ready, and once saving or deleting has started: Back then leaves and the write still ends (#65).
      */
     val hasChanges: Boolean = false,
+    /** What the new-store form says about the card's number (#188): the scan it follows, or that it is typed by hand. */
+    val scan: ScanLine? = null,
 ) {
     val canSave: Boolean get() = ready && name.isNotBlank() && !saving && createdStoreId == null && !saved
 }
@@ -84,6 +96,18 @@ class CustomStoreViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val route = savedStateHandle.toRoute<CustomStore>()
+
+    /** The route holds it, so it survives process death. */
+    private val scan: ScanLine? = when {
+        route.storeId != null -> null
+        route.scannedContent != null && route.scannedFormat != null -> {
+            // As a card of a store without a rule shows it: GS1 data as printed, control characters as spaces.
+            val card = LoyaltyCard.EMPTY.copy(number = route.scannedContent, scannedFormat = route.scannedFormat, barcodeFormat = route.scannedFormat)
+            ScanLine.Scanned(card.displayNumber, route.scannedFormat)
+        }
+        route.manualEntry -> ScanLine.ByHand
+        else -> null
+    }
 
     /** The store being edited, or [Edited.New] when creating one. */
     private val edited: StateFlow<Edited> =
@@ -129,11 +153,12 @@ class CustomStoreViewModel @Inject constructor(
                 logoTreatment = (edited as? Edited.Found)?.store?.logoTreatment ?: LogoTreatment.AS_IS,
                 hasChanges = (edited is Edited.New || edited is Edited.Found) && inputs.differFrom(inputs(edited, null, null)) &&
                     !progress.saving && progress.createdStoreId == null && !progress.saved && deletion == Deletion.NONE,
+                scan = scan,
             )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = CustomStoreState(editing = route.storeId != null, ready = route.storeId == null, storeId = route.storeId)
+            initialValue = CustomStoreState(editing = route.storeId != null, ready = route.storeId == null, storeId = route.storeId, scan = scan)
         )
 
     fun onNameChange(name: String) {

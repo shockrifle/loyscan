@@ -55,7 +55,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `StorePickerScreenTest.inHungarian_everyTextOnThePicker_isTranslated`, `CardFormScreenTest.inHungarian_…`
   (`everyTextOnTheNewCardForm_isTranslated` walks the number checks, the photo menu, the crop screen and a failed
   save; one small test per other state).
-- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in slices, the order since 2026-11-30):
+- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in slices, the order and the scan line since 2026-11-30):
   "Other card" opens the scanner with no store (`Scanner(storeId = null)`); a scan, or "Enter manually", replaces it
   with the custom-store form holding the scan (`CustomStore(scannedContent, scannedFormat)`) or `manualEntry`, and
   Create replaces the form with the new store's card form, with the scan or an empty number. So Back from the form or
@@ -66,6 +66,14 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `creatingANewStore_afterEnterManually_replacesItsFormWithAnEmptyCardForm`, `aSecondTapOnOtherCard_opensOneScanner`,
   `aSecondEnterManuallyOnANewStoresScanner_opensOneForm`; `AppNavigationTest.otherCard_opensTheScanner_andBackFromTheNewStoreForm_returnsToThePicker`,
   `backFromTheCardFormOfANewStore_returnsToThePicker_whichListsTheStore`.
+  The form says what the card's number will be (`CustomStoreState.scan`, a `ScanLine`): "Scanned · <number> · <type>",
+  the number as a card of a store without a rule shows it (`LoyaltyCard.displayNumber`: GS1 data as printed, control
+  characters as one space), or "Number entered by hand"; the edit form says neither. The route holds it, so it
+  survives process death. Tests: `CustomStoreViewModelTest.aScan_isShownOnTheNewStoreForm_asItsNumberAndType`,
+  `aGs1Scan_isShownOnTheNewStoreForm_asItsDataIsPrinted`, `aScansControlCharacters_areShownAsOneSpace_onTheNewStoreForm`,
+  `aNumberToTypeByHand_isSaidOnTheNewStoreForm`, `theEditForm_showsNoScan`; `CustomStoreScreenTest.aScan_isShownOnTheNewStoreForm_withItsNumberAndType`,
+  `theEditForm_showsNoScanLine`, `inHungarian_theScanLine_isTranslated`, `inHungarian_theByHandLine_isTranslated`,
+  `atFontScale2_onANarrowScreen_aLongScanLine_fits`.
 - **Custom store** ([[2026-10-22-custom-stores]]): a name (required, trimmed) and one of eight colours (the first picked
   by default). Since #187 it asks for no barcode type: a new store's typed cards start at Code 128, and each card's type
   is chosen on the card form (The type selector, below; `CustomStoreScreenTest.theNewStoreForm_asksForNoBarcodeType`,
