@@ -87,6 +87,11 @@ data class CustomStoreState(
      * [scanSuggestions] and the store this form created; none on the edit form. Create still works.
      */
     val nameMatches: List<Store> = emptyList(),
+    /**
+     * The ids of [scanSuggestions], which the card form after this one doesn't suggest again (#188). Not [nameMatches]:
+     * the card form suggests a store only for the scan.
+     */
+    val passedOver: List<String> = emptyList(),
 ) {
     val canSave: Boolean get() = ready && name.isNotBlank() && !saving && createdStoreId == null && !saved
 }
@@ -176,6 +181,7 @@ class CustomStoreViewModel @Inject constructor(
                     !progress.saving && progress.createdStoreId == null && !progress.saved && deletion == Deletion.NONE,
                 scan = scan,
                 scanSuggestions = scanSuggestions,
+                passedOver = scanSuggestions.map { it.id },
                 nameMatches = if (route.storeId != null) emptyList() else stores.orEmpty().namedExactly(inputs.name)
                     .filter { it !in scanSuggestions && it.id != progress.createdStoreId },
             )

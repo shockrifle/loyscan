@@ -72,7 +72,7 @@ fun CustomStoreScreen(
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.createdStoreId) {
-        state.createdStoreId?.let(directions.onCreated)
+        state.createdStoreId?.let { directions.onCreated(it, state.passedOver) }
     }
     LaunchedEffect(state.saved, state.deletion) {
         if (state.saved || state.deletion == Deletion.DELETED) directions.toBack()
@@ -146,7 +146,7 @@ fun CustomStoreScreen(
                 null -> {}
             }
             state.scanSuggestions.forEach { store -> // a catalogue store's rule reads the scan (#188)
-                SuggestedStore(stringResource(R.string.looks_like_store_card, store.name), store.name) { directions.useStore(store.id) }
+                SuggestedStore(stringResource(R.string.looks_like_store_card, store.name), store.name) { directions.useStore(store.id, state.passedOver - store.id) }
             }
             OutlinedTextField(
                 value = state.name,
@@ -156,7 +156,7 @@ fun CustomStoreScreen(
                 singleLine = true,
             )
             state.nameMatches.forEach { store -> // the typed name is a listed store's (#188)
-                SuggestedStore(stringResource(R.string.store_already_listed, store.name), store.name) { directions.useStore(store.id) }
+                SuggestedStore(stringResource(R.string.store_already_listed, store.name), store.name) { directions.useStore(store.id, state.passedOver) }
             }
             Text(stringResource(R.string.store_colour), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
