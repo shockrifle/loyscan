@@ -110,11 +110,14 @@ data class CustomStoreState(
     val logoWorking: Boolean = false,
     /** The last picture for the new store's logo couldn't be used (#188). */
     val logoFailed: Boolean = false,
+    /** A Create was handed the new store's logo (#188), maybe on the form before process death: it is the store's now. */
+    val logoHanded: Boolean = false,
 ) {
     val canSave: Boolean get() =
         ready && name.isNotBlank() && !saving && createdStoreId == null && !saved && !logoWorking && cropping == null
     /** A picture can be chosen for the new store's logo, or the held one removed (#188); never on the edit form. */
-    val canChangeLogo: Boolean get() = !editing && !logoWorking && cropping == null && !saving && createdStoreId == null
+    val canChangeLogo: Boolean get() =
+        !editing && !logoWorking && cropping == null && !saving && createdStoreId == null && !logoHanded
 }
 
 /**
@@ -180,10 +183,23 @@ class CustomStoreViewModel @Inject constructor(
     // the form never comes back.
     private val cropping = savedStateHandle.getStateFlow<String?>(CROP_LOGO, null)
     private val newLogo = savedStateHandle.getStateFlow<String?>(NEW_LOGO, null)
+    private val handedLogo = savedStateHandle.getStateFlow<String?>(HANDED_LOGO, null)
     private val logoProgress = MutableStateFlow(LogoProgress())
 
     /** Set by [discard]: a crop still being stored then is deleted, not held. */
     private var discarded = false
+
+    /**
+     * Set when the form is gone (PR #261 review): Back with no name and no logo yet leaves without Discard, and a crop
+     * still being stored is deleted, as no form will name it: a form restored after its activity was destroyed (#95)
+     * has the saved state from before.
+     */
+    @Volatile
+    private var closed = false
+
+    override fun onCleared() {
+        closed = true
+    }
 
     /** The held logo with its pixels, read once per logo for the contrast check (#240); `null` for none or a missing file. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -191,10 +207,11 @@ class CustomStoreViewModel @Inject constructor(
         name?.takeIf { photos.exists(it) }?.let { HeldLogo(it, photos.logoPixels(it)) }
     }
 
-    private val logo: Flow<LogoInputs> = combine(cropping, newLogo, held, logoProgress) { cropping, newLogo, held, progress ->
-        // `held` lags `newLogo` by a file check; until then the logo isn't shown yet.
-        LogoInputs(cropping, newLogo, held?.takeIf { it.name == newLogo }, progress)
-    }
+    private val logo: Flow<LogoInputs> =
+        combine(cropping, newLogo, held, logoProgress, handedLogo) { cropping, newLogo, held, progress, handed ->
+            // `held` lags `newLogo` by a file check; until then the logo isn't shown yet.
+            LogoInputs(cropping, held?.takeIf { it.name == newLogo }, progress, handed = handed != null)
+        }
 
     val state: StateFlow<CustomStoreState> =
         combine(edited, name, color, combine(progress, cardCount, deletion, ::Triple), combine(stores, logo, ::Pair)) {
@@ -225,7 +242,7 @@ class CustomStoreViewModel @Inject constructor(
                 },
                 // A held logo is a change (#188): Back asks before Discard deletes it.
                 hasChanges = (edited is Edited.New || edited is Edited.Found) &&
-                    (inputs.differFrom(inputs(edited, null, null)) || (edited is Edited.New && logo.newLogo != null)) &&
+                    (inputs.differFrom(inputs(edited, null, null)) || (edited is Edited.New && logo.held != null)) &&
                     !progress.saving && progress.createdStoreId == null && !progress.saved && deletion == Deletion.NONE,
                 scan = scan,
                 scanSuggestions = scanSuggestions,
@@ -235,6 +252,7 @@ class CustomStoreViewModel @Inject constructor(
                 cropping = logo.cropping,
                 logoWorking = logo.progress.working,
                 logoFailed = logo.progress.failed,
+                logoHanded = logo.handed,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -322,13 +340,17 @@ class CustomStoreViewModel @Inject constructor(
         logoProgress.value = LogoProgress(working = true)
         viewModelScope.launch {
             logoProgress.value = try {
-                val logo = withContext(NonCancellable) { photos.cropLogo(staged, crop) } // as the logo screen's (#65)
-                if (discarded) {
-                    photos.discard(listOf(logo)) // the form was left meanwhile: nothing will save it
-                } else {
-                    val replaced = savedStateHandle.get<String>(NEW_LOGO)
-                    savedStateHandle[NEW_LOGO] = logo
-                    replaced?.let { photos.discard(listOf(it)) }
+                // Finished even if the form closes meanwhile (#65), and then deleted in the same step: once the form's
+                // scope is cancelled, nothing after this block runs.
+                withContext(NonCancellable) {
+                    val logo = photos.cropLogo(staged, crop)
+                    if (discarded || closed) {
+                        photos.discard(listOf(logo)) // the form was left meanwhile: nothing will save it
+                    } else {
+                        val replaced = savedStateHandle.get<String>(NEW_LOGO)
+                        savedStateHandle[NEW_LOGO] = logo
+                        replaced?.let { photos.discard(listOf(it)) }
+                    }
                 }
                 LogoProgress()
             } catch (e: CancellationException) {
@@ -440,7 +462,7 @@ class CustomStoreViewModel @Inject constructor(
 
     private data class LogoProgress(val working: Boolean = false, val failed: Boolean = false)
 
-    private data class LogoInputs(val cropping: String?, val newLogo: String?, val held: HeldLogo?, val progress: LogoProgress)
+    private data class LogoInputs(val cropping: String?, val held: HeldLogo?, val progress: LogoProgress, val handed: Boolean)
 
     private data class Progress(
         val saving: Boolean = false,

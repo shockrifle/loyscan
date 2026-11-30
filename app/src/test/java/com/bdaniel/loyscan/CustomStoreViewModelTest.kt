@@ -882,7 +882,13 @@ class CustomStoreViewModelTest {
 
         val restored = viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }))
         restored.state.test {
-            assertThat(expectMostRecentItem().logo).isNull()
+            expectMostRecentItem().let { state ->
+                assertThat(state.logo).isNull()
+                assertThat(state.hasChanges).isTrue() // the name; a logo it doesn't show isn't one (PR #261 review)
+            }
+            restored.onNameChange("")
+            assertThat(expectMostRecentItem().hasChanges).isFalse()
+            restored.onNameChange("My Shop")
             restored.save()
             assertThat(expectMostRecentItem().createdStoreId).isNotNull()
         }
@@ -1043,16 +1049,34 @@ class CustomStoreViewModelTest {
 
     @Test
     fun aCropFinishingAfterADiscard_isDeletedToo() = runTest { // #188: Use <store> tapped while the crop is stored
-        val viewModel = newForm()
-        viewModel.state.test {
-            viewModel.onLogoPicked(picked)
-            photos.cropGate = CompletableDeferred()
-            viewModel.confirmLogoCrop(square)
-            viewModel.discard()
-            photos.cropGate!!.complete(Unit)
-            assertThat(expectMostRecentItem().logo).isNull()
-            assertThat(photos.stored).doesNotContain("logo-1")
-        }
+        val owner = ViewModelStore()
+        val viewModel = owner.keep { newForm() }
+        viewModel.onLogoPicked(picked)
+        photos.cropGate = CompletableDeferred()
+        viewModel.confirmLogoCrop(square)
+        viewModel.discard()
+        owner.clear() // the form leaves, as Use <store> and Discard make it
+
+        photos.cropGate!!.complete(Unit)
+
+        assertThat(photos.croppedLogos).hasSize(1)
+        assertThat(photos.stored).doesNotContain("logo-1")
+    }
+
+    @Test
+    fun aCropFinishingAfterTheFormIsLeft_withoutADiscard_isDeleted() = runTest { // #188, PR #261 review
+        // Back with no name and no logo held yet leaves without asking, so without Discard.
+        val owner = ViewModelStore()
+        val viewModel = owner.keep { newForm() }
+        viewModel.onLogoPicked(picked)
+        photos.cropGate = CompletableDeferred()
+        viewModel.confirmLogoCrop(square)
+        owner.clear()
+
+        photos.cropGate!!.complete(Unit)
+
+        assertThat(photos.croppedLogos).hasSize(1)
+        assertThat(photos.stored).doesNotContain("logo-1")
     }
 
     @Test
@@ -1087,7 +1111,11 @@ class CustomStoreViewModelTest {
         val snapshot = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }) // the activity saves its state
         stores.addGate!!.complete(Unit)
 
-        viewModel(snapshot).discard()
+        val restored = viewModel(snapshot)
+        restored.state.test {
+            assertThat(expectMostRecentItem().canChangeLogo).isFalse() // PR #261 review: it would do nothing
+        }
+        restored.discard()
         assertThat(photos.stored).contains("logo-1")
     }
 

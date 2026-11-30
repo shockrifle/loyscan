@@ -117,8 +117,10 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   Remove, on Use <store> (the store used keeps its own logo), and on Back: a held logo is a change, so Back asks
   "Discard this store?" first ([[2026-11-26-unsaved-changes-on-back]]) and **Discard** deletes it. Nothing is deleted
   once Create has been handed it (`handedLogo`, written before the save starts), even on a form restored while that
-  Create ran (#99); a crop still being stored when the form is left is deleted when it is done. `onCleared` deletes
+  Create ran (#99); a crop still being stored when the form is left, by Discard, Use <store> or a Back that has
+  nothing to ask about, is deleted when it is done (`onCleared` marks the form gone). `onCleared` deletes
   nothing (#95); a process killed with a logo held leaves it to the photo orphan sweep ([[card-photos]] → Orphans).
+  A held logo whose file is gone is no change; a form restored while its Create ran offers no logo change.
   The edit form keeps its own slot and **Change logo** ([[edit-store]]). The strings are the logo screen's.
 - **A store that is gone** says "This store is no longer available." and offers nothing.
 - **A logo whose file is missing** is no logo, here, on the tiles and in the card screen's band, which show the initials (`CardPhotos.withoutMissing`). The
@@ -173,7 +175,7 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   `aFailedCreate_keepsTheLogoHeld_forTheNextTry`, `theEditForm_holdsNoNewLogo`, `aNewCrop_deletesTheLogoItReplaces_onceTheNewOneIsHeld`,
   `aCropThatFails_keepsTheLogoItWouldHaveReplaced`, `cancellingTheCrop_deletesTheStagedPicture_andKeepsTheHeldLogo`,
   `removingTheHeldLogo_deletesIt`, `aHeldLogo_isAChange`, `discard_deletesTheHeldLogo_andAStagedCropPicture`,
-  `aCropFinishingAfterADiscard_isDeletedToo`, `aDiscard_whileCreateRuns_orAfterIt_leavesTheStoresLogo`,
+  `aCropFinishingAfterADiscard_isDeletedToo`, `aCropFinishingAfterTheFormIsLeft_withoutADiscard_isDeleted`, `aDiscard_whileCreateRuns_orAfterIt_leavesTheStoresLogo`,
   `aFormRestoredWhileItsCreateRan_doesntDeleteTheLogoHandedToIt`), `CustomStoreScreenTest`
   (`theNewStoreForm_hasALogoSlot_withChooseImageAndFindALogoOnline`, `chooseImage_opensASquareCrop_cropHoldsTheLogo_andRemoveDeletesIt`,
   `aPictureThatCantBeUsed_saysSo`, `findALogoOnline_searchesForTheTypedName_andWaitsForAName`,
