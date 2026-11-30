@@ -62,7 +62,8 @@ get written, new code would go back to being tested afterwards, or not at all.
 - Every change has a test diff. `/review-changes` reports new logic without tests, and bug fixes without a
   regression test, as findings ([[code-review]]).
 - Commits on `master` stay green, so a red test is never committed. Red happens locally. Describe the red step
-  in the commit message (what failed, and with what).
+  in the commit message (what failed, and with what). Since 2026-11-30 "green" means each commit compiles and
+  passes its own tests, and the PR's head passes the full gate ([[2026-11-30-gate-the-head]]).
 - Robolectric start-up makes the first test in a run take about 10 s. That is the price of JVM-first, and much
   cheaper than an emulator.
 - Some code has no logic to test (theme values, DI wiring) and is excluded or covered only indirectly through
