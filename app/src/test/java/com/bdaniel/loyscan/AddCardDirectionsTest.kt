@@ -751,7 +751,6 @@ class AddCardDirectionsTest {
         }
     }
 
-    /** Other card, then the new store's scanner's "Enter manually" (#188). */
     @Test
     fun useStoreOnTheNewStoreForm_replacesItWithThatStoresCardFormHoldingTheScan() { // #188
         openTheNewStoreFormAfterAScan()
@@ -810,6 +809,7 @@ class AddCardDirectionsTest {
         composeRule.runOnIdle { assertThat(currentIs<CustomStore>()).isTrue() }
     }
 
+    /** Other card, then the new store's scanner's "Enter manually" (#188). */
     private fun openTheNewStoreFormByHand() {
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toCustomStore() }
         composeRule.runOnIdle { assertThat(currentIs<Scanner>()).isTrue() }

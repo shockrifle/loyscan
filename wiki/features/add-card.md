@@ -84,7 +84,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `inHungarian_theScanSuggestion_isTranslated`, `atFontScale2_onANarrowScreen_aSuggestedStoreWithALongName_fits`;
   `AddCardDirectionsTest.useStoreOnTheNewStoreForm_replacesItWithThatStoresCardFormHoldingTheScan`,
   `aSecondUseStoreTap_opensOneCardForm`.
-  A typed name that is a listed store's name or alias, whole, after the picker search's case, accent and space folding
+  A typed name that is a listed store's name or alias, whole, ignoring case, accents and surrounding spaces as the picker search does
   (`namedExactly` in `app/src/main/java/com/bdaniel/loyscan/domain/StoreSearch.kt`), shows "<store> is already in the store
   list" with **Use <store>** (`CustomStoreState.nameMatches`). The user's own stores count too (a duplicate name);
   a store the scan already suggests and the store the form just created are left out; the edit form shows none.
