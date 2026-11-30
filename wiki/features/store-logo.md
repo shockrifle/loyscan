@@ -179,7 +179,10 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   `aPictureThatCantBeUsed_saysSo`, `findALogoOnline_searchesForTheTypedName_andWaitsForAName`,
   `thePreview_drawsTheHeldLogo_asCreateWillSaveIt_forTheColourChosen` (pixels), `backWithALogoHeld_asksFirst_andDiscardDeletesIt`,
   `backWithTheCropOpen_cancelsTheCrop_andDeletesThePicture`, `useStore_withALogoHeld_deletesIt`,
-  `inHungarian_theNewStoresLogoSlot_isTranslated`, `atFontScale2_onANarrowScreen_theNewStoresLogoSlot_fits`).
+  `inHungarian_theNewStoresLogoSlot_isTranslated`, `atFontScale2_onANarrowScreen_theNewStoresLogoSlot_fits`); end to
+  end `AppNavigationTest.aNewStoreWithALogo_isCreatedWithIt_andItsCardsTileShowsIt` and
+  `backFromANewStoreWithALogo_andDiscard_deletesTheLogoFile` (the system photo picker answered with Robolectric's
+  `ShadowActivity.receiveResult`, the picture served with `ShadowContentResolver.registerInputStream`, real files).
 - `StorePickerScreenTest.aCatalogueStoresLogoButton_…`, `aFrequentlyAddedStore_hasItsLogoButtonInItsSectionToo`;
   `AddCardDirectionsTest.aStoresLogoButton_opensItsLogoScreenOverThePicker_andBackReturnsToIt`;
   end to end `AppNavigationTest.aCatalogueStoresLogoScreen_opensFromThePicker_andBackReturnsToIt`.
