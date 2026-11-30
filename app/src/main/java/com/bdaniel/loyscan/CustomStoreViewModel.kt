@@ -1,7 +1,12 @@
 package com.bdaniel.loyscan
 
 import com.bdaniel.loyscan.domain.LogoTreatment
+import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.compose.ui.graphics.toArgb
+import com.bdaniel.loyscan.data.photos.PhotoCrop
+import com.bdaniel.loyscan.ui.preselectedTreatment
+import com.bdaniel.loyscan.ui.toBrandColorOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,7 +22,10 @@ import com.bdaniel.loyscan.domain.namedExactly
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -66,13 +74,17 @@ data class CustomStoreState(
     val deletion: Deletion = Deletion.NONE,
     /** The edited store's id, which its logo screen opens on (#151); `null` when creating. */
     val storeId: String? = null,
-    /** The edited store's logo (#151), `null` when it has none, its file is missing, or the store is new. */
+    /**
+     * The edited store's logo (#151), or the logo held for the new store (#188); `null` when it has none or its file is
+     * missing.
+     */
     val logo: String? = null,
-    /** How [logo] is drawn (#240). */
+    /** How [logo] is drawn (#240); a new store's as Create will save it, checked against [color]. */
     val logoTreatment: LogoTreatment = LogoTreatment.AS_IS,
     /**
-     * The name or colour differs from what the form opened with (#209), so Back asks first. False until the
-     * form is ready, and once saving or deleting has started: Back then leaves and the write still ends (#65).
+     * The name or colour differs from what the form opened with (#209), or the new-store form holds a logo (#188), so
+     * Back asks first. False until the form is ready, and once saving or deleting has started: Back then leaves and the
+     * write still ends (#65).
      */
     val hasChanges: Boolean = false,
     /** What the new-store form says about the card's number (#188): the scan it follows, or that it is typed by hand. */
@@ -92,8 +104,17 @@ data class CustomStoreState(
      * the card form suggests a store only for the scan.
      */
     val passedOver: List<String> = emptyList(),
+    /** The staged picture the new store's logo crop is open on (#188), or `null`. */
+    val cropping: String? = null,
+    /** A picture for the new store's logo is being copied in or cropped (#188): Create and another pick wait. */
+    val logoWorking: Boolean = false,
+    /** The last picture for the new store's logo couldn't be used (#188). */
+    val logoFailed: Boolean = false,
 ) {
-    val canSave: Boolean get() = ready && name.isNotBlank() && !saving && createdStoreId == null && !saved
+    val canSave: Boolean get() =
+        ready && name.isNotBlank() && !saving && createdStoreId == null && !saved && !logoWorking && cropping == null
+    /** A picture can be chosen for the new store's logo, or the held one removed (#188); never on the edit form. */
+    val canChangeLogo: Boolean get() = !editing && !logoWorking && cropping == null && !saving && createdStoreId == null
 }
 
 /**
@@ -108,7 +129,7 @@ class CustomStoreViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val storeRepository: StoreRepository,
     cardRepository: LoyaltyCardRepository,
-    photos: CardPhotos,
+    private val photos: CardPhotos,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -154,9 +175,30 @@ class CustomStoreViewModel @Inject constructor(
     private val cardCount = route.storeId?.let(cardRepository::countForStore) ?: flowOf(0)
     private val deletion = MutableStateFlow(Deletion.NONE)
 
+    // The new store's logo (#188): the staged picture under the crop, and the cropped logo held until Create. Both are
+    // files in the photos' directory named in the saved state, so they outlast process death; the sweep takes them if
+    // the form never comes back.
+    private val cropping = savedStateHandle.getStateFlow<String?>(CROP_LOGO, null)
+    private val newLogo = savedStateHandle.getStateFlow<String?>(NEW_LOGO, null)
+    private val logoProgress = MutableStateFlow(LogoProgress())
+
+    /** Set by [discard]: a crop still being stored then is deleted, not held. */
+    private var discarded = false
+
+    /** The held logo with its pixels, read once per logo for the contrast check (#240); `null` for none or a missing file. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val held: Flow<HeldLogo?> = newLogo.mapLatest { name ->
+        name?.takeIf { photos.exists(it) }?.let { HeldLogo(it, photos.logoPixels(it)) }
+    }
+
+    private val logo: Flow<LogoInputs> = combine(cropping, newLogo, held, logoProgress) { cropping, newLogo, held, progress ->
+        // `held` lags `newLogo` by a file check; until then the logo isn't shown yet.
+        LogoInputs(cropping, newLogo, held?.takeIf { it.name == newLogo }, progress)
+    }
+
     val state: StateFlow<CustomStoreState> =
-        combine(edited, name, color, combine(progress, cardCount, deletion, ::Triple), stores) {
-                edited, name, color, (progress, cardCount, deletion), stores ->
+        combine(edited, name, color, combine(progress, cardCount, deletion, ::Triple), combine(stores, logo, ::Pair)) {
+                edited, name, color, (progress, cardCount, deletion), (stores, logo) ->
             val inputs = inputs(edited, name, color)
             val scanSuggestions = scanned?.let { (content, format) -> stores.orEmpty().matchingScan(content, format) }.orEmpty()
             CustomStoreState(
@@ -175,15 +217,24 @@ class CustomStoreViewModel @Inject constructor(
                 cardCount = cardCount,
                 deletion = deletion,
                 storeId = route.storeId,
-                logo = (edited as? Edited.Found)?.store?.logo,
-                logoTreatment = (edited as? Edited.Found)?.store?.logoTreatment ?: LogoTreatment.AS_IS,
-                hasChanges = (edited is Edited.New || edited is Edited.Found) && inputs.differFrom(inputs(edited, null, null)) &&
+                logo = if (edited is Edited.New) logo.held?.name else (edited as? Edited.Found)?.store?.logo,
+                logoTreatment = if (edited is Edited.New) {
+                    logo.held?.let { treatmentFor(it.pixels, inputs.color) } ?: LogoTreatment.AS_IS
+                } else {
+                    (edited as? Edited.Found)?.store?.logoTreatment ?: LogoTreatment.AS_IS
+                },
+                // A held logo is a change (#188): Back asks before Discard deletes it.
+                hasChanges = (edited is Edited.New || edited is Edited.Found) &&
+                    (inputs.differFrom(inputs(edited, null, null)) || (edited is Edited.New && logo.newLogo != null)) &&
                     !progress.saving && progress.createdStoreId == null && !progress.saved && deletion == Deletion.NONE,
                 scan = scan,
                 scanSuggestions = scanSuggestions,
                 passedOver = scanSuggestions.map { it.id },
                 nameMatches = if (route.storeId != null) emptyList() else stores.orEmpty().namedExactly(inputs.name)
                     .filter { it !in scanSuggestions && it.id != progress.createdStoreId },
+                cropping = logo.cropping,
+                logoWorking = logo.progress.working,
+                logoFailed = logo.progress.failed,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -211,6 +262,8 @@ class CustomStoreViewModel @Inject constructor(
         val inputs = inputs(edited, name.value, color.value)
         val name = inputs.name.trim()
         if (name.isEmpty() || current.saving || current.createdStoreId != null || current.saved) return
+        // A picture still being copied in or framed would be left behind (#188).
+        if (logoProgress.value.working || savedStateHandle.get<String>(CROP_LOGO) != null) return
         val store = when (edited) {
             // Where its typed cards start (#187); an edited store keeps its own.
             Edited.New -> Store.EMPTY.copy(id = UUID.randomUUID().toString(), isCustom = true, defaultBarcodeFormat = BarcodeFormat.CODE_128)
@@ -218,19 +271,125 @@ class CustomStoreViewModel @Inject constructor(
             Edited.Loading, Edited.Gone -> return
         }.copy(name = name, color = inputs.color, updatedAt = clock.instant())
         progress.value = Progress(saving = true)
+        // Named before the save starts, so a form restored while it runs doesn't delete it on Discard (#188, as #141).
+        val logo = if (edited is Edited.New) savedStateHandle.get<String>(NEW_LOGO) else null
+        if (logo != null) savedStateHandle[HANDED_LOGO] = logo
         viewModelScope.launch {
             progress.value = try {
                 withContext(NonCancellable) { // a save still running when the form closes is finished (#65)
-                    if (edited is Edited.Found) storeRepository.update(store) else storeRepository.add(store)
+                    if (edited is Edited.Found) storeRepository.update(store) else storeRepository.add(withLogo(store, logo))
                 }
                 if (edited is Edited.Found) Progress(saved = true) else Progress(createdStoreId = store.id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) { // as a failed card save (#49): the form stays open
                 Timber.e(e, "Couldn't save the store")
+                savedStateHandle[HANDED_LOGO] = null // still the form's: Create can try again, Discard deletes it
                 Progress(saveFailed = true)
             }
         }
+    }
+
+    /**
+     * A picture picked for the new store's logo (#188), `null` when the picker was cancelled: copied in, an SVG drawn as
+     * a PNG (#211), then the square crop opens on it, as on the logo screen ([StoreLogoViewModel.onPicked]).
+     */
+    fun onLogoPicked(picture: Uri?) {
+        if (picture == null || !canChangeLogo()) return
+        logoProgress.value = LogoProgress(working = true)
+        viewModelScope.launch {
+            val staged = try {
+                photos.stageLogo(picture)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Couldn't copy the logo picture in")
+                logoProgress.value = LogoProgress(failed = true)
+                return@launch
+            }
+            savedStateHandle[CROP_LOGO] = staged
+            logoProgress.value = LogoProgress()
+        }
+    }
+
+    /**
+     * Stores the staged picture framed by [crop] as the new store's logo (#188), a temporary file until Create saves it
+     * with the store. The logo it replaces is deleted once the new one is held; a crop that fails keeps it.
+     */
+    fun confirmLogoCrop(crop: PhotoCrop) {
+        val staged = savedStateHandle.get<String>(CROP_LOGO) ?: return
+        savedStateHandle[CROP_LOGO] = null
+        logoProgress.value = LogoProgress(working = true)
+        viewModelScope.launch {
+            logoProgress.value = try {
+                val logo = withContext(NonCancellable) { photos.cropLogo(staged, crop) } // as the logo screen's (#65)
+                if (discarded) {
+                    photos.discard(listOf(logo)) // the form was left meanwhile: nothing will save it
+                } else {
+                    val replaced = savedStateHandle.get<String>(NEW_LOGO)
+                    savedStateHandle[NEW_LOGO] = logo
+                    replaced?.let { photos.discard(listOf(it)) }
+                }
+                LogoProgress()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Couldn't store the logo")
+                LogoProgress(failed = true)
+            }
+        }
+    }
+
+    /** Closes the logo crop without keeping the picture: the staged file is deleted, a held logo stays. */
+    fun cancelLogoCrop() {
+        val staged = savedStateHandle.get<String>(CROP_LOGO) ?: return
+        savedStateHandle[CROP_LOGO] = null
+        photos.discard(listOf(staged))
+    }
+
+    /** Deletes the logo held for the new store (#188): its tile shows the initials again. */
+    fun removeLogo() {
+        if (!canChangeLogo()) return
+        val held = savedStateHandle.get<String>(NEW_LOGO) ?: return
+        savedStateHandle[NEW_LOGO] = null
+        photos.discard(listOf(held))
+    }
+
+    /**
+     * The new-store form is left without Create (#188): Discard on Back, or Use <store>. The logo held for it and a
+     * picture staged for its crop are deleted at once. Not once Create has been handed the logo, even on a form restored
+     * while that Create ran (#99): the store names it. `onCleared` deletes nothing, as on the card form (#95).
+     */
+    fun discard() {
+        val current = progress.value
+        if (current.saving || current.createdStoreId != null || savedStateHandle.get<String>(HANDED_LOGO) != null) return
+        discarded = true
+        val files = listOfNotNull(savedStateHandle.get<String>(NEW_LOGO), savedStateHandle.get<String>(CROP_LOGO))
+        savedStateHandle[NEW_LOGO] = null
+        savedStateHandle[CROP_LOGO] = null
+        if (files.isNotEmpty()) photos.discard(files)
+    }
+
+    // Reads the inputs, not `state`, so a guard holds whatever the screen observes.
+    private fun canChangeLogo(): Boolean {
+        val current = progress.value
+        return route.storeId == null && !logoProgress.value.working && savedStateHandle.get<String>(CROP_LOGO) == null &&
+            !current.saving && current.createdStoreId == null && savedStateHandle.get<String>(HANDED_LOGO) == null
+    }
+
+    /**
+     * [store] with the new store's [logo] (#188), drawn as the contrast check chooses for the colour it is saved with
+     * (#240). A logo whose file is gone (swept while the form was away) is none.
+     */
+    private suspend fun withLogo(store: Store, logo: String?): Store {
+        val kept = logo?.takeIf { photos.exists(it) } ?: return store
+        return store.copy(logo = kept, logoTreatment = treatmentFor(photos.logoPixels(kept), store.color))
+    }
+
+    /** As the logo screen checks a new logo (#240): As is when its pixels can't be read or [color] isn't one. */
+    private fun treatmentFor(pixels: IntArray?, color: String): LogoTreatment {
+        val brand = color.toBrandColorOrNull()?.toArgb() ?: return LogoTreatment.AS_IS
+        return pixels?.let { preselectedTreatment(it, brand) } ?: LogoTreatment.AS_IS
     }
 
     /** Deletes the edited store and its cards (#53). If that fails, [CustomStoreState.deletion] says so. */
@@ -277,6 +436,12 @@ class CustomStoreViewModel @Inject constructor(
         data class Found(val store: Store) : Edited
     }
 
+    private class HeldLogo(val name: String, val pixels: IntArray?)
+
+    private data class LogoProgress(val working: Boolean = false, val failed: Boolean = false)
+
+    private data class LogoInputs(val cropping: String?, val newLogo: String?, val held: HeldLogo?, val progress: LogoProgress)
+
     private data class Progress(
         val saving: Boolean = false,
         val saveFailed: Boolean = false,
@@ -301,5 +466,8 @@ class CustomStoreViewModel @Inject constructor(
 
         private const val NAME = "name"
         private const val COLOR = "color"
+        private const val CROP_LOGO = "cropLogo"
+        private const val NEW_LOGO = "newLogo"
+        private const val HANDED_LOGO = "handedLogo"
     }
 }

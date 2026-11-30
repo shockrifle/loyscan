@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-11-30 · the new-store form has a logo slot (Choose image, Find a logo online, the square crop, Remove): a temporary file saved with the store on Create, checked against its colour then, deleted on Discard, a replacing crop, Remove or Use <store>; a held logo makes Back ask first; slice 3 of #188 · features/store-logo, features/add-card, features/edit-store, features/card-photos, decisions/2026-11-13-user-supplied-store-logos, decisions/2026-11-26-unsaved-changes-on-back, decisions/2026-11-26-logo-treatments · #188
 - 2026-11-30 · review of PR #259: the name hint ignores surrounding spaces, not inner ones; the store-suggestion amendment reworded · features/add-card, decisions/2026-10-22-store-suggestion-trigger · #188
 - 2026-11-30 · the card form after the new-store form doesn't suggest again the stores suggested there for the scan and passed over (`CardForm.passedOver`); slice 2 of #188 · decisions/2026-11-20-other-card-scan-first, decisions/_index, decisions/2026-10-22-store-suggestion-trigger, features/add-card · #188
 - 2026-11-30 · a new store's name that is a listed store's name or alias (whole, case and accents ignored) shows "<store> is already in the store list" with Use <store>; slice 2 of #188 · decisions/2026-11-20-other-card-scan-first, decisions/_index, features/add-card · #188

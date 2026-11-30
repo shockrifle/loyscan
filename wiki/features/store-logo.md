@@ -8,7 +8,7 @@ logo files ([[2026-11-12-no-bundled-store-logos]]); why it is stored the way it 
 [[2026-11-13-user-supplied-store-logos]]. Issue [#151](https://github.com/shockrifle/loyscan/issues/151).
 
 A store's logo screen is reached from the store picker for a catalogue store and from the edit form's logo slot for a
-custom store ([[edit-store]]; the new-store form has none, see the decision). The logo comes from an image on the
+custom store ([[edit-store]]). The new-store form has a slot of its own (#188, below): the logo screen needs a saved store. The logo comes from an image on the
 device, a crop of the front photo of one of the store's cards, or a picture shared to LoyScan through "Set as store
 logo". Done in four slices, 2026-11-13 to 2026-11-16.
 
@@ -104,6 +104,22 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   when the recoloured logo still blends in; As is otherwise. The screen then shows the saved choice. A logo whose
   pixels can't be read, or a brand colour that isn't one, is saved As is. Logos saved before are not checked again.
 - **Remove logo** clears it; the initials on colour come back and its file is deleted.
+- **The new-store form's slot** (#188, [[2026-11-20-other-card-scan-first]]; `CustomStoreScreen`'s `NewStoreLogoSlot`,
+  `CustomStoreViewModel.onLogoPicked` / `confirmLogoCrop` / `cancelLogoCrop` / `removeLogo` / `discard`): the tile
+  as typed (name, colour, logo), **Choose image** (the same picker, SVG too, and the same square crop, over the form),
+  **Find a logo online** (a search for "<name> logo", so it waits for a name to be typed), and **Remove logo** while
+  one is held; no "Use a card's photo", as there are no cards yet. The cropped logo is a temporary file in the photos'
+  directory, named in the form's `SavedStateHandle` (`newLogo`, and the picture under the crop as `cropLogo`), so it
+  survives process death; one whose file is gone by then (swept) is no logo. Create saves it with the store
+  (`StoreRepository.add`), drawn as the contrast check (#240, below) chooses for the colour the store is saved with;
+  the preview shows that choice as the colour changes. Create waits while a picture is copied in or the crop is open.
+  The logo is deleted at once when a new crop replaces it (once the new one is held: a failed crop keeps it), on
+  Remove, on Use <store> (the store used keeps its own logo), and on Back: a held logo is a change, so Back asks
+  "Discard this store?" first ([[2026-11-26-unsaved-changes-on-back]]) and **Discard** deletes it. Nothing is deleted
+  once Create has been handed it (`handedLogo`, written before the save starts), even on a form restored while that
+  Create ran (#99); a crop still being stored when the form is left is deleted when it is done. `onCleared` deletes
+  nothing (#95); a process killed with a logo held leaves it to the photo orphan sweep ([[card-photos]] → Orphans).
+  The edit form keeps its own slot and **Change logo** ([[edit-store]]). The strings are the logo screen's.
 - **A store that is gone** says "This store is no longer available." and offers nothing.
 - **A logo whose file is missing** is no logo, here, on the tiles and in the card screen's band, which show the initials (`CardPhotos.withoutMissing`). The
   store picker's badge isn't checked that way: a missing file fails to load, and the badge shows the initials (#186).
@@ -146,9 +162,24 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   `ShadowContentResolver.registerInputStream`, `@GraphicsMode(NATIVE)` on those methods only).
 - From a custom store's form: `CustomStoreViewModelTest` (`editingAStore_showsItsLogo`, `aLogoWhoseFileIsMissing_…`,
   `aLogoSetWhileTheFormIsOpen_isShown`, `aNewStore_hasNoLogo`, `savingAnEdit_keepsTheStoresLogo`),
-  `CustomStoreScreenTest` (the slot with and without a logo, Change logo, none on the new-store form or for a store
+  `CustomStoreScreenTest` (the slot with and without a logo, Change logo, none for a store
   that is gone, Hungarian, font scale 2), `AddCardDirectionsTest.aCustomStoresLogoButton_…`,
   `aSecondTapOnTheFormsLogoButton_…`, `AppNavigationTest.aCustomStoresLogoScreen_opensFromItsForm_…`.
+- The new-store form's slot (#188): `CustomStoreViewModelTest` (`aPickedPicture_opensTheSquareCrop_andTheCropIsHeldAsTheNewStoresLogo`,
+  `aPickedSvg_isStagedAsALogo`, `aCancelledPick_opensNothing`, `aPictureThatCantBeCopiedIn_orCropped_saysSo`,
+  `whileAPictureIsCopiedIn_aSecondPickAndCreateWait`, `theHeldLogo_andAnOpenCrop_areBackAfterProcessDeath`,
+  `aHeldLogoWhoseFileIsGone_isNoLogo_andIsNotSaved`, `creatingTheStore_savesItWithTheHeldLogo`,
+  `theLogo_isCheckedAgainstTheColour_asTheFormShowsIt_andAsCreateSavesIt` (contrast ratios worked out by hand),
+  `aFailedCreate_keepsTheLogoHeld_forTheNextTry`, `theEditForm_holdsNoNewLogo`, `aNewCrop_deletesTheLogoItReplaces_onceTheNewOneIsHeld`,
+  `aCropThatFails_keepsTheLogoItWouldHaveReplaced`, `cancellingTheCrop_deletesTheStagedPicture_andKeepsTheHeldLogo`,
+  `removingTheHeldLogo_deletesIt`, `aHeldLogo_isAChange`, `discard_deletesTheHeldLogo_andAStagedCropPicture`,
+  `aCropFinishingAfterADiscard_isDeletedToo`, `aDiscard_whileCreateRuns_orAfterIt_leavesTheStoresLogo`,
+  `aFormRestoredWhileItsCreateRan_doesntDeleteTheLogoHandedToIt`), `CustomStoreScreenTest`
+  (`theNewStoreForm_hasALogoSlot_withChooseImageAndFindALogoOnline`, `chooseImage_opensASquareCrop_cropHoldsTheLogo_andRemoveDeletesIt`,
+  `aPictureThatCantBeUsed_saysSo`, `findALogoOnline_searchesForTheTypedName_andWaitsForAName`,
+  `thePreview_drawsTheHeldLogo_asCreateWillSaveIt_forTheColourChosen` (pixels), `backWithALogoHeld_asksFirst_andDiscardDeletesIt`,
+  `backWithTheCropOpen_cancelsTheCrop_andDeletesThePicture`, `useStore_withALogoHeld_deletesIt`,
+  `inHungarian_theNewStoresLogoSlot_isTranslated`, `atFontScale2_onANarrowScreen_theNewStoresLogoSlot_fits`).
 - `StorePickerScreenTest.aCatalogueStoresLogoButton_…`, `aFrequentlyAddedStore_hasItsLogoButtonInItsSectionToo`;
   `AddCardDirectionsTest.aStoresLogoButton_opensItsLogoScreenOverThePicker_andBackReturnsToIt`;
   end to end `AppNavigationTest.aCatalogueStoresLogoScreen_opensFromThePicker_andBackReturnsToIt`.

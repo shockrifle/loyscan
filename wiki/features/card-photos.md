@@ -147,7 +147,8 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   [[store-logo]]); `null` for a file that can't be read, so the logo is saved As is.
 - **Orphans:** a process killed with a form open (swiped from Recents) skips `onCleared`. On every database open
   `CardPhotoSweepCallback` (`data/local/db/`, added in `di/DatabaseModule.kt`) deletes photo files that no card (and no
-  store, as its logo) names and that are over a day old; newer ones may belong to a form still open or about to be restored. A save drops a
+  store, as its logo) names and that are over a day old; newer ones may belong to a form still open or about to be restored.
+  That includes a logo held by a new-store form that never came back (#188, [[store-logo]]). A save drops a
   picked photo whose file has gone since, and keeps the card's own photo for that side ([[2026-11-03-card-photos-as-private-files]]).
 - **A photo whose file is missing** (its file was deleted or otherwise lost while the row still names it) is
   treated as no photo (#87), and a store logo whose file is missing as no logo (#151). `CardPhotos.withoutMissing(card)` (`data/photos/CardPhotos.kt`) drops such a name from

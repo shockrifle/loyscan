@@ -30,6 +30,16 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTextInput
 import android.content.Context
+import android.net.Uri
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import com.bdaniel.loyscan.testing.writeSolidPng
+import com.bdaniel.loyscan.ui.LogoSearch
+import com.bdaniel.loyscan.ui.PHOTO_CROP_FRAME_TAG
+import com.bdaniel.loyscan.ui.PHOTO_CROP_TAG
+import com.bdaniel.loyscan.ui.scanner.PicturePicker
+import kotlin.math.abs
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.bdaniel.loyscan.di.CardPhotosModule
@@ -78,6 +88,8 @@ class CustomStoreScreenTest {
     private val previewLogo = hasTestTag(CARD_TILE_LOGO_TAG) and hasAnyAncestor(hasTestTag(STORE_LOGO_PREVIEW_TAG))
     private val scanned = mutableListOf<String>()
     private val usedStores = mutableListOf<String>()
+    private val picked: Uri = Uri.parse("content://media/picker/0/1")
+    private val searches = mutableListOf<String>()
     private val passedOverOnUse = mutableListOf<List<String>>()
     private val passedOverOnCreate = mutableListOf<List<String>>()
 
@@ -312,12 +324,148 @@ class CustomStoreScreenTest {
     }
 
     @Test
-    fun aNewStore_hasNoLogoSlot() { // #151: it has no id before Create; its logo is set through Edit
-        setScreen()
+    fun theNewStoreForm_hasALogoSlot_withChooseImageAndFindALogoOnline() { // #188
+        setScreen(CustomStore(manualEntry = true))
 
-        composeRule.onNodeWithText("Logo").assertDoesNotExist()
-        composeRule.onNodeWithText("Change logo").assertDoesNotExist()
-        composeRule.onNodeWithTag(STORE_LOGO_PREVIEW_TAG).assertDoesNotExist()
+        composeRule.onNodeWithText("Logo").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(STORE_LOGO_PREVIEW_TAG).assertExists()
+        composeRule.onNodeWithText("Choose image").performScrollTo().assertIsEnabled()
+        composeRule.onNodeWithText("Find a logo online").assertExists()
+        composeRule.onNodeWithText("Change logo").assertDoesNotExist() // the edit form's: the logo screen needs a saved store
+        composeRule.onNodeWithText("Remove logo").assertDoesNotExist()
+    }
+
+    @Test
+    fun chooseImage_opensASquareCrop_cropHoldsTheLogo_andRemoveDeletesIt() { // #188
+        setScreen(CustomStore(manualEntry = true))
+
+        composeRule.onNodeWithText("Choose image").performScrollTo().performClick()
+        val frame = composeRule.onNodeWithTag(PHOTO_CROP_FRAME_TAG).fetchSemanticsNode().size
+        assertThat(abs(frame.width - frame.height)).isAtMost(1)
+        composeRule.onNodeWithText("Crop").performClick()
+
+        composeRule.onNodeWithTag(PHOTO_CROP_TAG).assertDoesNotExist()
+        assertThat(photos.croppedLogos.map { it.first }).containsExactly("staged-1")
+        composeRule.onNodeWithText("Remove logo").performScrollTo().performClick()
+        composeRule.runOnIdle { assertThat(photos.stored).doesNotContain("logo-1") }
+        composeRule.onNodeWithText("Remove logo").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPictureThatCantBeUsed_saysSo() { // #188
+        photos.importFailure = java.io.IOException("unreadable")
+        setScreen(CustomStore(manualEntry = true))
+
+        composeRule.onNodeWithText("Choose image").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("The picture couldn't be used. Try again.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun findALogoOnline_searchesForTheTypedName_andWaitsForAName() { // #188: it searches for "<name> logo"
+        setScreen(CustomStore(manualEntry = true))
+        composeRule.onNodeWithText("Find a logo online").performScrollTo().assertIsNotEnabled()
+
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("My Shop")
+        composeRule.onNodeWithText("Find a logo online").performScrollTo().performClick()
+
+        assertThat(searches).containsExactly("My Shop")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real pixels
+    fun thePreview_drawsTheHeldLogo_asCreateWillSaveIt_forTheColourChosen() { // #188, #240
+        // Light grey shows on the first colour, blue (3.74:1), and blends into orange (1.69:1), where the contrast check
+        // draws it in black (CustomStoreViewModelTest works the figures).
+        val grey = 0xFFC0C0C0.toInt()
+        File(context.filesDir, CardPhotosModule.PHOTO_DIRECTORY).resolve("logo-1").writeSolidPng(grey)
+        photos.logoPixels["logo-1"] = IntArray(4) { grey }
+        setScreen(CustomStore(manualEntry = true))
+        composeRule.onNodeWithText("Choose image").performScrollTo().performClick()
+        composeRule.onNodeWithText("Crop").performClick()
+        waitForAnImageToLoad()
+        composeRule.waitForIdle()
+        fun centre() = composeRule.onNode(previewLogo, useUnmergedTree = true).captureToImage().toPixelMap()
+            .let { it[it.width / 2, it.height / 2] }
+        assertThat(centre()).isEqualTo(Color(grey))
+
+        composeRule.onNodeWithContentDescription("Orange").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { ShadowLooper.idleMainLooper(); centre() == Color.Black }
+    }
+
+    @Test
+    fun backWithALogoHeld_asksFirst_andDiscardDeletesIt() { // #188, #209
+        setScreen(CustomStore(manualEntry = true))
+        composeRule.onNodeWithText("Choose image").performScrollTo().performClick()
+        composeRule.onNodeWithText("Crop").performClick()
+
+        back.onTheScreen()
+        composeRule.onNode(hasText("Discard this store?") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        composeRule.onNode(inTheDialog("Discard")).performClick()
+
+        composeRule.runOnIdle {
+            assertThat(backs).isEqualTo(1)
+            assertThat(photos.stored).doesNotContain("logo-1")
+        }
+    }
+
+    @Test
+    fun backWithTheCropOpen_cancelsTheCrop_andDeletesThePicture() { // #188: as on the logo screen
+        setScreen(CustomStore(manualEntry = true))
+        composeRule.onNodeWithText("Choose image").performScrollTo().performClick()
+
+        back.onTheScreen()
+
+        composeRule.onNodeWithTag(PHOTO_CROP_TAG).assertDoesNotExist()
+        composeRule.runOnIdle {
+            assertThat(backs).isEqualTo(0)
+            assertThat(photos.stored).doesNotContain("staged-1")
+        }
+    }
+
+    @Test
+    fun useStore_withALogoHeld_deletesIt() { // #188: the store used keeps its own logo
+        stores.stores.value = listOf(ruledStore)
+        setScreen(CustomStore(scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128))
+        composeRule.onNodeWithText("Choose image").performScrollTo().performClick()
+        composeRule.onNodeWithText("Crop").performClick()
+
+        composeRule.onNodeWithText("Use Ruled Store").performScrollTo().performClick()
+
+        composeRule.runOnIdle {
+            assertThat(usedStores).containsExactly("ruled")
+            assertThat(photos.stored).doesNotContain("logo-1")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theNewStoresLogoSlot_isTranslated() { // #188
+        setScreen(CustomStore(manualEntry = true))
+        composeRule.onNodeWithText("Kép kiválasztása").performScrollTo().performClick()
+        composeRule.onNodeWithText("Kivágás").performClick()
+        val shown = ShownTexts(composeRule)
+        shown.collect()
+
+        shown.assertSeen("Logó")
+        shown.assertSeen("Kép kiválasztása")
+        shown.assertSeen("Logó keresése az interneten")
+        shown.assertSeen("Logó eltávolítása")
+        shown.assertEveryTextIsTranslated()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_theNewStoresLogoSlot_fits() { // #188
+        setScreen(CustomStore(manualEntry = true), fontScale = 2f)
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("Corner Shop And Bakery")
+        composeRule.onNodeWithText("Choose image").performScrollTo().performClick()
+        composeRule.onNodeWithText("Crop").performClick()
+
+        composeRule.onNodeWithText("Remove logo").assertExists()
+        composeRule.assertTextFitsAndDoesNotOverlap(fitsByDesign = setOf("CS"))
     }
 
     @Test
@@ -410,7 +558,7 @@ class CustomStoreScreenTest {
 
         composeRule.onNodeWithText("Tesco is already in the store list").assertIsDisplayed()
         composeRule.onNodeWithText("Create").performScrollTo().assertIsEnabled()
-        composeRule.onNodeWithText("Use Tesco").performClick()
+        composeRule.onNodeWithText("Use Tesco").performScrollTo().performClick()
 
         composeRule.runOnIdle { assertThat(usedStores).containsExactly("tesco") }
     }
@@ -436,7 +584,7 @@ class CustomStoreScreenTest {
 
         shown.assertSeen("Tesco már szerepel a boltok között")
         shown.assertSeen("Tesco használata")
-        shown.assertEveryTextIsTranslated("tesco")
+        shown.assertEveryTextIsTranslated("tesco", "T") // the logo slot's initial (#188)
     }
 
     @Test
@@ -518,7 +666,7 @@ class CustomStoreScreenTest {
             "Új bolt", "Vissza", "Bolt neve", "Szín", "Kék", "Szürke", "Nem sikerült menteni a boltot. Próbáld újra.",
             "Létrehozás",
         )
-        shown.assertEveryTextIsTranslated("My Shop")
+        shown.assertEveryTextIsTranslated("My Shop", "MS") // #188: the logo slot's initials of the name
     }
 
     @Test
@@ -744,7 +892,14 @@ class CustomStoreScreenTest {
         )
         composeRule.setContent {
             back.capture()
-            WithFontScale(fontScale) { CustomStoreScreen(directions = directions, viewModel = viewModel) }
+            WithFontScale(fontScale) {
+                CustomStoreScreen(
+                    directions = directions,
+                    viewModel = viewModel,
+                    picker = { onPicked -> PicturePicker { onPicked(picked) } },
+                    logoSearch = LogoSearch { searches += it },
+                )
+            }
         }
     }
 }

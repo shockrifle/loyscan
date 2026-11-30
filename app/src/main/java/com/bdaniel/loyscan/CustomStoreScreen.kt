@@ -46,7 +46,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import android.net.Uri
+import androidx.compose.material3.LinearProgressIndicator
 import com.bdaniel.loyscan.ui.LeaveFormDialog
+import com.bdaniel.loyscan.ui.LogoSearch
+import com.bdaniel.loyscan.ui.PhotoCropScreen
+import com.bdaniel.loyscan.ui.rememberLogoSearch
+import com.bdaniel.loyscan.ui.scanner.PicturePicker
+import com.bdaniel.loyscan.ui.scanner.rememberPicturePicker
 import com.bdaniel.loyscan.ui.LogoPreview
 import com.bdaniel.loyscan.ui.barcodeFormatName
 import com.bdaniel.loyscan.ui.theme.Spacing
@@ -59,16 +66,25 @@ const val CUSTOM_STORE_NAME_TAG = "customStoreName"
  * "Other card": a store that isn't listed, with a name and a colour (its cards' barcode type is chosen on the card form,
  * #187). It follows the scan (#188) and says what was scanned, or that the number is typed by hand; creating it opens
  * its card form. It offers the listed stores the scan or the typed name points to, each with "Use <store>", which opens
- * that store's card form instead. Editing a custom store (#53) saves it and goes back; it can also be deleted,
- * after a confirmation that says how many cards go with it, and its logo is shown with a way to its logo screen (#151).
+ * that store's card form instead, and a logo slot whose logo is held until Create (#188). Editing a custom store (#53)
+ * saves it and goes back; it can also be deleted, after a confirmation that says how many cards go with it, and its logo
+ * is shown with a way to its logo screen (#151).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CustomStoreScreen(
     directions: CustomStoreDirections,
     viewModel: CustomStoreViewModel = hiltViewModel(),
+    picker: @Composable (onPicked: (Uri?) -> Unit) -> PicturePicker = { rememberPicturePicker(it) },
+    logoSearch: LogoSearch = rememberLogoSearch(),
 ) {
     val state by viewModel.state.collectAsState()
+    val pick = picker(viewModel::onLogoPicked)
+    // Use <store> leaves the new store behind: the logo held for it goes at once (#188).
+    val useStore = { storeId: String, passedOver: List<String> ->
+        viewModel.discard()
+        directions.useStore(storeId, passedOver)
+    }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.createdStoreId) {
@@ -90,113 +106,168 @@ fun CustomStoreScreen(
             },
             onDiscard = {
                 leaving = false
+                viewModel.discard() // a new store's logo goes at once (#188)
                 directions.toBack()
             },
             onKeepEditing = { leaving = false },
         )
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (state.editing) R.string.edit_store else R.string.new_store)) },
-                navigationIcon = {
-                    IconButton(onClick = { if (state.hasChanges) leaving = true else directions.toBack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    if (state.editing && state.ready) {
-                        IconButton(onClick = { confirmingDelete = true }) {
-                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
+    Box {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(if (state.editing) R.string.edit_store else R.string.new_store)) },
+                    navigationIcon = {
+                        IconButton(onClick = { if (state.hasChanges) leaving = true else directions.toBack() }) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
-                    }
-                },
-            )
-        },
-        containerColor = Color.Transparent,
-    ) { innerPadding ->
-        if (state.storeGone) {
-            Text(stringResource(R.string.store_gone), modifier = Modifier.padding(innerPadding).padding(Spacing.l))
-        }
-        if (confirmingDelete && state.ready && state.deletion != Deletion.DELETED) {
-            ConfirmDelete(
-                storeName = state.storedName.orEmpty(),
-                cardCount = state.cardCount,
-                failed = state.deletion == Deletion.FAILED,
-                deleting = state.deletion == Deletion.DELETING,
-                onConfirm = viewModel::delete,
-                onDismiss = {
-                    confirmingDelete = false
-                    viewModel.dismissDeletion()
-                },
-            )
-        }
-        if (!state.ready) return@Scaffold
-        Column(
-            Modifier.padding(innerPadding).verticalScroll(rememberScrollState()).padding(Spacing.l),
-            verticalArrangement = Arrangement.spacedBy(Spacing.l),
-        ) {
-            when (val scan = state.scan) { // the number the new store's card gets (#188)
-                is ScanLine.Scanned -> Text(
-                    stringResource(R.string.scanned_number_format, scan.number, barcodeFormatName(scan.format)),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                ScanLine.ByHand -> Text(stringResource(R.string.number_entered_by_hand), style = MaterialTheme.typography.bodyMedium)
-                null -> {}
-            }
-            state.scanSuggestions.forEach { store -> // a catalogue store's rule reads the scan (#188)
-                SuggestedStore(stringResource(R.string.looks_like_store_card, store.name), store.name) { directions.useStore(store.id, state.passedOver - store.id) }
-            }
-            OutlinedTextField(
-                value = state.name,
-                onValueChange = viewModel::onNameChange,
-                modifier = Modifier.fillMaxWidth().testTag(CUSTOM_STORE_NAME_TAG),
-                label = { Text(stringResource(R.string.store_name)) },
-                singleLine = true,
-            )
-            state.nameMatches.forEach { store -> // the typed name is a listed store's (#188)
-                SuggestedStore(stringResource(R.string.store_already_listed, store.name), store.name) { directions.useStore(store.id, state.passedOver) }
-            }
-            Text(stringResource(R.string.store_colour), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                CustomStoreViewModel.COLORS.forEach { swatch ->
-                    val selected = swatch.hex == state.color
-                    val swatchName = stringResource(swatch.name)
-                    Box(
-                        Modifier
-                            .size(SWATCH_SIZE)
-                            .clip(CircleShape)
-                            .background(swatch.hex.toBrandColorOrNull() ?: MaterialTheme.colorScheme.surfaceVariant)
-                            .then(
-                                if (selected) Modifier.border(SWATCH_SELECTED_BORDER, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                else Modifier
-                            )
-                            .selectable(selected = selected, role = Role.RadioButton) {
-                                viewModel.onColorChange(swatch.hex)
+                    },
+                    actions = {
+                        if (state.editing && state.ready) {
+                            IconButton(onClick = { confirmingDelete = true }) {
+                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
                             }
-                            .semantics { contentDescription = swatchName }
+                        }
+                    },
+                )
+            },
+            containerColor = Color.Transparent,
+        ) { innerPadding ->
+            if (state.storeGone) {
+                Text(stringResource(R.string.store_gone), modifier = Modifier.padding(innerPadding).padding(Spacing.l))
+            }
+            if (confirmingDelete && state.ready && state.deletion != Deletion.DELETED) {
+                ConfirmDelete(
+                    storeName = state.storedName.orEmpty(),
+                    cardCount = state.cardCount,
+                    failed = state.deletion == Deletion.FAILED,
+                    deleting = state.deletion == Deletion.DELETING,
+                    onConfirm = viewModel::delete,
+                    onDismiss = {
+                        confirmingDelete = false
+                        viewModel.dismissDeletion()
+                    },
+                )
+            }
+            if (!state.ready) return@Scaffold
+            Column(
+                Modifier.padding(innerPadding).verticalScroll(rememberScrollState()).padding(Spacing.l),
+                verticalArrangement = Arrangement.spacedBy(Spacing.l),
+            ) {
+                when (val scan = state.scan) { // the number the new store's card gets (#188)
+                    is ScanLine.Scanned -> Text(
+                        stringResource(R.string.scanned_number_format, scan.number, barcodeFormatName(scan.format)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    ScanLine.ByHand -> Text(stringResource(R.string.number_entered_by_hand), style = MaterialTheme.typography.bodyMedium)
+                    null -> {}
+                }
+                state.scanSuggestions.forEach { store -> // a catalogue store's rule reads the scan (#188)
+                    SuggestedStore(stringResource(R.string.looks_like_store_card, store.name), store.name) {
+                        useStore(store.id, state.passedOver - store.id)
+                    }
+                }
+                OutlinedTextField(
+                    value = state.name,
+                    onValueChange = viewModel::onNameChange,
+                    modifier = Modifier.fillMaxWidth().testTag(CUSTOM_STORE_NAME_TAG),
+                    label = { Text(stringResource(R.string.store_name)) },
+                    singleLine = true,
+                )
+                state.nameMatches.forEach { store -> // the typed name is a listed store's (#188)
+                    SuggestedStore(stringResource(R.string.store_already_listed, store.name), store.name) {
+                        useStore(store.id, state.passedOver)
+                    }
+                }
+                Text(stringResource(R.string.store_colour), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                    CustomStoreViewModel.COLORS.forEach { swatch ->
+                        val selected = swatch.hex == state.color
+                        val swatchName = stringResource(swatch.name)
+                        Box(
+                            Modifier
+                                .size(SWATCH_SIZE)
+                                .clip(CircleShape)
+                                .background(swatch.hex.toBrandColorOrNull() ?: MaterialTheme.colorScheme.surfaceVariant)
+                                .then(
+                                    if (selected) Modifier.border(SWATCH_SELECTED_BORDER, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                    else Modifier
+                                )
+                                .selectable(selected = selected, role = Role.RadioButton) {
+                                    viewModel.onColorChange(swatch.hex)
+                                }
+                                .semantics { contentDescription = swatchName }
+                        )
+                    }
+                }
+                val storeId = state.storeId
+                if (storeId != null) { // the edit form: its logo screen (#151)
+                    Text(stringResource(R.string.logo), style = MaterialTheme.typography.titleSmall)
+                    LogoPreview(name = state.name, color = state.color, logo = state.logo, logoTreatment = state.logoTreatment)
+                    OutlinedButton(onClick = { directions.toStoreLogo(storeId) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.change_logo), textAlign = TextAlign.Center)
+                    }
+                } else { // a new store has no id for the logo screen before Create, so the form holds its logo (#188)
+                    NewStoreLogoSlot(
+                        state = state,
+                        onChoose = pick::pick,
+                        onSearch = { logoSearch.open(state.name.trim()) },
+                        onRemove = viewModel::removeLogo,
                     )
                 }
-            }
-            val storeId = state.storeId
-            if (storeId != null) { // the edit form only: a new store has no id before Create (#151)
-                Text(stringResource(R.string.logo), style = MaterialTheme.typography.titleSmall)
-                LogoPreview(name = state.name, color = state.color, logo = state.logo, logoTreatment = state.logoTreatment)
-                OutlinedButton(onClick = { directions.toStoreLogo(storeId) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.change_logo), textAlign = TextAlign.Center)
+                if (state.saveFailed) {
+                    Text(
+                        stringResource(R.string.store_save_failed),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Button(onClick = viewModel::save, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(if (state.editing) R.string.save else R.string.create))
                 }
             }
-            if (state.saveFailed) {
-                Text(
-                    stringResource(R.string.store_save_failed),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Button(onClick = viewModel::save, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(if (state.editing) R.string.save else R.string.create))
-            }
+        }
+        state.cropping?.let { cropping -> // the logo screen's square crop (#151), for the new store's logo (#188)
+            PhotoCropScreen(
+                photo = cropping,
+                description = stringResource(R.string.logo_picture),
+                onConfirm = viewModel::confirmLogoCrop,
+                onCancel = viewModel::cancelLogoCrop,
+                aspectRatio = 1f,
+                zoomOutToFit = true,
+                useWholeLabel = stringResource(R.string.use_whole_image),
+            )
+        }
+    }
+}
+
+/**
+ * The new store's logo (#188): the tile as typed, with the logo held for it; Choose image (then the square crop), Find a
+ * logo online (a search for "<name> logo", so not before a name is typed) and, with a logo, Remove logo. There are no card
+ * photos to use yet.
+ */
+@Composable
+private fun NewStoreLogoSlot(state: CustomStoreState, onChoose: () -> Unit, onSearch: () -> Unit, onRemove: () -> Unit) {
+    Text(stringResource(R.string.logo), style = MaterialTheme.typography.titleSmall)
+    LogoPreview(name = state.name, color = state.color, logo = state.logo, logoTreatment = state.logoTreatment)
+    if (state.logoWorking) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (state.logoFailed) {
+        Text(
+            stringResource(R.string.logo_failed),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    OutlinedButton(onClick = onChoose, enabled = state.canChangeLogo, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.choose_image), textAlign = TextAlign.Center)
+    }
+    OutlinedButton(onClick = onSearch, enabled = state.name.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.find_logo_online), textAlign = TextAlign.Center)
+    }
+    if (state.logo != null) {
+        TextButton(onClick = onRemove, enabled = state.canChangeLogo, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.remove_logo), textAlign = TextAlign.Center)
         }
     }
 }

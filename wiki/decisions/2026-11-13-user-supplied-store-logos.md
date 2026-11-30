@@ -47,6 +47,8 @@ shows it. The catalogue sync never touches that column.
   slot there would need its own copy of the sources and the crop holding a logo for a store not yet saved; the logo is
   set afterwards through Edit. *Amended 2026-11-20:* the new-store form gets a slot, holding the logo as a temporary
   file until Create ([[2026-11-20-other-card-scan-first]], [#188](https://github.com/shockrifle/loyscan/issues/188)).
+  Built 2026-11-30: the file is a cropped logo in the photos' directory named in the form's saved state, deleted on
+  Discard, a replacing crop, Remove or Use <store>, else swept ([[store-logo]]).
 - **A picture shared to the app:** a second share target, "Set as store logo" (an `activity-alias` of the one
   activity), the owner's choice on 2026-11-16 over asking after every share or offering it only when a picture has no
   barcode: the add-card share (#77) stays one tap, and a picture with a barcode can still become a logo. The picture
