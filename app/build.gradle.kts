@@ -1,3 +1,6 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.api.tasks.testing.logging.TestLogEvent
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -119,6 +122,14 @@ android {
         // with "Failed to interact with raw FileDescriptor internals".
         unitTests.all {
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+            // A failing test prints its exception and message in the console, not just "FAILED" and a file and line,
+            // and no stack trace: the failure reads from the build output, not the XML report (#262, TestLoggingTest).
+            it.testLogging {
+                events(TestLogEvent.FAILED)
+                exceptionFormat = TestExceptionFormat.FULL
+                showStackTraces = false
+                showCauses = false
+            }
             // FrozenSchemaTest and DatabaseMigrationTest read the exported Room schemas from disk (#12): an edited
             // schema JSON must rerun the tests, not leave them UP-TO-DATE.
             it.inputs.dir("$projectDir/schemas").withPropertyName("roomSchemas").withPathSensitivity(PathSensitivity.RELATIVE)
