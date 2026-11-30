@@ -20,8 +20,8 @@ no rule at all ([[store-catalogue]]).
 4. **Also when a more specific rule reads it** (one with a required start, against Auchan's catch-all EAN-13 rule).
 
 ## Decision
-*Amended 2026-11-20:* in "Other card" the new-store form suggests a store first, with the stores this rule set
-offers a store without a rule (built 2026-11-30, `CustomStoreState.scanSuggestions`), and the card form after it
+*Amended 2026-11-20:* in "Other card" the new-store form suggests a store first: every store whose rule reads
+the scan, as for a picked store without a rule (built 2026-11-30, `CustomStoreState.scanSuggestions`), and the card form after it
 doesn't suggest the stores passed over there (built 2026-11-30, `CardForm.passedOver`) ([[2026-11-20-other-card-scan-first]], #188).
 
 Options 1, 2 and 3 (user's choice, 2026-10-22, after the review). `suggestedStores` in
