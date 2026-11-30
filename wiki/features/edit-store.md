@@ -64,11 +64,11 @@ Catalogue stores have no Edit button and can't be renamed, recoloured or deleted
   `aChange_isStillAChange_afterProcessDeath`, `onceSavingHasStarted_orTheStoreIsDeleting_theFormHasNoChangesToAskAbout`;
   `CustomStoreScreenTest.editingAStore_systemBackWithAChange_asksToSaveChanges_andBackInTheDialogKeepsEditing`,
   `creatingAStore_theBackArrowWithAName_asksToDiscardTheStore_andDiscardLeavesWithoutSaving`,
-  `theDialogsSave_createsTheStore_andOpensTheScannerForIt_asCreateDoes`, `theDialogsSave_onAnEdit_savesIt_andGoesBack_asSaveDoes`,
+  `theDialogsSave_createsTheStore_andOpensItsCardForm_asCreateDoes`, `theDialogsSave_onAnEdit_savesIt_andGoesBack_asSaveDoes`,
   `aStoreThatCantBeSaved_offersDiscardAndKeepEditing`, `aNameTypedAndDeleted_leavesWithoutAsking`,
   `inHungarian_theDialogOnANewStore_isTranslated`, `atFontScale2_onANarrowScreen_theDialogsTextsFit`.
 - **Back during a save or delete** (#65): the user stays where Back took them, and the store is still created,
-  saved or deleted. `customStoreDirections(entry)` navigates (to the scanner, or back) only while the form's own
+  saved or deleted. `customStoreDirections(entry)` navigates (to the card form, or back) only while the form's own
   back-stack entry is current, and the writes run in `withContext(NonCancellable)`, as the card form's do
   ([[2026-10-28-save-navigates-after-back]]). Tests: `AddCardDirectionsTest.aNewStoreSavedAfterBackFromItsForm_…`,
   `aStoreSavedOrDeletedAfterBackFromItsForm_…`; `CustomStoreViewModelTest.aNewStoreStillSavingWhenTheFormCloses_…`,
