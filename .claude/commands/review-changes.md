@@ -6,8 +6,8 @@ argument-hint: "[commit | range | PR #n | issue #n] [focus notes]"
 Review this LoyScan change and report verified findings. Target / notes: `$ARGUMENTS`
 
 This is a read-only review: **do not edit files, commit, push, or post anything to GitHub.** The only writes
-are the outputs of the test and build runs (see "Build side effects" below). The output is a report I can act
-on, or feed into `/review-fix`.
+are a downloaded CI report and, when the review builds locally, the outputs of the test and build runs (see
+"Checks" below). The output is a report I can act on, or feed into `/review-fix`.
 
 ## 1. Establish the scope
 
@@ -17,9 +17,9 @@ on, or feed into `/review-fix`.
   (`git log origin/master..HEAD`, `git diff origin/master...HEAD`) plus uncommitted changes (`git status`,
   `git diff HEAD`). Work lands through pull requests (`wiki/workflows/code-review.md`), so this is the PR's content
   whether or not the branch is pushed yet.
-- A commit or range → `git show` / `git diff` it. A PR → `gh pr view <n>` and `gh pr diff <n>`; the tests and the
-  build must run on the PR's code, so unless its branch is already checked out, check it out with
-  `gh pr checkout <n>` (only from a clean working tree) and switch back to the branch you started on when done.
+- A commit or range → `git show` / `git diff` it. A PR → `gh pr view <n>` and `gh pr diff <n>`; you read the PR's
+  files in full (and may have to build them, "Checks"), so unless its branch is already checked out, check it out
+  with `gh pr checkout <n>` (only from a clean working tree) and switch back to the branch you started on when done.
   An issue on its own → review the commits that reference it (`git log -E --grep '#<n>([^0-9]|$)'`).
 - A Dependabot PR has no issue. In place of the criteria, review it by the checks in
   `.claude/commands/dependency-pr.md` step 1.3.
@@ -56,8 +56,8 @@ rule, a `Flow` that never emits or emits `EMPTY` first, configuration change and
 
 ### Tests
 LoyScan is test-first (`wiki/decisions/2026-10-12-tdd-and-coverage.md`, how-to in `wiki/workflows/tdd.md`).
-- Run the gate (root `CLAUDE.md`; set `JAVA_HOME` first, as it says) and report each
-  result. Failing or newly skipped (`@Ignore`) tests, a failing coverage gate, and a lint error are **blockers**.
+- Report the gate's results from "Checks" below. Failing or newly skipped (`@Ignore`) tests, a failing coverage
+  gate, and a lint error are **blockers**.
 - **New logic without tests is a major finding**, in every layer: domain, mapper, DAO, repository, ViewModel,
   screen and navigation each have a harness (the per-layer table in `wiki/workflows/tdd.md`). Logic means a branch,
   a calculation, a query, a mapping or a state change. Pure wiring (DI bindings, theme values) is exempt.
@@ -93,16 +93,32 @@ in the finding.
 For every Open item in `wiki/hacks/_index.md` and `wiki/tech-debt/_index.md`: does the change run into it (e.g.
 an unqualified `List<…>` in the root package) or copy the pattern into new code?
 
-### Build
-Run `./gradlew assembleDebug` and report the result; new compiler warnings in touched files are worth a mention.
-No formatter is configured, and Android lint (in the gate above) checks correctness, not style, so style is judged
+### Checks: CI's run for the head, or a local one
+CI gates the PR's head on every push (`wiki/decisions/2026-11-30-gate-the-head.md`): the gate, `assembleDebug`, and a
+check that the build left `app/schemas/` untouched (`wiki/workflows/ci.md`). Read its result instead of building:
+- The head SHA is `git rev-parse HEAD` (for a PR not checked out: `gh pr view <n> --json headRefOid`). Its run:
+  `gh run list --workflow tests.yml --commit <sha> --json databaseId,event,status,conclusion`.
+- **Finished:** report its conclusion; for a red one, `gh run view <id> --log-failed` gives the failing step and test.
+  The coverage numbers: `gh run download <id> -n coverage-report -D <a temp dir>`, then the last `<counter
+  type="LINE"` in `reportDebug.xml`, against `minBound`. Compiler warnings: the `w: ` lines of `gh run view <id>
+  --log` for the touched files are worth a mention. If the run's Decide step skipped the gate (a wiki-only change:
+  only "Wiki checks (wiki-only PR)" ran), report that, and that step's result.
+- **Still running or queued:** don't wait for it and don't start a background watch (a task of your own would keep you
+  running after your report, #207). Report "CI pending for `<sha>`" under Checks. The session that asked for the review
+  waits on CI.
+- **No run for the head SHA** (an unpushed branch, uncommitted changes, a commit or range that isn't a pushed head):
+  run the gate and `./gradlew assembleDebug` locally (root `CLAUDE.md`, "Running Gradle as an agent"), with the build
+  side effects check below.
+
+No formatter is configured, and Android lint (in the gate) checks correctness, not style, so style is judged
 against the surrounding code, not general taste.
 
-### Build side effects
+### Build side effects (a local build only)
 Room exports its schema at build time (`room.schemaLocation` in `app/build.gradle.kts`), so a build can rewrite
 the committed `app/schemas/…/<version>.json` when an entity changed without a version bump, or create a new
-`<version>.json` when the version was bumped but the export wasn't committed. Take `git status --porcelain
---untracked-files=all` before the test and build runs and again after:
+`<version>.json` when the version was bumped but the export wasn't committed. CI fails such a push; a local build
+needs the check by hand. Take `git status --porcelain --untracked-files=all` before the test and build runs and again
+after:
 - a tracked file the build modified, or a new untracked file under `app/schemas/`, is a finding (version not
   bumped, or schema export not committed); include its diff or content in the report
 - then undo it: `git restore <path>` for a modified tracked file, delete a new untracked file — but only files
@@ -119,8 +135,8 @@ Run the "When to update" checklist in `wiki/CLAUDE.md` against the change and li
 ### Public-safety and commit hygiene
 - The diff, the commit messages and the wiki follow the "Public-safe" rule in `wiki/CLAUDE.md` (and contain no
   credentials or keystores).
-- One logical change per commit, and each one builds and passes the gate on its own: PRs are rebase-merged, so
-  every commit lands on `master` as it is. Message style matches the repo (short imperative, capitalized subject; body
+- One logical change per commit, and each one builds and its own tests pass: PRs are rebase-merged, so every commit
+  lands on `master` as it is. Only the head has to pass the full gate (`wiki/decisions/2026-11-30-gate-the-head.md`). Message style matches the repo (short imperative, capitalized subject; body
   for the why; `Fixes #N` / `Refs #N`).
 
 ## 4. Verify the findings
@@ -136,8 +152,8 @@ and don't pad the list with taste-level nits.
 2. **Findings** — a table ranked most severe first: severity (blocker / major / minor) · Confirmed/Plausible ·
    `path:line` · the defect · the failure scenario · suggested fix (one line).
 3. **Issue acceptance criteria** — each criterion with met / partly / not met and the evidence.
-4. **Checks** — unit test, coverage gate and build results (pass/fail with the failing output), and the wiki checklist items
-   still open.
+4. **Checks** — where they come from (CI's run `<id>` for `<sha>`, CI pending, or a local run), the unit test,
+   coverage gate, lint and build results (pass/fail with the failing output), and the wiki checklist items still open.
 5. **Follow-ups** — true but out-of-scope problems, phrased as suggested new issues (title + label). Don't
    create them.
 

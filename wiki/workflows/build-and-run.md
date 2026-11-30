@@ -34,9 +34,21 @@ as a Gradle property (in `~/.gradle/gradle.properties`, never in the project) or
 `LOYSCAN_UPLOAD_KEY_ALIAS`. With none set it's unsigned; with some, every Gradle command fails with *"Release signing is
 half set up. Missing: …"*.
 
-On Windows, use `gradlew.bat` or Git Bash. In Git Bash, filter Gradle's output with Git Bash's own `grep` or `tail`:
-`./gradlew … 2>&1` piped into a native Windows program hangs ([[gradlew-hangs-in-git-bash]]). `local.properties` (the SDK path) is git-ignored and must exist
-locally.
+On Windows, use `gradlew.bat` or Git Bash. In Git Bash, `./gradlew … 2>&1` piped into a native Windows program hangs
+([[gradlew-hangs-in-git-bash]]); filter with Git Bash's own `grep` or `tail`, or don't pipe. `local.properties` (the
+SDK path) is git-ignored and must exist locally.
+
+**An agent** runs a plain `./gradlew …` in the Bash tool, alone in its call: no inline `JAVA_HOME=…` prefix, no pipe,
+no heredoc or other commands beside it. An output-filtering hook in the agent's shell (such as `rtk`) only rewrites
+that shape; it prints the result and the failures, and ends with `[full output: rtk recall <hash>]` when it cut
+something. `JAVA_HOME` is set once per machine, as `env` in `settings.local.json` in the `.claude` folder (Claude
+Code's per-machine settings, git-ignored, never committed, #262), with a forward-slash path:
+
+```json
+{ "env": { "JAVA_HOME": "C:/Program Files/Android/Android Studio/jbr" } }
+```
+
+Why: [[2026-11-30-gate-the-head]].
 
 **Commit email.** The repo is public, and a commit's author email is public with it. A clone sets a GitHub noreply
 address in its own config before the first commit: `git config user.email "<id>+<login>@users.noreply.github.com"`

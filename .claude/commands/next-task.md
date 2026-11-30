@@ -69,19 +69,31 @@ them with AskUserQuestion: the recommended one first, each with a one-line reaso
 
 - `git switch -c <n>-<short-slug> origin/master` (e.g. `116-pull-request-workflow`).
 - Follow `wiki/workflows/tdd.md`: for each criterion write the failing test, run it and see it fail for the right
-  reason, then make it pass. Set `JAVA_HOME` first (root `CLAUDE.md`). Before committing,
-  the gate (root `CLAUDE.md`) and `./gradlew assembleDebug` must pass; raise the Kover `minBound` if coverage rose.
+  reason, then make it pass. Run Gradle as root `CLAUDE.md` says ("Running Gradle as an agent").
 - Commit on the branch: one focused commit per logical change, the repo's message style, wiki updates and the
-  `wiki/_log.md` line in the same commit as the code. The PR is rebase-merged, so every commit lands on `master`
-  as it is: each one must build and pass the gate. The commit that completes the issue says `Fixes #<n>`; earlier
-  ones and a partial slice say `Refs #<n>`.
+  `wiki/_log.md` line in the same commit as the code. Before each commit, run that commit's own test classes
+  (`--tests`), plus `WikiReferencesTest` and `PublicSafeRepoTest` when it touches the wiki: each commit compiles and
+  its tests pass. The PR's head passes the full gate (`wiki/decisions/2026-11-30-gate-the-head.md`). The commit that
+  completes the issue says `Fixes #<n>`; earlier ones and a partial slice say `Refs #<n>`.
+- Once the last commit is in, before the first push: the gate (root `CLAUDE.md`) and `./gradlew assembleDebug` pass
+  locally, once; raise the Kover `minBound` if coverage rose (in the commit it belongs to, or a commit of its own).
+  Then `git status --porcelain` is empty: a build that rewrote or added a file under `app/schemas/` is a schema
+  change without its version bump (`wiki/workflows/database-schema-changes.md`).
 
 ## 4. Open the PR
 
 - `git push -u origin HEAD`, then `gh pr create --base master --title "<issue title>" --body-file -`. The body:
   `Fixes #<n>` (`Refs #<n>` for a slice), what changed in a few lines, and each acceptance criterion with its
   test. Public-safe (`wiki/CLAUDE.md`), no design rationale beyond a link to the wiki.
-- CI starts on the PR (`wiki/workflows/ci.md`). Let it run while the review goes on.
+- CI starts on the PR (`wiki/workflows/ci.md`). Let it run while the review goes on, and wait for it the way
+  "Waiting on CI" below says.
+
+**Waiting on CI** (this step, step 6 and step 7). The run for a commit is picked by its SHA: `gh run list --workflow
+tests.yml --event pull_request --commit $(git rev-parse HEAD) --json databaseId,status,conclusion` (retry an empty
+list: the run takes a few seconds to appear). Wait with `gh run watch <id> --exit-status > /dev/null` as a background
+command (`run_in_background`), which notifies me when it exits, and keep working meanwhile. Don't poll it and don't
+stream `gh pr checks --watch` into the conversation. A red run: `gh run view <id> --log-failed` shows the failing step.
+A newer push cancels the older run, so wait on the run for the current head.
 
 ## 5. Independent review (Sonnet subagent)
 
@@ -112,7 +124,8 @@ every proposed fix, give verdicts, plan the fixes), with these changes to its ap
 - **Out of scope** → collect as a follow-up for step 8.
 - A blocker I cannot fix inside this issue's scope → stop and ask me. Don't merge.
 
-Commit the fixes as in step 3 and push the branch. Then send the reviewer the new commits (`git log` range) and
+Commit the fixes as in step 3 (each fix commit runs its own tests; no full local gate) and push the branch; CI gates
+the new head (step 4, "Waiting on CI"). Then send the reviewer the new commits (`git log` range) and
 the claim → verdict → what changed table, and ask it to re-review **those fixes and the disputed points only**,
 with the same candour. Repeat until it reports no blockers or majors, at most 3 rounds; after that, stop and show
 me what is still open.
@@ -124,22 +137,23 @@ Gates, all required:
 - the reviewer really ran on Sonnet at high effort
   (`python -I .claude/scripts/reviewer_model.py <agent id> --expect claude-sonnet-5-5 --effort high` exits 0; if
   not, stop and show me its output)
-- the gate (root `CLAUDE.md`) and `./gradlew assembleDebug` pass locally, and the working tree is clean
+- the full gate and `./gradlew assembleDebug` passed locally before the first push (step 3), and the working tree
+  is clean; no local rerun
 - every commit follows the "Public-safe" rule in `wiki/CLAUDE.md`
-- the branch is pushed, contains `origin/master`, and CI is green on the PR's head commit
-  (`gh pr checks <p> --watch`)
+- the branch is pushed, contains `origin/master`, and the Tests run for the PR's head SHA
+  (`gh pr view <p> --json headRefOid`, equal to `git rev-parse HEAD`) finished green ("Waiting on CI", step 4)
 
-If `origin/master` moved after `git fetch origin`: `git rebase origin/master`, rerun the gate, push with
-`git push --force-with-lease`, wait for CI again, and tell me. A red PR run: investigate and report before
-adding fix commits.
+If `origin/master` moved after `git fetch origin`: `git rebase origin/master`, run the tests of the files the
+rebase touched, push with `git push --force-with-lease`, wait for CI on the new head, and tell me. A red PR run:
+investigate and report before adding fix commits.
 
 Once every gate has passed, stop the reviewer (TaskStop with its agent ID): its rounds are over, and a background
-task it started (a gate run, a CI watch) would keep it running after the merge. Then
+task it started (a CI watch, a local gate) would keep it running after the merge. Then
 `gh pr merge <p> --rebase --delete-branch`. Switch back: `git switch master`, `git pull --ff-only`, and
 delete the local branch. The merge rewrites the commits, so their SHAs on `master` differ from the branch's.
 Watch the CI run on `master` for the merged head, picked by its SHA, not the newest run (`gh run list --branch master
---event push --commit $(git rev-parse HEAD)`, then `gh run watch <id>`; the run can take a few seconds to appear, so
-retry an empty list). A run whose `Decide` step found a green PR run had tested the same tree skips the gate and is
+--event push --commit $(git rev-parse HEAD)`, then wait as in step 4, "Waiting on CI"; the run can take a few
+seconds to appear, so retry an empty list). A run whose `Decide` step found a green PR run had tested the same tree skips the gate and is
 green in under a minute (`wiki/workflows/ci.md`, "What runs"). If it fails, `master` is red: investigate and
 report, don't pile on fixes without telling me.
 

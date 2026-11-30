@@ -26,9 +26,11 @@ and `master` is protected: [[2026-11-23-public-repository]].)
 - Every change goes through a branch off `master` and a PR that closes its issue. Nothing is committed to `master`
   directly.
 - PRs are **rebase-merged** (`gh pr merge --rebase --delete-branch`), so each commit must build and pass the gate
-  on its own.
+  on its own. (Amended 2026-11-30: each commit builds and passes its own tests; the PR's head passes the gate,
+  [[2026-11-30-gate-the-head]].)
 - `/next-task` **merges its own PR** when every gate is green: the independent reviewer reports no blocker or major,
-  it really ran on Sonnet at high effort, the local gate passes, and CI is green on the PR's head commit.
+  it really ran on Sonnet at high effort, the local gate passes, and CI is green on the PR's head commit. (Since
+  2026-11-30 the local gate runs once, before the first push, and the merge needs green CI on the head SHA.)
 - `/next-task` now confirms the plan with the user before any code is written: a read-only `plan-critic` subagent
   (`.claude/agents/plan-critic.md`) checks it first, and the plan names the seam each test goes through ([[tdd]]).
 - Dependabot PRs are reviewed **and merged by the agent** with `/dependency-pr`; a bump that needs a joint upgrade
