@@ -41,7 +41,8 @@ get written, new code would go back to being tested afterwards, or not at all.
 5. **Coverage:** about 80 % line coverage overall and at least 90 % for `domain/`, `data/` and the ViewModels.
    `koverVerify` enforces the bound and it is only ever raised ([[2026-10-09-coverage-gate-kover]]).
    `./gradlew testDebugUnitTest koverVerify` passes before every commit (since 2026-11-11 with `lintDebug` too,
-   #126, [[ci]]).
+   #126, [[ci]]). Amended 2026-11-30: the full gate runs locally once per PR, before its first push, and CI gates
+   the PR's head; each commit runs its own tests ([[2026-11-30-gate-the-head]]).
 6. **Acceptance criteria are testable statements** (see [[CLAUDE]] → GitHub Issues vs this wiki), so each
    criterion maps to one or more tests.
 

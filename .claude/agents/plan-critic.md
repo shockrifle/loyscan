@@ -38,8 +38,9 @@ gap gets a short report that says so.
   schema change without the steps in `wiki/workflows/database-schema-changes.md`, or an interface change without
   the matching fake change.
 - **The wiki.** The pages the "When to update" checklist calls for are in the plan.
-- **The commits.** Each commit is one logical change that builds and passes the gate on its own (PRs are
-  rebase-merged, so every commit lands on `master`); the last one says `Fixes #<n>`, a slice says `Refs #<n>`.
+- **The commits.** Each commit is one logical change that builds and passes its own tests (PRs are rebase-merged,
+  so every commit lands on `master`); the PR's head passes the full gate
+  (`wiki/decisions/2026-11-30-gate-the-head.md`). The last one says `Fixes #<n>`, a slice says `Refs #<n>`.
 - **Scope.** Work the issue doesn't ask for, and product decisions the plan makes silently that belong to the
   user.
 

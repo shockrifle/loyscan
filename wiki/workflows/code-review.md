@@ -16,8 +16,9 @@ files hold the steps; this page holds the loop and why it looks this way.
    claim and each proposed fix, and stops with a plan. After approval it implements the plan, commits locally and
    drafts a reply to the reviewer. Push the fixes to the branch.
 4. Merge once the review has no blockers or majors and CI is green on the PR ([[ci]]):
-   `gh pr merge <p> --rebase --delete-branch`. Each commit lands on `master` as it is, so each must pass the gate
-   on its own. CI runs again on `master`; a red run there means `master` is broken and comes first.
+   `gh pr merge <p> --rebase --delete-branch`. Each commit lands on `master` as it is, so each must build and pass
+   its own tests; the head passes the gate, once locally before the first push and on CI on every push
+   ([[2026-11-30-gate-the-head]]). CI runs again on `master`; a red run there means `master` is broken and comes first.
 
 **Two open PRs that both add a [[_log]] line conflict once the first one merges.** The `merge=union` driver in
 `.gitattributes` runs only in a local git merge or rebase. GitHub ignores it, so `gh pr merge` fails with "Pull Request
@@ -40,9 +41,10 @@ each test. Then it implements it test-first on a branch, opens the PR, and has `
 **independent reviewer**. That reviewer is a fresh subagent on a different
 model (Sonnet, high effort), not a fork. The main session then fixes the findings with the `/review-fix` method, talking to the
 reviewer: it rebuts claims it thinks are invalid, and disputes that survive one exchange go to the user. The
-reviewer re-reviews the fixes (at most 3 rounds). Once the gates are green (no blocker/major findings, tests,
-coverage and build pass locally, CI green on the PR), it merges the PR, watches CI on `master`, comments on the
-issue and offers the review's follow-ups as new issues.
+reviewer re-reviews the fixes (at most 3 rounds). Once the gates are green (no blocker/major findings, the local
+gate passed before the first push, CI green on the PR's head SHA), it merges the PR, watches CI on `master`, comments
+on the issue and offers the review's follow-ups as new issues. The main session owns every CI wait: a background
+`gh run watch` that notifies it on exit, so a wait costs no turns ([[2026-11-30-gate-the-head]]).
 
 Why it is set up this way:
 - **The reviewer gets no context from the implementing session.** Its prompt is fixed in the command and holds
@@ -92,8 +94,10 @@ Why it is set up this way:
 ## What the review enforces about tests
 
 The project is test-first ([[2026-10-12-tdd-and-coverage]], [[tdd]]), and `/review-changes` checks it:
-- It runs the gate (root `CLAUDE.md`). A failing or newly skipped test, a failing coverage
-  gate, or a lint error is a **blocker**, and so is a lowered `minBound`.
+- It reads CI's run for the head SHA (the gate, the coverage report, compiler warnings) and runs the gate locally
+  only when CI has no run for that SHA; a run still going is reported as pending, not waited on
+  ([[2026-11-30-gate-the-head]]). A failing or newly skipped test, a failing coverage gate, or a lint error is a
+  **blocker**, and so is a lowered `minBound`.
 - **New logic without tests** is a major finding in every layer: each has a harness. Pure wiring (DI, theme) is
   exempt.
 - **A bug fix without a regression test** that fails without the fix is a major finding.
@@ -112,7 +116,8 @@ The project is test-first ([[2026-10-12-tdd-and-coverage]], [[tdd]]), and `/revi
   reviewers (human or AI) misread code or miss a recorded decision.
 - **The commands point at the wiki instead of copying it.** Architecture rules, the schema-change steps, the
   public-safety rule and the list of known traps live in the wiki pages; copies in the commands would drift.
-- **The review builds the app, which can change the working tree.** Room exports its schema on every build
+- **A build can change the working tree** (the review's local build, when CI has no run for the head; CI's
+  **Room schemas unchanged by the build** step checks every push, [[ci]]). Room exports its schema on every build
   (`room.schemaLocation` in `app/build.gradle.kts`). An entity changed without a version bump rewrites the
   committed `app/schemas/…/1.json` — as happened in `4cbc71d` ([[database-schema-changes]]); a bumped version
   whose export wasn't committed creates a new, untracked `<version>.json`. `/review-changes` compares

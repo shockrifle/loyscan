@@ -31,6 +31,11 @@ The real `./gradlew help 2>&1 | <native .exe>` hung the same way; without `2>&1`
 it (agent session transcripts, 2026-10-08 to 2026-11-25). In the agent's own shell it hung only sometimes; in a plain
 `sh -c` loop every time.
 
+**An output filter that runs Gradle itself doesn't hang.** `rtk gradlew help`, the form an `rtk` hook rewrites a
+plain `./gradlew …` into, finished in 15 of 15 runs on 2026-11-30, 10 of them under `sh -c`, the shell where the
+native pipe hung every time. In the same session, `./gradlew help 2>&1 | findstr x` hung, as before. The form agents
+use since #262 is a plain `./gradlew …` with no pipe ([[build-and-run]], [[2026-11-30-gate-the-head]]).
+
 ## Steps
 
 ```sh

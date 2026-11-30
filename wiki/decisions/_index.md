@@ -14,7 +14,7 @@ inferred whys as inferred.
 - [[2025-12-12-brand-color-in-route]] — first-frame data goes in the route
 - [[2026-10-09-card-number-rule-engine]] — own card-number rule engine; rules are JSON data
 - [[2026-10-09-coverage-gate-kover]] — Kover line-coverage gate starting at the baseline, only ever raised
-- [[2026-10-12-tdd-and-coverage]] — test-first by default, JVM-first, fakes over mocks, regression test before a fix
+- [[2026-10-12-tdd-and-coverage]] — test-first by default, JVM-first, fakes over mocks, regression test before a fix (gate timing amended by [[2026-11-30-gate-the-head]])
 - [[2026-10-12-data-model-v2]] — stores and cards with string ids; barcode content and display number derived; lists and rules as JSON
 - [[2026-10-13-curated-store-catalogue]] — own curated store list (no logos, slug ids), synced into Room on every open; demo cards debug-only (removed in #55)
 - [[2026-10-16-zxing-cpp-for-scanning]] — zxing-cpp 3.1.1 + CameraX for scanning: reads all DataBar, no Play Services; not ML Kit
@@ -47,6 +47,7 @@ inferred whys as inferred.
 - [[2026-11-25-widget-tile-height-from-its-real-width]] — a widget tile's height comes from its real width (a sizer `ImageView` with `adjustViewBounds` in a layout of our own), not from the width of the layout the launcher picked; square below 120dp of tile width, 4 layout sizes at the switch points (#216)
 - [[2026-11-26-logo-treatments]] — how a store's logo is drawn on its brand colour (As is, Single colour, Recolour, pre-selected by a contrast check on a new logo, plus an Outline), stored on the store, applied to the decoded bitmap on every surface; Single colour's solid end follows the logo (#240)
 - [[2026-11-26-unsaved-changes-on-back]] — Back from a changed form asks first; "changed" compares with an opening state derived from the route and the repository, not saved; Discard deletes the form's own picks (#209)
+- [[2026-11-30-gate-the-head]] — the full gate runs locally once per PR, before its first push; CI gates the head on every push; each commit runs its own tests (#262)
 - [[2026-11-24-detail-header-band]] — the card screen's top bar and logo header become one brand-colour band, a 128dp logo or the initials between the buttons; no title (#210)
 - [[2026-11-20-other-card-scan-first]] — "Other card": scan → new-store form with a logo slot, scan and duplicate-name suggestions → card form, each step replacing the last (#188)
 - [[2026-11-18-launcher-icon]] — launcher icon: two fanned cards, the front card's barcode a heart, on plum; chosen against 154 Play icons, away from Google Wallet's and the Hearts card games' look (#75)

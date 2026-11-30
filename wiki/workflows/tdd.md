@@ -1,7 +1,8 @@
 # Test-driven development in LoyScan
 
-Every change starts with a failing test, and the gate (root `CLAUDE.md`) passes before every commit
-(lint, since #126: CI runs it, [[ci]]).
+Every change starts with a failing test. Each commit runs its own tests, and the gate (root `CLAUDE.md`; lint since
+#126) runs locally once per PR, before its first push; CI gates the PR's head on every push ([[ci]],
+[[2026-11-30-gate-the-head]]).
 The rules and why: [[2026-10-12-tdd-and-coverage]]. This page is the how.
 
 ## The loop
@@ -14,16 +15,18 @@ The rules and why: [[2026-10-12-tdd-and-coverage]]. This page is the how.
    test compiles and fails on its assertion.
 3. **Green.** Write the least code that passes. Run the class again.
 4. **Refactor** with the tests green: names, duplication, moving code to the right layer.
-5. Repeat until the criteria are covered. Then run the whole suite and the gate (root `CLAUDE.md`). If coverage
-   rose, raise `minBound` in `app/build.gradle.kts` to the new whole percent in the same commit
-   ([[2026-10-09-coverage-gate-kover]]).
-6. **Commit** with the wiki update. Say what the red step was in the message when it isn't obvious.
+5. Repeat until the criteria are covered.
+6. **Commit** with the wiki update, after running the commit's own test classes (`WikiReferencesTest` and
+   `PublicSafeRepoTest` too when it touches the wiki). Say what the red step was in the message when it isn't obvious.
+7. **Before the PR's first push**, run the gate (root `CLAUDE.md`) and `./gradlew assembleDebug` once. If coverage
+   rose, raise `minBound` in `app/build.gradle.kts` to the new whole percent ([[2026-10-09-coverage-gate-kover]]).
+   After that, CI gates every push ([[2026-11-30-gate-the-head]]).
 
 **Bug fix:** step 2 is a regression test that reproduces the bug through the public API. Run it and keep the
 failure message for the commit, then fix it. Example: `12357a3` (#14). When the cause isn't known yet, the
 `diagnosing-bugs` skill builds that failing test (or another loop that goes red) first ([[agent-skills]]).
 
-Set `JAVA_HOME` first from a terminal (root `CLAUDE.md`).
+Run Gradle as root `CLAUDE.md` says ("Running Gradle as an agent"): a plain `./gradlew …`, alone in its call.
 
 ## Seams: where a test looks
 

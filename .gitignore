@@ -23,6 +23,8 @@ keystore.properties
 /secrets/
 .env
 .env.*
+# Claude Code's per-machine settings, e.g. JAVA_HOME (#262).
+/.claude/settings.local.json
 *.aab
 *.apk
 *.idsig

@@ -74,8 +74,11 @@ it. If the test passes before the fix, the claim was wrong: stop and tell me.
 
 Then:
 
-- set `JAVA_HOME` to Android Studio's JBR first (see root `CLAUDE.md`), then run the gate (root `CLAUDE.md`) and `./gradlew assembleDebug` and make sure they pass; raise the Kover
-  `minBound` if coverage rose (`wiki/decisions/2026-10-09-coverage-gate-kover.md`)
+- run Gradle as root `CLAUDE.md` says ("Running Gradle as an agent"). Each fix commit runs its own tests. If the
+  branch has never been pushed, run the gate (root `CLAUDE.md`) and `./gradlew assembleDebug` once, after the last
+  fix, and make sure they pass; if it has been pushed, CI gates the head once I push it
+  (`wiki/decisions/2026-11-30-gate-the-head.md`). Raise the Kover `minBound` if coverage rose
+  (`wiki/decisions/2026-10-09-coverage-gate-kover.md`)
 - update the wiki pages from the plan in the same commit as the code, and append a line to `wiki/_log.md`
 - commit locally on the change's branch, never on `master`; do not push, do not comment on the PR or issue, and do not create, edit or close GitHub issues — report back and I will answer the reviewer myself. Out-of-scope findings go in the report as suggested follow-up issues.
 - keep commits within the "Public-safe" rule in `wiki/CLAUDE.md`

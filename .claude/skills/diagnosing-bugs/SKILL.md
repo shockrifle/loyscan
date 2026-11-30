@@ -32,7 +32,8 @@ Spend disproportionate effort here. **Be aggressive. Be creative. Refuse to give
 
 ### Ways to construct one, in roughly this order
 
-Set `JAVA_HOME` first (root `CLAUDE.md`).
+Run Gradle as root `CLAUDE.md` says ("Running Gradle as an agent"); a failing test prints its message under its
+`FAILED` line.
 
 1. **Failing test at the layer's seam.** `wiki/workflows/tdd.md` → "Which test for which layer" names the harness
    for every layer (plain JUnit, Robolectric, Room in memory, Compose rule, `AppNavigationTest`). Run one class:
@@ -185,7 +186,8 @@ Required before declaring done:
 - [ ] Regression test passes (or the absence of a seam is reported)
 - [ ] All `[DEBUG-` instrumentation removed (`git grep '\[DEBUG-'` is empty)
 - [ ] Throwaway harnesses and HITL scripts deleted from the repo (they live in the scratchpad)
-- [ ] The gate (root `CLAUDE.md`) passes
+- [ ] The tests of the touched classes pass; the full gate runs once before the PR's first push, and CI gates its
+  head (root `CLAUDE.md`)
 - [ ] The hypothesis that turned out correct is stated in the commit message, with `Fixes #N` / `Refs #N`
 - [ ] The wiki checklist in `wiki/CLAUDE.md`: a surprising root cause or a class of bug likely to recur gets a
   `wiki/bugs/YYYY-MM-DD-<slug>.md` postmortem; a recurring failure gets a runbook

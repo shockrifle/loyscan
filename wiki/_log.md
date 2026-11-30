@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-11-30 · decision: only the PR head is gated; the full gate runs locally once before the first push, the reviewer reads CI, CI waits run in the background; agents run a plain ./gradlew alone in its call · [[2026-11-30-gate-the-head]], [[2026-10-12-tdd-and-coverage]], [[2026-11-09-pull-request-workflow]], decisions/_index, [[tdd]], [[code-review]], [[build-and-run]], [[agent-skills]], [[gradlew-hangs-in-git-bash]], runbooks/_index · #262
 - 2026-11-30 · CI builds the debug app in its own step and fails a push whose build changed or added a Room schema export · [[ci]], [[database-schema-changes]], [[tdd]], [[2026-11-05-r8-smoke-test-on-a-device]] · #262
 - 2026-11-30 · a failing test prints its exception's message in the console, no stack trace; new row for tests of the build script's text · [[tdd]] · #262
 

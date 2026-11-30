@@ -13,6 +13,12 @@ issues, other PRs) needs my go-ahead.
 
 `git fetch origin`; the working tree must be clean. Note the branch you started on: return to it at the end.
 
+**Waiting on CI** (wherever a step below waits): pick the run by the head's SHA (`gh pr view <n> --json headRefOid`,
+then `gh run list --workflow tests.yml --commit <sha> --json databaseId,status,conclusion`; retry an empty list) and
+wait with `gh run watch <id> --exit-status > /dev/null` as a background command (`run_in_background`), which notifies
+you when it exits. Don't poll it or stream `gh pr checks --watch`. A red run: `gh run view <id> --log-failed`. CI
+gates the head; there is no local gate to run (`wiki/decisions/2026-11-30-gate-the-head.md`).
+
 ## 1. For each PR, oldest first
 
 1. **Read it.** `gh pr view <n> --comments` (the bump, the release notes and changelog Dependabot quotes) and
@@ -45,11 +51,11 @@ issues, other PRs) needs my go-ahead.
    - Wiki pages name the old version → commit their update on the PR's branch (`gh pr checkout <n>`), with the
      `wiki/_log.md` line, and push it. Dependabot stops rebasing a branch someone else pushed to, so finish this PR
      in this run. If the PR then shows `CONFLICTING`, rebase it yourself (step 5); otherwise wait for CI on the new
-     head (`gh pr checks <n> --watch`) and merge when it is green.
+     head ("Waiting on CI") and merge when it is green.
    - Then, or with nothing to update → check `gh pr view <n> --json mergeStateStatus`. `master` only takes a branch
      that is up to date with it, and Dependabot no longer rebases on its own (`rebase-strategy: disabled`, #199), so
      after any other merge the PR is `BEHIND`. If it is: comment `@dependabot rebase` (or, on a branch you pushed to,
-     rebase it yourself, step 5), wait for the new head's CI (`gh pr checks <n> --watch`; no new commit within an hour
+     rebase it yourself, step 5), wait for the new head's CI ("Waiting on CI"; no new commit within an hour
      means it was ignored: rebase it yourself), and go back to step 2 with the new result. Rebase only the PR you
      are about to merge: every rebase is a new run. Up to date and green → merge: `gh pr merge <n> --rebase`.
 5. **Rebase it yourself** (reached from step 2 or 4):
@@ -58,13 +64,13 @@ issues, other PRs) needs my go-ahead.
       line back to the top if it is newer, and `git commit --amend` that commit.
    2. `git push --force-with-lease origin HEAD:<branch>`. Dependabot no longer maintains a branch someone else
       pushed to, so finish this PR in this run.
-   3. Wait for CI on the new head (`gh pr checks <n> --watch`), then go back to step 2 with the new result. A PR
+   3. Wait for CI on the new head ("Waiting on CI"), then go back to step 2 with the new result. A PR
       that hasn't been reviewed yet still gets step 3 before any merge.
 
 ## 2. Finish
 
 Switch back to the branch you started on. After any merge, watch the CI run on `master` for the merged head, picked by its SHA
-(`gh run list --branch master --event push --commit <sha>`, then `gh run watch <id>`; retry an empty list, the run
+(`gh run list --branch master --event push --commit <sha>`, then wait as "Waiting on CI" says; retry an empty list, the run
 can take a few seconds to appear; a Dependabot Gradle PR changes the version catalog, so its `master` run never skips
 the gate); a red
 `master` comes first, so investigate and report it. Report each PR: merged (and the `master` SHA), waiting (for

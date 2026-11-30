@@ -34,13 +34,19 @@ type-safe route/Directions). Use it as the template. Each layer there starts wit
 - Single-module Android app (`:app`), Kotlin 2.4 + Jetpack Compose (Material 3), Hilt + Room via KSP,
   Navigation Compose with `@Serializable` routes, Coil 2 for images, Timber for logging.
 - Build: `./gradlew assembleDebug` · install: `./gradlew installDebug`. Versions live in `gradle/libs.versions.toml`.
-  In Git Bash, filter Gradle's output with Git Bash's own `grep`/`tail`, or run `.\gradlew.bat` from PowerShell:
-  `./gradlew … 2>&1` piped into a native Windows program hangs (`wiki/runbooks/gradlew-hangs-in-git-bash.md`).
   Gradle needs JDK 17+. CI uses JDK 21; Android Studio's JBR (`/c/Program Files/Android/Android Studio/jbr`, JDK 25
   since 2026-11-18) is the safe `JAVA_HOME` for a terminal build — see `wiki/workflows/build-and-run.md`.
+- **Running Gradle as an agent:** a plain `./gradlew …` in the Bash tool, alone in its call, with no inline env prefix
+  (`JAVA_HOME=… ./gradlew`), no pipe and no heredoc beside it. `JAVA_HOME` comes from the machine's setup (`env` in the
+  git-ignored `.claude/settings.local.json`, or `export JAVA_HOME=…;` before the command). A failing test prints its
+  message under its `FAILED` line. If the output ends with `[full output: rtk recall <hash>]`, an output filter cut it,
+  and `rtk recall <hash>` shows all of it. Why: `wiki/decisions/2026-11-30-gate-the-head.md`; a hang:
+  `wiki/runbooks/gradlew-hangs-in-git-bash.md`.
 - **Test-first.** Write the failing test before the code, and see it fail. A bug fix starts with a failing
-  regression test. **The gate**, `./gradlew testDebugUnitTest koverVerify lintDebug`, must pass before committing; raise the Kover
-  `minBound` when coverage rises. How: `wiki/workflows/tdd.md`; why: `wiki/decisions/2026-10-12-tdd-and-coverage.md`.
+  regression test. Each commit runs its own tests. **The gate**, `./gradlew testDebugUnitTest koverVerify lintDebug`, plus
+  `./gradlew assembleDebug`, runs locally once per PR, before its first push; raise the Kover `minBound` when
+  coverage rises. CI gates the PR's head on every push. How: `wiki/workflows/tdd.md`; why:
+  `wiki/decisions/2026-10-12-tdd-and-coverage.md`, `wiki/decisions/2026-11-30-gate-the-head.md`.
 - Remote: GitHub `shockrifle/loyscan` (`origin`, SSH). **Changes land through pull requests**: a branch off `master`,
   a PR that closes the issue, review, rebase-merge after green CI; nothing is committed to `master` directly. How
   and why: `wiki/workflows/code-review.md`. The repo-local `core.sshCommand` points at the user's SSH key, so plain

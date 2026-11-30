@@ -34,6 +34,8 @@ class GitIgnoreTest {
             "app/release/mapping.txt",
             ".env",
             ".env.local",
+            // Claude Code's per-machine settings hold local paths (JAVA_HOME, #262).
+            ".claude/settings.local.json",
         )
 
         secretOrBuilt.forEach { path ->
@@ -87,9 +89,12 @@ class GitIgnoreTest {
         ).that(tracked - SHARED_IDE_FILES).isEmpty()
     }
 
-    /** `git check-ignore` exits 0 for an ignored path and 1 for one that isn't; `--no-index` ignores what's tracked. */
+    /**
+     * `git check-ignore` exits 0 for an ignored path and 1 for one that isn't; `--no-index` ignores what's tracked. An
+     * empty `core.excludesFile` leaves out the machine's own global ignore file, which a fresh clone doesn't have (#262).
+     */
     private fun isIgnored(path: String): Boolean {
-        val (code, output) = run("check-ignore", "--quiet", "--no-index", path)
+        val (code, output) = run("-c", "core.excludesFile=", "check-ignore", "--quiet", "--no-index", path)
         return when (code) {
             0 -> true
             1 -> false
