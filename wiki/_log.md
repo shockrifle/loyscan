@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-11-30 · CI builds the debug app in its own step and fails a push whose build changed or added a Room schema export · [[ci]], [[database-schema-changes]], [[tdd]], [[2026-11-05-r8-smoke-test-on-a-device]] · #262
 - 2026-11-30 · a failing test prints its exception's message in the console, no stack trace; new row for tests of the build script's text · [[tdd]] · #262
 
 - 2026-11-30 · review of PR #261: a new store's logo whose crop finishes after the form is left without Discard is deleted; a swept held logo is no change; a form restored mid-Create offers no logo change; the scan-first decision says Back asks first · features/store-logo, decisions/2026-11-20-other-card-scan-first · #188
