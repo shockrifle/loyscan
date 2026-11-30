@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-11-30 · review of PR #261: a new store's logo whose crop finishes after the form is left without Discard is deleted; a swept held logo is no change; a form restored mid-Create offers no logo change; the scan-first decision says Back asks first · features/store-logo, decisions/2026-11-20-other-card-scan-first · #188
 - 2026-11-30 · "Other card": scan first, decision built (slice 3 of #188, end-to-end tests of the logo slot) · decisions/2026-11-20-other-card-scan-first, decisions/_index, features/store-logo · #188
 - 2026-11-30 · the new-store form has a logo slot (Choose image, Find a logo online, the square crop, Remove): a temporary file saved with the store on Create, checked against its colour then, deleted on Discard, a replacing crop, Remove or Use <store>; a held logo makes Back ask first; slice 3 of #188 · features/store-logo, features/add-card, features/edit-store, features/card-photos, decisions/2026-11-13-user-supplied-store-logos, decisions/2026-11-26-unsaved-changes-on-back, decisions/2026-11-26-logo-treatments · #188
 - 2026-11-30 · review of PR #259: the name hint ignores surrounding spaces, not inner ones; the store-suggestion amendment reworded · features/add-card, decisions/2026-10-22-store-suggestion-trigger · #188

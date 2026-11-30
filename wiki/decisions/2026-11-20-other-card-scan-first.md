@@ -37,7 +37,8 @@ keep store → scanner → form.
 - The card form reached this way doesn't suggest again the stores passed over on the form.
 - The logo slot offers Choose image and Find a logo online (no card photos exist yet) and the same square crop. The
   logo is a temporary file named in the form's saved state, saved with the store on Create; Back, replacing it or
-  **Use <store>** deletes it at once (the store keeps its own logo), and the photo orphan sweep catches the rest.
+  **Use <store>** deletes it at once (the store keeps its own logo), and the photo orphan sweep catches the rest. As built, Back
+  first asks "Discard this store?", as for any change ([[2026-11-26-unsaved-changes-on-back]]), and Discard deletes it.
 
 ## Why
 - Most users know their card, not its barcode type: scanning first asks the easy question first and lets the scan
