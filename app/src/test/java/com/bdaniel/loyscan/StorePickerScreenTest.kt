@@ -95,7 +95,7 @@ class StorePickerScreenTest {
     }
 
     @Test
-    fun otherCard_opensTheCustomStoreForm() {
+    fun otherCard_startsANewStore() { // where it leads: AddCardDirectionsTest (#188)
         setScreen(aStore(id = "first", name = "First Store"))
 
         composeRule.onNodeWithText("Other card").performClick()

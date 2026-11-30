@@ -7,7 +7,7 @@ after the store picker of [[add-card]]; a scan or "Enter manually" replaces it w
 
 **Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
 - `ScannerScreen.kt`, `ScannerScreen`; state in `ScannerViewModel.kt`.
-- Route `Scanner(storeId)`, `ScannerDirections` and `scannerDirections()` in `Navigation.kt`; registered in
+- Route `Scanner(storeId?)` (`null`: a store "Other card" creates after the scan, #188), `ScannerDirections` and `scannerDirections()` in `Navigation.kt`; registered in
   `AppNavigation` (`MainActivity.kt`).
 - `ui/scanner/`: `CameraPermission.kt` (permission state), `CameraScanner.kt` (CameraX, `ScanAnalyzer`),
   `ZxingCppFrameReader.kt` and `ZxingCppFormats.kt` (decoding), `PicturePicker.kt` and `PictureReader.kt` (reading a

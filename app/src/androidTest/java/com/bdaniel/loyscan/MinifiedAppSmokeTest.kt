@@ -52,18 +52,18 @@ class MinifiedAppSmokeTest {
 
     @Test
     fun aCardTyped_opens_isEdited_andIsDeleted() {
-        // Add: a custom store, the scanner for it, then the number typed in.
+        // Add: "Other card" scans first (#188), then a custom store, then the number typed in.
         click(By.desc(string("add_card")))
         click(By.text(string("other_card")))
-        await(By.text(string("new_store")))
-        fields()[0].text = STORE
-        click(By.text(string("create")))
         await(By.text(string("scan_card")))
         // Stay while the camera runs: each frame goes through the analyzer and zxing-cpp's JNI read (no barcode in
         // view, so it finds none). A crash there under R8 ends the process, and the scanner is no longer on screen.
         SystemClock.sleep(CAMERA_FRAMES_MS)
         await(By.text(string("scan_card")))
         click(By.text(string("enter_manually")))
+        await(By.text(string("new_store")))
+        fields()[0].text = STORE
+        click(By.text(string("create")))
         await(By.text(string("save")))
         fields()[0].text = NUMBER
         fields()[1].text = LABEL
