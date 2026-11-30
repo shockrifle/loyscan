@@ -51,6 +51,46 @@ class CustomStoreViewModelTest {
     }
 
     @Test
+    fun aScan_isShownOnTheNewStoreForm_asItsNumberAndType() = runTest { // #188
+        viewModel(SavedStateHandle(route = CustomStore(scannedContent = "5901234123457", scannedFormat = BarcodeFormat.EAN_13)))
+            .state.test {
+                assertThat(expectMostRecentItem().scan).isEqualTo(ScanLine.Scanned("5901234123457", BarcodeFormat.EAN_13))
+            }
+    }
+
+    @Test
+    fun aGs1Scan_isShownOnTheNewStoreForm_asItsDataIsPrinted() = runTest { // #188, as a card shows it (#42)
+        val content = "010950110102091710ABC"
+        viewModel(SavedStateHandle(route = CustomStore(scannedContent = content, scannedFormat = BarcodeFormat.GS1_128)))
+            .state.test {
+                assertThat(expectMostRecentItem().scan).isEqualTo(ScanLine.Scanned("(01)09501101020917(10)ABC", BarcodeFormat.GS1_128))
+            }
+    }
+
+    @Test
+    fun aScansControlCharacters_areShownAsOneSpace_onTheNewStoreForm() = runTest { // #188
+        viewModel(SavedStateHandle(route = CustomStore(scannedContent = "AB		CD", scannedFormat = BarcodeFormat.CODE_128)))
+            .state.test {
+                assertThat(expectMostRecentItem().scan).isEqualTo(ScanLine.Scanned("AB CD", BarcodeFormat.CODE_128))
+            }
+    }
+
+    @Test
+    fun aNumberToTypeByHand_isSaidOnTheNewStoreForm() = runTest { // #188
+        viewModel(SavedStateHandle(route = CustomStore(manualEntry = true))).state.test {
+            assertThat(expectMostRecentItem().scan).isEqualTo(ScanLine.ByHand)
+        }
+    }
+
+    @Test
+    fun theEditForm_showsNoScan() = runTest { // #188: only a new store follows a scan
+        stores.stores.value = listOf(custom)
+        editViewModel().state.test {
+            assertThat(expectMostRecentItem().scan).isNull()
+        }
+    }
+
+    @Test
     fun aName_letsTheStoreBeCreated_butABlankOneDoesNot() = runTest {
         val viewModel = viewModel()
 

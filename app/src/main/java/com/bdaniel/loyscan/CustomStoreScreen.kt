@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.bdaniel.loyscan.ui.LeaveFormDialog
 import com.bdaniel.loyscan.ui.LogoPreview
+import com.bdaniel.loyscan.ui.barcodeFormatName
 import com.bdaniel.loyscan.ui.theme.Spacing
 import com.bdaniel.loyscan.ui.theme.icons.Icons
 import com.bdaniel.loyscan.ui.toBrandColorOrNull
@@ -56,7 +57,7 @@ const val CUSTOM_STORE_NAME_TAG = "customStoreName"
 
 /**
  * "Other card": a store that isn't listed, with a name and a colour (its cards' barcode type is chosen on the card form, #187).
- * Creating it opens the scanner for it. Editing a custom store (#53) saves it and goes back; it can also be deleted,
+ * It follows the scan (#188) and says what was scanned, or that the number is typed by hand; creating it opens its card form. Editing a custom store (#53) saves it and goes back; it can also be deleted,
  * after a confirmation that says how many cards go with it, and its logo is shown with a way to its logo screen (#151).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -134,6 +135,14 @@ fun CustomStoreScreen(
             Modifier.padding(innerPadding).verticalScroll(rememberScrollState()).padding(Spacing.l),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
+            when (val scan = state.scan) { // the number the new store's card gets (#188)
+                is ScanLine.Scanned -> Text(
+                    stringResource(R.string.scanned_number_format, scan.number, barcodeFormatName(scan.format)),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                ScanLine.ByHand -> Text(stringResource(R.string.number_entered_by_hand), style = MaterialTheme.typography.bodyMedium)
+                null -> {}
+            }
             OutlinedTextField(
                 value = state.name,
                 onValueChange = viewModel::onNameChange,
