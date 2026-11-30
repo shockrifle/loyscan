@@ -142,6 +142,9 @@ Gates, all required:
 - every commit follows the "Public-safe" rule in `wiki/CLAUDE.md`
 - the branch is pushed, contains `origin/master`, and the Tests run for the PR's head SHA
   (`gh pr view <p> --json headRefOid`, equal to `git rev-parse HEAD`) finished green ("Waiting on CI", step 4)
+- the coverage ratchet holds on that run: `gh run download <id> -n coverage-report -D <a temp dir>`, the last
+  `<counter type="LINE"` in `reportDebug.xml` against `minBound` in `app/build.gradle.kts`. A whole percent above
+  `minBound` → raise it in a fix commit and wait for CI again (the reviewer may have seen CI pending and not checked)
 
 If `origin/master` moved after `git fetch origin`: `git rebase origin/master`, run the tests of the files the
 rebase touched, push with `git push --force-with-lease`, wait for CI on the new head, and tell me. A red PR run:
