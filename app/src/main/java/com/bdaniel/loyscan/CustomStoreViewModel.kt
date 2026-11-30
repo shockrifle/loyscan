@@ -12,6 +12,7 @@ import com.bdaniel.loyscan.data.repository.StoreRepository
 import com.bdaniel.loyscan.domain.BarcodeFormat
 import com.bdaniel.loyscan.domain.LoyaltyCard
 import com.bdaniel.loyscan.domain.Store
+import com.bdaniel.loyscan.domain.matchingScan
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -75,6 +76,11 @@ data class CustomStoreState(
     val hasChanges: Boolean = false,
     /** What the new-store form says about the card's number (#188): the scan it follows, or that it is typed by hand. */
     val scan: ScanLine? = null,
+    /**
+     * The stores whose card-number rule reads the scan (#188), ranked as the card form ranks its suggestions
+     * ([com.bdaniel.loyscan.domain.matchingScan]); none after Enter manually and on the edit form.
+     */
+    val scanSuggestions: List<Store> = emptyList(),
 ) {
     val canSave: Boolean get() = ready && name.isNotBlank() && !saving && createdStoreId == null && !saved
 }
@@ -109,11 +115,19 @@ class CustomStoreViewModel @Inject constructor(
         else -> null
     }
 
+    /** A new store's scan, as scanned, which a catalogue store's rule may read (#188). */
+    private val scanned: Pair<String, BarcodeFormat>? =
+        if (route.storeId != null) null else route.scannedContent?.let { content -> route.scannedFormat?.let { content to it } }
+
+    /** Every store, `null` until loaded: the edited store is found here, a new store's suggestions too (#188). */
+    private val stores: StateFlow<List<Store>?> = storeRepository.getAll().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** The store being edited, or [Edited.New] when creating one. */
     private val edited: StateFlow<Edited> =
         route.storeId?.let { id ->
-            storeRepository.getAll()
+            stores
                 .map { stores ->
+                    if (stores == null) return@map Edited.Loading
                     // A logo whose file is missing is no logo (#151), checked once per list update, not per keystroke.
                     stores.firstOrNull { it.id == id && it.isCustom }
                         ?.let { store -> Edited.Found(store.copy(logo = store.logo?.takeIf { photos.exists(it) })) }
@@ -130,8 +144,8 @@ class CustomStoreViewModel @Inject constructor(
     private val deletion = MutableStateFlow(Deletion.NONE)
 
     val state: StateFlow<CustomStoreState> =
-        combine(edited, name, color, combine(progress, cardCount, deletion, ::Triple)) {
-                edited, name, color, (progress, cardCount, deletion) ->
+        combine(edited, name, color, combine(progress, cardCount, deletion, ::Triple), stores) {
+                edited, name, color, (progress, cardCount, deletion), stores ->
             val inputs = inputs(edited, name, color)
             CustomStoreState(
                 name = inputs.name,
@@ -154,6 +168,7 @@ class CustomStoreViewModel @Inject constructor(
                 hasChanges = (edited is Edited.New || edited is Edited.Found) && inputs.differFrom(inputs(edited, null, null)) &&
                     !progress.saving && progress.createdStoreId == null && !progress.saved && deletion == Deletion.NONE,
                 scan = scan,
+                scanSuggestions = scanned?.let { (content, format) -> stores.orEmpty().matchingScan(content, format) }.orEmpty(),
             )
         }.stateIn(
             scope = viewModelScope,

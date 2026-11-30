@@ -752,6 +752,44 @@ class AddCardDirectionsTest {
     }
 
     /** Other card, then the new store's scanner's "Enter manually" (#188). */
+    @Test
+    fun useStoreOnTheNewStoreForm_replacesItWithThatStoresCardFormHoldingTheScan() { // #188
+        openTheNewStoreFormAfterAScan()
+        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).useStore("ruled") }
+
+        composeRule.runOnIdle {
+            assertThat(currentIs<CardForm>()).isTrue()
+            assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>())
+                .isEqualTo(CardForm("ruled", scannedContent = "5901234123457", scannedFormat = BarcodeFormat.EAN_13))
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(StorePicker::class)).isTrue()
+        }
+    }
+
+    @Test
+    fun aSecondUseStoreTap_opensOneCardForm() { // #188
+        openTheNewStoreFormAfterAScan()
+        composeRule.runOnIdle {
+            val directions = navController.customStoreDirections(navController.currentBackStackEntry!!)
+            directions.useStore("ruled")
+            directions.useStore("ruled")
+        }
+
+        composeRule.runOnIdle {
+            assertThat(currentIs<CardForm>()).isTrue()
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(StorePicker::class)).isTrue()
+        }
+    }
+
+    private fun openTheNewStoreFormAfterAScan() {
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toCustomStore() }
+        composeRule.runOnIdle { assertThat(currentIs<Scanner>()).isTrue() }
+        composeRule.runOnIdle {
+            navController.scannerDirections(null, navController.currentBackStackEntry!!)
+                .onScanned(ScannedBarcode("5901234123457", BarcodeFormat.EAN_13))
+        }
+        composeRule.runOnIdle { assertThat(currentIs<CustomStore>()).isTrue() }
+    }
+
     private fun openTheNewStoreFormByHand() {
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toCustomStore() }
         composeRule.runOnIdle { assertThat(currentIs<Scanner>()).isTrue() }

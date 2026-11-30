@@ -107,6 +107,8 @@
     <string name="type_number_instead">Type the number instead</string>
     <string name="looks_like_card_from">It looks like a card from:</string>
     <string name="scanned_format">Scanned · %1$s</string>
+    <string name="looks_like_store_card">This looks like a %1$s card</string>
+    <string name="use_store">Use %1$s</string>
     <string name="scanned_number_format">Scanned · %1$s · %2$s</string>
     <string name="number_entered_by_hand">Number entered by hand</string>
     <string name="typed_number_barcode">Barcode: %1$s</string>

@@ -8,6 +8,8 @@ import androidx.navigation.testing.invoke
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.bdaniel.loyscan.domain.BarcodeFormat
+import com.bdaniel.loyscan.domain.cardnumber.CardNumberRule
+import com.bdaniel.loyscan.domain.cardnumber.CheckDigitAlgorithm
 import com.bdaniel.loyscan.testing.FakeCardPhotos
 import com.bdaniel.loyscan.testing.FakeLoyaltyCardRepository
 import com.bdaniel.loyscan.testing.FakeStoreRepository
@@ -38,6 +40,18 @@ class CustomStoreViewModelTest {
     private val now = Instant.parse("2026-10-22T10:00:00Z")
     private val stores = FakeStoreRepository(listOf(aStore(id = "existing", name = "Existing Store")))
     private val cards = FakeLoyaltyCardRepository()
+    // 8 digits, the last a Luhn check digit (12345674 is valid); the same rule for GS1-128, for QR, and starting with 9.
+    private val rule = CardNumberRule(
+        id = "example",
+        format = BarcodeFormat.CODE_128,
+        minLength = 8,
+        maxLength = 8,
+        checkDigit = CardNumberRule.CheckDigit(CheckDigitAlgorithm.LUHN, CardNumberRule.CheckDigit.Mode.VERIFY),
+    )
+    private val ruledStore = aStore(id = "ruled", name = "Ruled Store", cardNumberRule = rule)
+    private val gs1Store = aStore(id = "gs1", name = "Gs1 Store", cardNumberRule = rule.copy(format = BarcodeFormat.GS1_128))
+    private val qrStore = aStore(id = "qr", name = "A QR Store", cardNumberRule = rule.copy(format = BarcodeFormat.QR_CODE))
+    private val nineStore = aStore(id = "nine", name = "Nine Store", cardNumberRule = rule.copy(coreStartsWith = listOf("9")))
     private val photos = FakeCardPhotos()
 
     @Test
@@ -79,6 +93,24 @@ class CustomStoreViewModelTest {
     fun aNumberToTypeByHand_isSaidOnTheNewStoreForm() = runTest { // #188
         viewModel(SavedStateHandle(route = CustomStore(manualEntry = true))).state.test {
             assertThat(expectMostRecentItem().scan).isEqualTo(ScanLine.ByHand)
+        }
+    }
+
+    @Test
+    fun aScanCatalogueRulesRead_suggestsThoseStores_exactFormatFirst() = runTest { // #188, ranked as the card form ranks them
+        stores.stores.value = listOf(nineStore, qrStore, gs1Store, ruledStore, aStore(id = "custom", name = "Any Shop", isCustom = true))
+        viewModel(SavedStateHandle(route = CustomStore(scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128)))
+            .state.test {
+                // Code 128 exactly, then GS1-128 (the same symbology), then QR; Nine Store needs a leading 9, the custom store has no rule.
+                assertThat(expectMostRecentItem().scanSuggestions).containsExactly(ruledStore, gs1Store, qrStore).inOrder()
+            }
+    }
+
+    @Test
+    fun aNumberToTypeByHand_suggestsNoStore() = runTest { // #188
+        stores.stores.value = listOf(ruledStore)
+        viewModel(SavedStateHandle(route = CustomStore(manualEntry = true))).state.test {
+            assertThat(expectMostRecentItem().scanSuggestions).isEmpty()
         }
     }
 
