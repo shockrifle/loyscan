@@ -117,7 +117,7 @@ class CustomStoreScreenTest {
     }
 
     @Test
-    fun creatingAStore_savesItWithTheChosenColour_inCode128_andOpensTheScannerForIt() { // Code 128: #187
+    fun creatingAStore_savesItWithTheChosenColour_inCode128_andOpensItsCardForm() { // Code 128: #187
         setScreen()
         val color = CustomStoreViewModel.COLORS[3]
 
@@ -500,7 +500,7 @@ class CustomStoreScreenTest {
     }
 
     @Test
-    fun theDialogsSave_createsTheStore_andOpensTheScannerForIt_asCreateDoes() { // #209
+    fun theDialogsSave_createsTheStore_andOpensItsCardForm_asCreateDoes() { // #209
         setScreen()
         composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("My Shop")
         composeRule.onNodeWithContentDescription("Back").performClick()

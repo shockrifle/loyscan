@@ -56,8 +56,9 @@ import com.bdaniel.loyscan.ui.toBrandColorOrNull
 const val CUSTOM_STORE_NAME_TAG = "customStoreName"
 
 /**
- * "Other card": a store that isn't listed, with a name and a colour (its cards' barcode type is chosen on the card form, #187).
- * It follows the scan (#188) and says what was scanned, or that the number is typed by hand; creating it opens its card form. Editing a custom store (#53) saves it and goes back; it can also be deleted,
+ * "Other card": a store that isn't listed, with a name and a colour (its cards' barcode type is chosen on the card form,
+ * #187). It follows the scan (#188) and says what was scanned, or that the number is typed by hand; creating it opens
+ * its card form. Editing a custom store (#53) saves it and goes back; it can also be deleted,
  * after a confirmation that says how many cards go with it, and its logo is shown with a way to its logo screen (#151).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

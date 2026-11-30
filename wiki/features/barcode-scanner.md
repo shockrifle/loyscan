@@ -3,7 +3,8 @@
 A full-screen camera view that reads a card's barcode, or reads it from a picked picture, and hands on the first scan: its content exactly as decoded,
 its format, and whether it holds GS1 data (a Code 128, Data Matrix or QR marked GS1 is handed on as `GS1_128`, `GS1_DATA_MATRIX` or
 `GS1_QR_CODE`: [[zxing-cpp]] → Contract). Offline, without Play Services ([[2026-10-16-zxing-cpp-for-scanning]], [[zxing-cpp]]). It is the step
-after the store picker of [[add-card]]; a scan or "Enter manually" replaces it with the card form.
+after the store picker of [[add-card]]; a scan or "Enter manually" replaces it with the card form, or for a store "Other card"
+creates after the scan (#188), with the new-store form.
 
 **Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
 - `ScannerScreen.kt`, `ScannerScreen`; state in `ScannerViewModel.kt`.

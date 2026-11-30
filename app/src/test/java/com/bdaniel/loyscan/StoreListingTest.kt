@@ -345,7 +345,7 @@ class StoreListingTest {
                 ) +
                     StorePickerScreenTest::class.tests(StorePickerScreenTest::tappingAStore_picksIt) +
                     CustomStoreScreenTest::class.tests(
-                        CustomStoreScreenTest::creatingAStore_savesItWithTheChosenColour_inCode128_andOpensTheScannerForIt,
+                        CustomStoreScreenTest::creatingAStore_savesItWithTheChosenColour_inCode128_andOpensItsCardForm,
                     ),
             ),
             ListingClaim(
