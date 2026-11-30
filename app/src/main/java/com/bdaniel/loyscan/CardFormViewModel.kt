@@ -672,7 +672,8 @@ class CardFormViewModel @Inject constructor(
         ruleReadsScan: Boolean,
     ): List<Store> {
         val format = draft.scannedFormat ?: return emptyList()
-        val matching = stores.filter { it.id != store.id }.matchingScan(draft.number, format)
+        // Not those passed over on the new-store form this one follows (#188).
+        val matching = stores.filter { it.id != store.id && it.id !in route.passedOver }.matchingScan(draft.number, format)
         if (!ruleReadsScan) return matching
         val markOnlyOnTheScan = format != format.symbology && store.cardNumberRule?.format == format.symbology
         return if (markOnlyOnTheScan) matching.filter { it.cardNumberRule?.format == format } else emptyList()

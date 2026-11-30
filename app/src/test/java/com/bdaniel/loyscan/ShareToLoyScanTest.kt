@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,6 +30,8 @@ import com.bdaniel.loyscan.domain.ScannedBarcode
 import com.bdaniel.loyscan.testing.FakePictureReader
 import com.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
 import com.bdaniel.loyscan.testing.aStoreEntity
+import com.bdaniel.loyscan.domain.cardnumber.CardNumberRule
+import com.bdaniel.loyscan.domain.cardnumber.CheckDigitAlgorithm
 import com.bdaniel.loyscan.testing.writeOnePixelPng
 import com.bdaniel.loyscan.ui.scanner.PictureScan
 import com.google.common.truth.Truth.assertThat
@@ -98,6 +101,23 @@ class ShareToLoyScanTest {
         waitForText("Scanned · ${BarcodeFormat.EAN_13.displayName}")
         composeRule.onNodeWithText("Scan card").assertDoesNotExist()
         assertThat(pictureReader.reads).containsExactly(Uri.parse(PICTURE))
+    }
+
+    @Test
+    fun aStoreCreatedForAScanAListedStoreReads_getsACardFormThatDoesntSuggestThatStoreAgain() { // #188
+        runBlocking { db.storeDao().insert(aStoreEntity(id = "ruled", name = "Ruled Store", logo = null, cardNumberRule = LUHN_8)) }
+        pictureReader.result = PictureScan.Found(ScannedBarcode("12345674", BarcodeFormat.CODE_128))
+        scenario = ActivityScenario.launch(share())
+        waitForText("Choose store")
+        composeRule.onNodeWithText("Other card").performClick()
+        waitForText("This looks like a Ruled Store card")
+
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("My Shop")
+        composeRule.onNodeWithText("Create").performScrollTo().performClick()
+
+        waitForText("Scanned · ${BarcodeFormat.CODE_128.displayName}")
+        composeRule.onNodeWithText("It looks like a card from:").assertDoesNotExist()
+        composeRule.onNodeWithText("Ruled Store").assertDoesNotExist()
     }
 
     @Test
@@ -238,3 +258,11 @@ private const val PICTURE = "content://media/picker/0/42"
 private const val SHARE_IN_A_TASK_OF_ITS_OWN =
     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT
 private val EAN_13_SCAN = ScannedBarcode("5901234123457", BarcodeFormat.EAN_13)
+// 8 digits, the last a Luhn check digit: it reads 12345674.
+private val LUHN_8 = CardNumberRule(
+    id = "example",
+    format = BarcodeFormat.CODE_128,
+    minLength = 8,
+    maxLength = 8,
+    checkDigit = CardNumberRule.CheckDigit(CheckDigitAlgorithm.LUHN, CardNumberRule.CheckDigit.Mode.VERIFY),
+)

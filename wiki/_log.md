@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-11-30 · the card form after the new-store form doesn't suggest again the stores suggested there for the scan and passed over (`CardForm.passedOver`); slice 2 of #188 · decisions/2026-11-20-other-card-scan-first, decisions/_index, decisions/2026-10-22-store-suggestion-trigger, features/add-card · #188
 - 2026-11-30 · a new store's name that is a listed store's name or alias (whole, case and accents ignored) shows "<store> is already in the store list" with Use <store>; slice 2 of #188 · decisions/2026-11-20-other-card-scan-first, decisions/_index, features/add-card · #188
 - 2026-11-30 · the new-store form suggests the catalogue stores whose rule reads the scan ("This looks like a <store> card", Use <store> opens its card form with the scan); slice 2 of #188 · decisions/2026-11-20-other-card-scan-first, decisions/_index, decisions/2026-10-22-store-suggestion-trigger, features/add-card · #188
 - 2026-11-30 · review of PR #258: edit-store and barcode-scanner no longer say Create opens the scanner; two custom-store tests renamed to say they open the card form · features/edit-store, features/barcode-scanner, integrations/google-play · #188

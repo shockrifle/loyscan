@@ -55,7 +55,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `StorePickerScreenTest.inHungarian_everyTextOnThePicker_isTranslated`, `CardFormScreenTest.inHungarian_…`
   (`everyTextOnTheNewCardForm_isTranslated` walks the number checks, the photo menu, the crop screen and a failed
   save; one small test per other state).
-- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in slices, the order, the scan line and the suggestions since 2026-11-30):
+- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in slices, everything but the logo slot since 2026-11-30):
   "Other card" opens the scanner with no store (`Scanner(storeId = null)`); a scan, or "Enter manually", replaces it
   with the custom-store form holding the scan (`CustomStore(scannedContent, scannedFormat)`) or `manualEntry`, and
   Create replaces the form with the new store's card form, with the scan or an empty number. So Back from the form or
@@ -97,6 +97,15 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `aNameOtherThanAnyStores_saysNothingIsListed`, `inHungarian_theNameHint_isTranslated`,
   `atFontScale2_onANarrowScreen_aNameHintForALongName_fits`;
   `AppNavigationTest.aNewStoreNamedAsAListedStore_useOpensThatStoresCardForm_andBackReturnsToThePicker`.
+  The card form after the new-store form doesn't suggest again the stores the form suggested for the scan and the user
+  passed over (`CustomStoreState.passedOver`, carried in `CardForm.passedOver`, a list route argument, and left out by
+  `CardFormViewModel.suggestedStores`): all of them after Create, the others after Use <store>. Not the name matches:
+  the card form suggests a store only for the scan. A Create tapped before the store list has loaded passes none over.
+  Tests: `CustomStoreViewModelTest.theStoresTheScanSuggests_areTheOnesPassedOver_notThoseHintedAtByName`,
+  `aNumberToTypeByHand_passesOverNoStore`; `CustomStoreScreenTest.useOrCreate_passOverTheOtherSuggestedStores`;
+  `AddCardDirectionsTest.theStoresPassedOverOnTheNewStoreForm_goToTheCardForm_onCreateAndOnUse`;
+  `CardFormViewModelTest.aCardFormAfterTheNewStoreForm_doesntSuggestTheStoresPassedOverThere`;
+  `ShareToLoyScanTest.aStoreCreatedForAScanAListedStoreReads_getsACardFormThatDoesntSuggestThatStoreAgain`.
 - **Custom store** ([[2026-10-22-custom-stores]]): a name (required, trimmed) and one of eight colours (the first picked
   by default). Since #187 it asks for no barcode type: a new store's typed cards start at Code 128, and each card's type
   is chosen on the card form (The type selector, below; `CustomStoreScreenTest.theNewStoreForm_asksForNoBarcodeType`,

@@ -488,6 +488,14 @@ class CardFormViewModelTest {
     }
 
     @Test
+    fun aCardFormAfterTheNewStoreForm_doesntSuggestTheStoresPassedOverThere() = runTest { // #188
+        viewModel(CardForm("plain", scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128, passedOver = listOf("ruled", "qr")))
+            .state.test {
+                assertThat(awaitLoaded().suggestedStores).containsExactly(gs1Store)
+            }
+    }
+
+    @Test
     fun aTypedNumber_suggestsNothing() = runTest {
         val viewModel = viewModel(CardForm("nine"))
 

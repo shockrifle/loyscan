@@ -22,7 +22,7 @@ no rule at all ([[store-catalogue]]).
 ## Decision
 *Amended 2026-11-20:* in "Other card" the new-store form suggests a store first, with the stores this rule set
 offers a store without a rule (built 2026-11-30, `CustomStoreState.scanSuggestions`), and the card form after it
-doesn't suggest the stores passed over there (not built yet) ([[2026-11-20-other-card-scan-first]], #188).
+doesn't suggest the stores passed over there (built 2026-11-30, `CardForm.passedOver`) ([[2026-11-20-other-card-scan-first]], #188).
 
 Options 1, 2 and 3 (user's choice, 2026-10-22, after the review). `suggestedStores` in
 `app/src/main/java/com/bdaniel/loyscan/CardFormViewModel.kt`:
@@ -57,5 +57,5 @@ every match instead of the best one avoids guessing between stores whose rules r
   #52), so a hint names a store whose start the scan has. A new catalogue store needs the same, e.g. Möbelix, whose
   cards share mömax's 10-digit ITF (#44).
 - A typed number never gets a suggestion.
-- Tests: `CardFormViewModelTest` (each case above), `StoreSearchTest` (ranking),
+- Tests: `CardFormViewModelTest` (each case above; `aCardFormAfterTheNewStoreForm_doesntSuggestTheStoresPassedOverThere`), `StoreSearchTest` (ranking),
   `ShippedCatalogueTest.aTescoScan_isNotOfferedAsSuperShop`, `CardFormScreenTest`.

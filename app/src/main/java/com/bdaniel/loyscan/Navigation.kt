@@ -167,9 +167,13 @@ data class CustomStore(
 
 @Immutable
 data class CustomStoreDirections(
-    val onCreated: (storeId: String) -> Unit,
-    /** Opens the card form of [storeId], a store the new-store form suggests (#188), with the scan, in place of the form. */
-    val useStore: (storeId: String) -> Unit,
+    /** Opens the created store's card form; it doesn't suggest again the stores [passedOver] on the form (#188). */
+    val onCreated: (storeId: String, passedOver: List<String>) -> Unit,
+    /**
+     * Opens the card form of [storeId], a store the new-store form suggests (#188), with the scan, in place of the form;
+     * [passedOver] are the stores the form suggested for the scan and the user didn't pick, as for [onCreated].
+     */
+    val useStore: (storeId: String, passedOver: List<String>) -> Unit,
     val toBack: () -> Unit,
     /** Opens the logo screen of the edited store [storeId] over the form (#151). */
     val toStoreLogo: (storeId: String) -> Unit,
@@ -181,10 +185,10 @@ data class CustomStoreDirections(
  * form's own entry, is current: a save or delete that ends after Back leaves the user there (#65).
  */
 fun NavController.customStoreDirections(form: NavBackStackEntry): CustomStoreDirections {
-    val toCardForm: (String) -> Unit = { storeId ->
+    val toCardForm: (String, List<String>) -> Unit = { storeId, passedOver ->
         whileCurrent(form) {
             val route = form.toRoute<CustomStore>()
-            navigate(CardForm(storeId, scannedContent = route.scannedContent, scannedFormat = route.scannedFormat)) {
+            navigate(CardForm(storeId, scannedContent = route.scannedContent, scannedFormat = route.scannedFormat, passedOver = passedOver)) {
                 popUpTo<CustomStore> { inclusive = true }
             }
         }
@@ -245,6 +249,8 @@ data class CardForm(
     val scannedContent: String? = null,
     val scannedFormat: BarcodeFormat? = null,
     val cardId: String? = null,
+    /** Stores the new-store form suggested for the scan and the user passed over (#188); this form doesn't suggest them. */
+    val passedOver: List<String> = emptyList(),
 )
 
 @Immutable

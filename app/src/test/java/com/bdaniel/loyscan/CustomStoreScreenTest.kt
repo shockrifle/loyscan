@@ -78,6 +78,8 @@ class CustomStoreScreenTest {
     private val previewLogo = hasTestTag(CARD_TILE_LOGO_TAG) and hasAnyAncestor(hasTestTag(STORE_LOGO_PREVIEW_TAG))
     private val scanned = mutableListOf<String>()
     private val usedStores = mutableListOf<String>()
+    private val passedOverOnUse = mutableListOf<List<String>>()
+    private val passedOverOnCreate = mutableListOf<List<String>>()
 
     // A catalogue store whose rule reads 12345674: 8 digits, the last a Luhn check digit.
     private val ruledStore = aStore(
@@ -449,6 +451,19 @@ class CustomStoreScreenTest {
     }
 
     @Test
+    fun useOrCreate_passOverTheOtherSuggestedStores() { // #188: the card form doesn't suggest them again
+        stores.stores.value = listOf(ruledStore, ruledStore.copy(id = "other", name = "Other Ruled"))
+        setScreen(CustomStore(scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128))
+
+        composeRule.onNodeWithText("Use Ruled Store").performClick()
+        composeRule.runOnIdle { assertThat(passedOverOnUse).containsExactly(listOf("other")) }
+
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextReplacement("My Shop")
+        composeRule.onNodeWithText("Create").performScrollTo().performClick()
+        composeRule.runOnIdle { assertThat(passedOverOnCreate).containsExactly(listOf("other", "ruled")) }
+    }
+
+    @Test
     fun theEditForm_showsNoScanLine() { // #188
         stores.stores.value = listOf(aStore(id = "custom", name = "My Shop", isCustom = true))
         setScreen(CustomStore("custom"))
@@ -722,8 +737,8 @@ class CustomStoreScreenTest {
     private fun setScreen(route: CustomStore = CustomStore(), fontScale: Float = 1f) {
         val viewModel = CustomStoreViewModel(SavedStateHandle(route = route), stores, cards, photos, Clock.fixed(SOME_INSTANT, ZoneOffset.UTC))
         val directions = CustomStoreDirections(
-            onCreated = { scanned += it },
-            useStore = { usedStores += it },
+            onCreated = { id, passedOver -> scanned += id; passedOverOnCreate += passedOver },
+            useStore = { id, passedOver -> usedStores += id; passedOverOnUse += passedOver },
             toBack = { backs++ },
             toStoreLogo = { logoScreens += it },
         )

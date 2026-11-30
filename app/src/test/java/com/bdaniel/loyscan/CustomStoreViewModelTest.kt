@@ -195,6 +195,27 @@ class CustomStoreViewModelTest {
     }
 
     @Test
+    fun theStoresTheScanSuggests_areTheOnesPassedOver_notThoseHintedAtByName() = runTest { // #188: the card form suggests only for the scan
+        stores.stores.value = listOf(existing, qrStore, ruledStore)
+        val viewModel = viewModel(SavedStateHandle(route = CustomStore(scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128)))
+        viewModel.state.test {
+            viewModel.onNameChange("Existing Store")
+            expectMostRecentItem().let { state ->
+                assertThat(state.nameMatches).containsExactly(existing)
+                assertThat(state.passedOver).containsExactly("ruled", "qr").inOrder()
+            }
+        }
+    }
+
+    @Test
+    fun aNumberToTypeByHand_passesOverNoStore() = runTest { // #188
+        stores.stores.value = listOf(ruledStore)
+        viewModel(SavedStateHandle(route = CustomStore(manualEntry = true))).state.test {
+            assertThat(expectMostRecentItem().passedOver).isEmpty()
+        }
+    }
+
+    @Test
     fun theEditForm_showsNoScan() = runTest { // #188: only a new store follows a scan
         stores.stores.value = listOf(custom)
         editViewModel().state.test {

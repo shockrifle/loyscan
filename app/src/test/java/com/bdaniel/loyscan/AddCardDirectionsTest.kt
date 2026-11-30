@@ -108,7 +108,7 @@ class AddCardDirectionsTest {
                 .onScanned(ScannedBarcode("5901234123457", BarcodeFormat.EAN_13))
         }
         composeRule.runOnIdle { assertThat(currentIs<CustomStore>()).isTrue() }
-        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).onCreated("new-store") }
+        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).onCreated("new-store", emptyList()) }
 
         composeRule.runOnIdle {
             assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>())
@@ -120,7 +120,7 @@ class AddCardDirectionsTest {
     @Test
     fun creatingANewStore_afterEnterManually_replacesItsFormWithAnEmptyCardForm() { // #188
         openTheNewStoreFormByHand()
-        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).onCreated("new-store") }
+        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).onCreated("new-store", emptyList()) }
 
         composeRule.runOnIdle {
             assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>()).isEqualTo(CardForm("new-store"))
@@ -419,7 +419,7 @@ class AddCardDirectionsTest {
         val form = composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!) }
         composeRule.runOnIdle { form.toBack() }
 
-        composeRule.runOnIdle { form.onCreated("new-store") }
+        composeRule.runOnIdle { form.onCreated("new-store", emptyList()) }
 
         composeRule.runOnIdle {
             assertThat(currentIs<StorePicker>()).isTrue()
@@ -713,7 +713,7 @@ class AddCardDirectionsTest {
                 .isEqualTo(CustomStore(scannedContent = "5901234123457", scannedFormat = BarcodeFormat.EAN_13))
         }
 
-        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).onCreated("new-store") }
+        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).onCreated("new-store", emptyList()) }
 
         composeRule.runOnIdle {
             assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>())
@@ -728,7 +728,7 @@ class AddCardDirectionsTest {
         composeRule.runOnIdle { navController.sharedPictureDirections(navController.currentBackStackEntry!!).toManualEntry() }
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toCustomStore() }
 
-        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).onCreated("new-store") }
+        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).onCreated("new-store", emptyList()) }
 
         composeRule.runOnIdle {
             assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>()).isEqualTo(CardForm("new-store"))
@@ -755,7 +755,7 @@ class AddCardDirectionsTest {
     @Test
     fun useStoreOnTheNewStoreForm_replacesItWithThatStoresCardFormHoldingTheScan() { // #188
         openTheNewStoreFormAfterAScan()
-        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).useStore("ruled") }
+        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).useStore("ruled", emptyList()) }
 
         composeRule.runOnIdle {
             assertThat(currentIs<CardForm>()).isTrue()
@@ -770,13 +770,33 @@ class AddCardDirectionsTest {
         openTheNewStoreFormAfterAScan()
         composeRule.runOnIdle {
             val directions = navController.customStoreDirections(navController.currentBackStackEntry!!)
-            directions.useStore("ruled")
-            directions.useStore("ruled")
+            directions.useStore("ruled", emptyList())
+            directions.useStore("ruled", emptyList())
         }
 
         composeRule.runOnIdle {
             assertThat(currentIs<CardForm>()).isTrue()
             assertThat(navController.previousBackStackEntry?.destination?.hasRoute(StorePicker::class)).isTrue()
+        }
+    }
+
+    @Test
+    fun theStoresPassedOverOnTheNewStoreForm_goToTheCardForm_onCreateAndOnUse() { // #188: a list argument, read back from the entry
+        openTheNewStoreFormAfterAScan()
+        composeRule.runOnIdle {
+            navController.customStoreDirections(navController.currentBackStackEntry!!).onCreated("new-store", listOf("ruled", "other"))
+        }
+        composeRule.runOnIdle {
+            assertThat(currentIs<CardForm>()).isTrue()
+            assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>().passedOver).containsExactly("ruled", "other").inOrder()
+        }
+
+        composeRule.runOnIdle { navController.navigateUp() }
+        openTheNewStoreFormAfterAScan()
+        composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).useStore("ruled", listOf("other")) }
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>())
+                .isEqualTo(CardForm("ruled", scannedContent = "5901234123457", scannedFormat = BarcodeFormat.EAN_13, passedOver = listOf("other")))
         }
     }
 
