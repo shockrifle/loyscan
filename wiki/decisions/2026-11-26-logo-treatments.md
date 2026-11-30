@@ -48,6 +48,8 @@ draws the tile), the card screen's band, the store picker's badge and the home-s
 - Choosing Single colour or Recolour saves white or black, whichever contrasts more with the brand colour
   (`defaultLogoTint`, by `contrastingTextColor`), unless a colour is already saved; the swatch row offers white, black,
   then the custom store palette.
+- A new store's logo (#188) is checked at Create, against the colour the store is saved with, since the colour can
+  change after the crop; the new-store form's preview shows that choice ([[store-logo]]).
 - The contrast check (slice 2) runs once, when Crop saves a new logo (`StoreLogoViewModel.confirmCrop`,
   `preselectedTreatment`), on its pixels read back from the stored PNG at 128–255 px (`CardPhotos.logoPixels`), and
   the logo and its treatment are saved in one `StoreRepository.setLogo`. A logo blends in when **more than half** of it

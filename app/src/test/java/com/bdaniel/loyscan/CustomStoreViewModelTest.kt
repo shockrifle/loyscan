@@ -2,7 +2,9 @@ package com.bdaniel.loyscan
 
 import com.bdaniel.loyscan.domain.LogoStyle
 import com.bdaniel.loyscan.domain.LogoTreatment
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
+import com.bdaniel.loyscan.data.photos.PhotoCrop
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.testing.invoke
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -54,6 +56,8 @@ class CustomStoreViewModelTest {
     private val qrStore = aStore(id = "qr", name = "A QR Store", cardNumberRule = rule.copy(format = BarcodeFormat.QR_CODE))
     private val nineStore = aStore(id = "nine", name = "Nine Store", cardNumberRule = rule.copy(coreStartsWith = listOf("9")))
     private val photos = FakeCardPhotos()
+    private val picked: Uri = Uri.parse("content://media/picker/0/1")
+    private val square = PhotoCrop(0.25f, 0f, 0.75f, 1f)
 
     @Test
     fun theForm_startsWithNoName_andTheFirstColour_andCantBeCreated() = runTest {
@@ -407,7 +411,7 @@ class CustomStoreViewModelTest {
     }
 
     @Test
-    fun aNewStore_hasNoLogo() = runTest { // #151: its logo is set after creating, through Edit
+    fun aNewStore_hasNoLogo() = runTest { // #151; #188: until a picture is cropped in its slot
         viewModel().state.test {
             val state = expectMostRecentItem()
             assertThat(state.logo).isNull()
@@ -761,8 +765,336 @@ class CustomStoreViewModelTest {
         stores.deleteGate!!.complete(Unit)
     }
 
+    // --- The new store's logo slot (#188) ---
+
+    @Test
+    fun aPickedPicture_opensTheSquareCrop_andTheCropIsHeldAsTheNewStoresLogo() = runTest { // #188
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onLogoPicked(picked)
+            assertThat(expectMostRecentItem().cropping).isEqualTo("staged-1")
+
+            viewModel.confirmLogoCrop(square)
+            val state = expectMostRecentItem()
+            assertThat(state.cropping).isNull()
+            assertThat(state.logo).isEqualTo("logo-1")
+            assertThat(photos.croppedLogos).containsExactly("staged-1" to square)
+        }
+    }
+
+    @Test
+    fun aPickedSvg_isStagedAsALogo() = runTest { // #188, #211: stageLogo draws it; stage would refuse it
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onLogoPicked(Uri.parse("content://media/picker/0/logo.svg"))
+            assertThat(expectMostRecentItem().cropping).isEqualTo("staged-1")
+        }
+    }
+
+    @Test
+    fun aCancelledPick_opensNothing() = runTest { // #188
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onLogoPicked(null)
+            assertThat(expectMostRecentItem().cropping).isNull()
+            assertThat(photos.staged).isEmpty()
+        }
+    }
+
+    @Test
+    fun aPictureThatCantBeCopiedIn_orCropped_saysSo() = runTest { // #188
+        val viewModel = newForm()
+        viewModel.state.test {
+            photos.importFailure = java.io.IOException("unreadable")
+            viewModel.onLogoPicked(picked)
+            expectMostRecentItem().let { state ->
+                assertThat(state.logoFailed).isTrue()
+                assertThat(state.cropping).isNull()
+            }
+
+            photos.importFailure = null
+            viewModel.onLogoPicked(picked)
+            assertThat(expectMostRecentItem().logoFailed).isFalse()
+            photos.cropFailure = java.io.IOException("can't encode")
+            viewModel.confirmLogoCrop(square)
+            expectMostRecentItem().let { state ->
+                assertThat(state.logoFailed).isTrue()
+                assertThat(state.logo).isNull()
+                assertThat(state.logoWorking).isFalse()
+            }
+        }
+    }
+
+    @Test
+    fun whileAPictureIsCopiedIn_aSecondPickAndCreateWait() = runTest { // #188: Create would orphan the copy
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onNameChange("My Shop")
+            photos.importGate = CompletableDeferred()
+            viewModel.onLogoPicked(picked)
+            expectMostRecentItem().let { state ->
+                assertThat(state.logoWorking).isTrue()
+                assertThat(state.canSave).isFalse()
+                assertThat(state.canChangeLogo).isFalse()
+            }
+            viewModel.onLogoPicked(Uri.parse("content://media/picker/0/2"))
+            viewModel.save()
+            photos.importGate!!.complete(Unit)
+
+            expectMostRecentItem().let { state ->
+                assertThat(state.cropping).isEqualTo("staged-1")
+                assertThat(state.canSave).isFalse() // nor while the crop is open
+            }
+            assertThat(photos.staged).containsExactly(picked)
+            assertThat(stores.stores.value).containsExactly(existing)
+        }
+    }
+
+    @Test
+    fun theHeldLogo_andAnOpenCrop_areBackAfterProcessDeath() = runTest { // #188: both are in the saved state
+        val handle = SavedStateHandle(route = CustomStore(manualEntry = true))
+        val first = viewModel(handle)
+        first.state.test {
+            first.onLogoPicked(picked)
+            first.confirmLogoCrop(square)
+            first.onLogoPicked(Uri.parse("content://media/picker/0/2"))
+            assertThat(expectMostRecentItem().cropping).isEqualTo("staged-2")
+        }
+
+        viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })).state.test {
+            val state = expectMostRecentItem()
+            assertThat(state.logo).isEqualTo("logo-1")
+            assertThat(state.cropping).isEqualTo("staged-2")
+        }
+    }
+
+    @Test
+    fun aHeldLogoWhoseFileIsGone_isNoLogo_andIsNotSaved() = runTest { // #188: swept while the form was away a day
+        val handle = SavedStateHandle(route = CustomStore(manualEntry = true))
+        val first = viewModel(handle)
+        first.state.test {
+            first.onNameChange("My Shop")
+            first.onLogoPicked(picked)
+            first.confirmLogoCrop(square)
+            assertThat(expectMostRecentItem().logo).isEqualTo("logo-1")
+        }
+        photos.stored -= "logo-1"
+
+        val restored = viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }))
+        restored.state.test {
+            assertThat(expectMostRecentItem().logo).isNull()
+            restored.save()
+            assertThat(expectMostRecentItem().createdStoreId).isNotNull()
+        }
+        assertThat(stores.stores.value.single { it.name == "My Shop" }.logo).isNull()
+    }
+
+    @Test
+    fun creatingTheStore_savesItWithTheHeldLogo() = runTest { // #188
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onNameChange("My Shop")
+            viewModel.onLogoPicked(picked)
+            viewModel.confirmLogoCrop(square)
+            viewModel.save()
+            val created = expectMostRecentItem().createdStoreId
+            assertThat(stores.stores.value.single { it.id == created }.logo).isEqualTo("logo-1")
+            assertThat(photos.stored).contains("logo-1")
+        }
+    }
+
+    @Test
+    fun theLogo_isCheckedAgainstTheColour_asTheFormShowsIt_andAsCreateSavesIt() = runTest { // #188, #240
+        // Light grey #C0C0C0 (luminance 0.527) has 3.74:1 contrast with blue #1E5AA8 (0.104): legible, drawn as is. On
+        // orange #EF6C00 (0.291) it has 1.69:1: it blends in; recolouring leaves grey alone (not near orange), so it is
+        // drawn in a single colour, black, which contrasts more with orange (6.82:1) than white (3.08:1).
+        val grey = 0xFFC0C0C0.toInt()
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onNameChange("My Shop")
+            viewModel.onLogoPicked(picked)
+            photos.logoPixels["logo-1"] = IntArray(4) { grey }
+            viewModel.confirmLogoCrop(square)
+            assertThat(expectMostRecentItem().logoTreatment).isEqualTo(LogoTreatment.AS_IS)
+
+            viewModel.onColorChange("#EF6C00")
+            val inBlack = LogoTreatment(style = LogoStyle.SINGLE_COLOUR, tint = "#000000")
+            assertThat(expectMostRecentItem().logoTreatment).isEqualTo(inBlack)
+
+            viewModel.save()
+            val created = expectMostRecentItem().createdStoreId
+            assertThat(stores.stores.value.single { it.id == created }.logoTreatment).isEqualTo(inBlack)
+        }
+    }
+
+    @Test
+    fun aFailedCreate_keepsTheLogoHeld_forTheNextTry() = runTest { // #188
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onNameChange("My Shop")
+            viewModel.onLogoPicked(picked)
+            viewModel.confirmLogoCrop(square)
+            stores.addFailure = IllegalStateException("disk full")
+            viewModel.save()
+            expectMostRecentItem().let { state ->
+                assertThat(state.saveFailed).isTrue()
+                assertThat(state.logo).isEqualTo("logo-1")
+            }
+            viewModel.discard() // a failed Create hands nothing on: Discard deletes it again
+            assertThat(photos.stored).doesNotContain("logo-1")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theEditForm_holdsNoNewLogo() = runTest { // #188: its logo is changed on the logo screen (#151)
+        val viewModel = editViewModel()
+        viewModel.state.test {
+            viewModel.onLogoPicked(picked)
+            val state = expectMostRecentItem()
+            assertThat(state.cropping).isNull()
+            assertThat(state.canChangeLogo).isFalse()
+            assertThat(photos.staged).isEmpty()
+        }
+    }
+
+    @Test
+    fun aNewCrop_deletesTheLogoItReplaces_onceTheNewOneIsHeld() = runTest { // #188
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onLogoPicked(picked)
+            viewModel.confirmLogoCrop(square)
+            viewModel.onLogoPicked(Uri.parse("content://media/picker/0/2"))
+            viewModel.confirmLogoCrop(square)
+            assertThat(expectMostRecentItem().logo).isEqualTo("logo-2")
+            assertThat(photos.stored).doesNotContain("logo-1")
+            assertThat(photos.stored).contains("logo-2")
+        }
+    }
+
+    @Test
+    fun aCropThatFails_keepsTheLogoItWouldHaveReplaced() = runTest { // #188
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onLogoPicked(picked)
+            viewModel.confirmLogoCrop(square)
+            viewModel.onLogoPicked(Uri.parse("content://media/picker/0/2"))
+            photos.cropFailure = java.io.IOException("can't encode")
+            viewModel.confirmLogoCrop(square)
+            assertThat(expectMostRecentItem().logo).isEqualTo("logo-1")
+            assertThat(photos.stored).contains("logo-1")
+        }
+    }
+
+    @Test
+    fun cancellingTheCrop_deletesTheStagedPicture_andKeepsTheHeldLogo() = runTest { // #188
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onLogoPicked(picked)
+            viewModel.confirmLogoCrop(square)
+            viewModel.onLogoPicked(Uri.parse("content://media/picker/0/2"))
+            viewModel.cancelLogoCrop()
+            val state = expectMostRecentItem()
+            assertThat(state.cropping).isNull()
+            assertThat(state.logo).isEqualTo("logo-1")
+            assertThat(photos.stored).doesNotContain("staged-2")
+        }
+    }
+
+    @Test
+    fun removingTheHeldLogo_deletesIt() = runTest { // #188
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onLogoPicked(picked)
+            viewModel.confirmLogoCrop(square)
+            viewModel.removeLogo()
+            assertThat(expectMostRecentItem().logo).isNull()
+            assertThat(photos.stored).doesNotContain("logo-1")
+        }
+    }
+
+    @Test
+    fun aHeldLogo_isAChange() = runTest { // #188, #209: Back asks before it is deleted
+        val viewModel = newForm()
+        viewModel.state.test {
+            assertThat(expectMostRecentItem().hasChanges).isFalse()
+            viewModel.onLogoPicked(picked)
+            viewModel.confirmLogoCrop(square)
+            assertThat(expectMostRecentItem().hasChanges).isTrue()
+            viewModel.removeLogo()
+            assertThat(expectMostRecentItem().hasChanges).isFalse()
+        }
+    }
+
+    @Test
+    fun discard_deletesTheHeldLogo_andAStagedCropPicture() = runTest { // #188: Discard on Back, and Use <store>
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onLogoPicked(picked)
+            viewModel.confirmLogoCrop(square)
+            viewModel.onLogoPicked(Uri.parse("content://media/picker/0/2"))
+            viewModel.discard()
+            val state = expectMostRecentItem()
+            assertThat(state.logo).isNull()
+            assertThat(state.cropping).isNull()
+            assertThat(photos.stored).containsNoneOf("logo-1", "staged-2")
+        }
+    }
+
+    @Test
+    fun aCropFinishingAfterADiscard_isDeletedToo() = runTest { // #188: Use <store> tapped while the crop is stored
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onLogoPicked(picked)
+            photos.cropGate = CompletableDeferred()
+            viewModel.confirmLogoCrop(square)
+            viewModel.discard()
+            photos.cropGate!!.complete(Unit)
+            assertThat(expectMostRecentItem().logo).isNull()
+            assertThat(photos.stored).doesNotContain("logo-1")
+        }
+    }
+
+    @Test
+    fun aDiscard_whileCreateRuns_orAfterIt_leavesTheStoresLogo() = runTest { // #188: the store names it
+        val viewModel = newForm()
+        viewModel.state.test {
+            viewModel.onNameChange("My Shop")
+            viewModel.onLogoPicked(picked)
+            viewModel.confirmLogoCrop(square)
+            stores.addGate = CompletableDeferred()
+            viewModel.save()
+            viewModel.discard()
+            stores.addGate!!.complete(Unit)
+            assertThat(expectMostRecentItem().createdStoreId).isNotNull()
+            viewModel.discard()
+            assertThat(photos.stored).contains("logo-1")
+        }
+    }
+
+    @Test
+    fun aFormRestoredWhileItsCreateRan_doesntDeleteTheLogoHandedToIt() = runTest { // #188, as #99/#141
+        val handle = SavedStateHandle(route = CustomStore(manualEntry = true))
+        val first = viewModel(handle)
+        stores.addGate = CompletableDeferred()
+        first.state.test {
+            first.onNameChange("My Shop")
+            first.onLogoPicked(picked)
+            first.confirmLogoCrop(square)
+            first.save()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val snapshot = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }) // the activity saves its state
+        stores.addGate!!.complete(Unit)
+
+        viewModel(snapshot).discard()
+        assertThat(photos.stored).contains("logo-1")
+    }
+
     private fun editViewModel(storeId: String = custom.id) = viewModel(SavedStateHandle(route = CustomStore(storeId)))
 
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
         CustomStoreViewModel(handle, stores, cards, photos, Clock.fixed(now, ZoneOffset.UTC))
+
+    private fun newForm() = viewModel(SavedStateHandle(route = CustomStore(manualEntry = true)))
 }

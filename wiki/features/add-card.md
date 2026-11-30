@@ -55,7 +55,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `StorePickerScreenTest.inHungarian_everyTextOnThePicker_isTranslated`, `CardFormScreenTest.inHungarian_…`
   (`everyTextOnTheNewCardForm_isTranslated` walks the number checks, the photo menu, the crop screen and a failed
   save; one small test per other state).
-- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in slices, everything but the logo slot since 2026-11-30):
+- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in three slices, 2026-11-30):
   "Other card" opens the scanner with no store (`Scanner(storeId = null)`); a scan, or "Enter manually", replaces it
   with the custom-store form holding the scan (`CustomStore(scannedContent, scannedFormat)`) or `manualEntry`, and
   Create replaces the form with the new store's card form, with the scan or an empty number. So Back from the form or
@@ -106,6 +106,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `AddCardDirectionsTest.theStoresPassedOverOnTheNewStoreForm_goToTheCardForm_onCreateAndOnUse`;
   `CardFormViewModelTest.aCardFormAfterTheNewStoreForm_doesntSuggestTheStoresPassedOverThere`;
   `ShareToLoyScanTest.aStoreCreatedForAScanAListedStoreReads_getsACardFormThatDoesntSuggestThatStoreAgain`.
+  The form has a logo slot ([[store-logo]] → "The new-store form's slot"): the logo is held as a temporary file and
+  saved with the store on Create.
 - **Custom store** ([[2026-10-22-custom-stores]]): a name (required, trimmed) and one of eight colours (the first picked
   by default). Since #187 it asks for no barcode type: a new store's typed cards start at Code 128, and each card's type
   is chosen on the card form (The type selector, below; `CustomStoreScreenTest.theNewStoreForm_asksForNoBarcodeType`,

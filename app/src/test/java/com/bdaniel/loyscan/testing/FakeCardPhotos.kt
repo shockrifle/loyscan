@@ -71,7 +71,11 @@ class FakeCardPhotos(vararg stored: String) : CardPhotos {
     /** The logos cropped so far, in order: the staged name and the frame. A logo is named `logo-1`, `logo-2`… */
     val croppedLogos = mutableListOf<Pair<String, PhotoCrop>>()
 
+    /** When set, [cropLogo] suspends until it completes, as encoding a logo does. */
+    var cropGate: CompletableDeferred<Unit>? = null
+
     override suspend fun cropLogo(name: String, crop: PhotoCrop): String {
+        cropGate?.await()
         croppedLogos += name to crop
         stored -= name // the staged source goes, however the crop ends
         cropFailure?.let { throw it }

@@ -53,12 +53,13 @@ Catalogue stores have no Edit button and can't be renamed, recoloured or deleted
   `CustomStoreViewModelTest.editingAStore_showsHowItsLogoIsDrawn`), and
   **Change logo**, which opens the store's logo screen over the form (`CustomStoreDirections.toStoreLogo`); Back
   returns to the form with its unsaved edits, and a logo set there shows at once. Save leaves the logo as it is
-  (`updateCustom` doesn't write it; `RoomStoreRepositoryTest.update_keepsACustomStoresLogo`). The new-store form has no slot ([[2026-11-13-user-supplied-store-logos]]).
+  (`updateCustom` doesn't write it; `RoomStoreRepositoryTest.update_keepsACustomStoresLogo`). The new-store form has a slot of its own, which holds the logo until Create (#188, [[store-logo]]).
 - **Back with changes asks first** (#209), on the new-store form too: a name (trimmed) or colour that differs
   from the store as stored, or from a new store's defaults, makes Back (system, gesture or the arrow) ask "Save
   changes?" (editing) or "Discard this store?" (creating), with **Discard** and **Save**, which is the form's Save or
-  Create; with no name, **Discard** and **Keep editing**. The logo isn't part of it: the logo screen saves on crop and
-  leaves without asking (`StoreLogoScreenTest.back_goesBack`). Not once a save or delete has started (below). Why:
+  Create; with no name, **Discard** and **Keep editing**. An edited store's logo isn't part of it: the logo screen
+  saves on crop and leaves without asking (`StoreLogoScreenTest.back_goesBack`). A new store's held logo is (#188):
+  **Discard** deletes it ([[store-logo]]). Not once a save or delete has started (below). Why:
   [[2026-11-26-unsaved-changes-on-back]]. Tests: `CustomStoreViewModelTest.anUntouchedForm_hasNoChanges_creatingOrEditing`,
   `theNameOrColour_isAChange_whenItDiffersFromTheStoreOrTheDefaults`, `aValueChangedAndChangedBack_orOnlyPaddedWithSpaces_isNoChange`,
   `aChange_isStillAChange_afterProcessDeath`, `onceSavingHasStarted_orTheStoreIsDeleting_theFormHasNoChangesToAskAbout`;

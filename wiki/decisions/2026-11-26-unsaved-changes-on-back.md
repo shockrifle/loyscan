@@ -22,7 +22,10 @@ survive rotation and process death.
 Option 2. `CardFormState.hasChanges` compares the values as a save would store them with the opening ones: the store,
 the number and its scanned format, the label and note (trimmed, as save trims them), the photos and the two "Show
 photo on …" switches (they are saved with the card). `CustomStoreState.hasChanges` does the same for the name
-(trimmed), colour and format; the logo isn't part of it, since the logo screen saves on crop. Both are `false` until
+(trimmed), colour and format; an edited store's logo isn't part of it, since the logo screen saves on crop. *Amended
+2026-11-30 (#188):* a logo held by the new-store form is a change, and Discard deletes it
+(`CustomStoreViewModel.discard`), as the card form's Discard deletes its picked photos; so on that form a logo alone
+makes Back ask first, a step the issue's "Back deletes the temporary logo" doesn't name ([[store-logo]]). Both are `false` until
 the form has loaded and once saving (or deleting a store) has started: Back then leaves and the write still ends, as
 before ([[2026-10-28-save-navigates-after-back]], #64, #65). The dialog's Save is the form's own; on the new-store form
 it is Create, but reads "Save" as the issue names it.
