@@ -1,5 +1,15 @@
 package com.bdaniel.loyscan
 
+import android.app.Activity
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import org.robolectric.Shadows.shadowOf
+import java.io.ByteArrayInputStream
+import java.io.File
+import com.bdaniel.loyscan.ui.CARD_TILE_LOGO_TAG
+import androidx.compose.ui.test.hasClickAction
 import androidx.core.view.WindowCompat
 import com.bdaniel.loyscan.ui.CARD_TILE_PHOTO_TAG
 import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -563,6 +573,79 @@ class AppNavigationTest {
         waitForTheStoreFormToLoad()
         composeRule.onNodeWithText("Edit store").assertIsDisplayed()
         composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).assert(hasText("My Shop 2"))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // the crop decodes the real picture
+    fun aNewStoreWithALogo_isCreatedWithIt_andItsCardsTileShowsIt() { // #188
+        openTheNewStoreFormByHand()
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("My Shop")
+        chooseALogoPicture()
+        composeRule.onNodeWithText("Crop").performClick()
+        waitForText("Remove logo")
+
+        composeRule.onNodeWithText("Create").performScrollTo().performClick()
+        waitForText("Card number")
+        val store = runBlocking { db.storeDao().getAll().first() }.single { it.name == "My Shop" }
+        assertThat(photos.file(store.logo!!).exists()).isTrue()
+        composeRule.onNodeWithTag(CARD_NUMBER_TAG).performTextInput("4242")
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        waitForTheCardFormToClose()
+        waitForText("4242") // the saved card opens
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForTile("My Shop")
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) {
+            ShadowLooper.idleMainLooper()
+            composeRule.onAllNodes(hasTestTag(CARD_TILE_LOGO_TAG), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // the crop decodes the real picture
+    fun backFromANewStoreWithALogo_andDiscard_deletesTheLogoFile() { // #188
+        openTheNewStoreFormByHand()
+        chooseALogoPicture()
+        composeRule.onNodeWithText("Crop").performClick()
+        waitForText("Remove logo")
+        // Windows can't delete a file the loader is still reading: the slot's load has to be done first.
+        waitForThePhotoToLoad()
+        assertThat(photos.file("x").parentFile!!.listFiles().orEmpty()).isNotEmpty()
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNode(hasText("Discard") and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+
+        waitForText("Choose store")
+        // A discard runs in the background, its own scope.
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { ShadowLooper.idleMainLooper(); photos.file("x").parentFile!!.listFiles().orEmpty().isEmpty() }
+    }
+
+    /** "Other card", then "Enter manually": the new-store form (#188). */
+    private fun openTheNewStoreFormByHand() {
+        composeRule.onNodeWithContentDescription("Add card").performClick()
+        waitForText("Other card")
+        composeRule.onNodeWithText("Other card").performClick()
+        waitForText("Enter manually")
+        composeRule.onNodeWithText("Enter manually").performClick()
+        waitForText("New store")
+    }
+
+    /**
+     * Taps Choose image on the new-store form and answers the system photo picker it starts with a real 1×1 PNG, as
+     * Robolectric hands an activity its result; the crop opens on the copy (#188).
+     */
+    private fun chooseALogoPicture() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val picture = Uri.parse("content://media/picker/0/logo")
+        val bytes = File(context.cacheDir, "logo.png").writeOnePixelPng().readBytes()
+        shadowOf(context.contentResolver).registerInputStream(picture, ByteArrayInputStream(bytes))
+        composeRule.onNodeWithText("Choose image").performScrollTo().performClick()
+        composeRule.runOnIdle {
+            val activity = shadowOf(composeRule.activity)
+            val request = activity.nextStartedActivityForResult
+            activity.receiveResult(request.intent, Activity.RESULT_OK, Intent().setData(picture))
+        }
+        waitForText("Crop")
     }
 
     @Test
