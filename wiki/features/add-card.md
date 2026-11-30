@@ -10,10 +10,11 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   shared with the edit form's "Change store", [[edit-card]]); search and `frequentlyAddedIn` in
   `domain/StoreSearch.kt`; the country in `data/device/UserCountry.kt` (bound in `di/UserCountryModule.kt`).
 - `CustomStoreScreen.kt`, `CustomStoreViewModel.kt` ("Other card"); formats in `BarcodeFormat.forCustomStores`.
-- [[barcode-scanner]] (`ScannerScreen.kt`), unchanged except for where its directions lead.
+- [[barcode-scanner]] (`ScannerScreen.kt`), unchanged except for where its directions lead: for a new store
+  (`Scanner(storeId = null)`, #188) to the custom-store form.
 - `CardFormScreen.kt`, `CardFormViewModel.kt` (`CardFormState`).
 - Routes and directions in `Navigation.kt`: `StorePicker(scannedContent?, scannedFormat?, manualEntry, logoPicture?)`,
-  `CustomStore(storeId?, scannedContent?, scannedFormat?, manualEntry)`, `Scanner(storeId)`,
+  `CustomStore(storeId?, scannedContent?, scannedFormat?, manualEntry)`, `Scanner(storeId?)`,
   `CardForm(storeId, scannedContent?, scannedFormat?)`; `ListDirections.toAddCard` starts the flow. Saving uses
   `LoyaltyCardRepository.add`.
 - Share → LoyScan (#77): `Intent.sharedPicture()` and the share handling in `MainActivity.kt` (`onCreate`'s
@@ -27,7 +28,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   name. The search field narrows it to stores whose name or an alias contains the text, ignoring case and accents
   (`StoreSearch.search`: NFD, combining marks removed), so "mobelix" finds "Möbelix". Sorting uses the same key. With
   no match the screen says "No store matches “…”". Tapping a store opens the scanner for it. "Other card", first in
-  the list and shown whatever the search, opens the custom-store form. Each store's row starts with its **badge**
+  the list and shown whatever the search, opens the scanner for a store not created yet (#188, below). Each store's row starts with its **badge**
   (`StoreBadge` in `StoreList.kt`, #186): a 40dp circle in the brand colour with the store's logo fitted inside
   ([[store-logo]]), drawn the way the user chose for the store (#240; test:
   `StorePickerScreenTest.aLogoInSingleColour_isDrawnInItsColour_inTheBadge`, `aRecolouredLogo_isDrawnInItsColour_inTheBadge`, `anOutlinedLogo_isDrawnInARing_inTheBadge`), else its initials, as the My cards tile shows a store; the owner's choice on 2026-11-24, in place
@@ -54,12 +55,23 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `StorePickerScreenTest.inHungarian_everyTextOnThePicker_isTranslated`, `CardFormScreenTest.inHungarian_…`
   (`everyTextOnTheNewCardForm_isTranslated` walks the number checks, the photo menu, the crop screen and a failed
   save; one small test per other state).
+- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in slices, the order since 2026-11-30):
+  "Other card" opens the scanner with no store (`Scanner(storeId = null)`); a scan, or "Enter manually", replaces it
+  with the custom-store form holding the scan (`CustomStore(scannedContent, scannedFormat)`) or `manualEntry`, and
+  Create replaces the form with the new store's card form, with the scan or an empty number. So Back from the form or
+  from that card form returns to the picker, which lists a created store. From a picker holding a shared picture's
+  scan or `manualEntry` (#77) "Other card" opens the form directly. Tests:
+  `AddCardDirectionsTest.otherCard_opensTheScannerForANewStore`, `aScanOnANewStoresScanner_replacesItWithTheNewStoreFormHoldingTheScan`,
+  `enterManuallyOnANewStoresScanner_replacesItWithTheNewStoreForm_byHand`, `creatingANewStore_afterAScan_replacesItsFormWithTheCardFormHoldingTheScan`,
+  `creatingANewStore_afterEnterManually_replacesItsFormWithAnEmptyCardForm`, `aSecondTapOnOtherCard_opensOneScanner`,
+  `aSecondEnterManuallyOnANewStoresScanner_opensOneForm`; `AppNavigationTest.otherCard_opensTheScanner_andBackFromTheNewStoreForm_returnsToThePicker`,
+  `backFromTheCardFormOfANewStore_returnsToThePicker_whichListsTheStore`.
 - **Custom store** ([[2026-10-22-custom-stores]]): a name (required, trimmed) and one of eight colours (the first picked
   by default). Since #187 it asks for no barcode type: a new store's typed cards start at Code 128, and each card's type
   is chosen on the card form (The type selector, below; `CustomStoreScreenTest.theNewStoreForm_asksForNoBarcodeType`,
   `CustomStoreViewModelTest.create_savesACustomStoreWithTheTrimmedNameAndColour_inCode128_andNamesIt`). A scan keeps its own format. "Create" saves the store once
   (`StoreRepository.add`: UUID id, `isCustom = true`, no rule); a failed save says "The store couldn't be saved. Try
-  again." and leaves the form open, as a failed card save does. The scanner for the new store then replaces the form,
+  again." and leaves the form open, as a failed card save does. The new store's card form then replaces the form,
   so back returns to the picker, which now lists the store. Back during "Create" leaves the user on the picker, and
   the store is still created ([[edit-store]], #65). The rest of the flow is the same as for any store; with no
   rule, any number is valid and a scan another store's rule reads gets that store as a hint. The fields survive
@@ -218,7 +230,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
     no "Suggested" heading. SuperShop's and Auchan's rules, once loose enough to show up as
     false suggestions, now require a confirmed start (`20000101`/`20170001`, `2097`; #52, #31). The form after a store is the usual one, so its
     "It looks like a card from:" works as after a camera scan ([[2026-10-22-store-suggestion-trigger]]). "Other card"
-    carries the scan on: the created store's form opens instead of its scanner. Editing a custom store from that
+    carries the scan on to the new-store form, without the scanner, and the created store's card form follows. Editing a custom store from that
     picker doesn't carry it.
   - Rotation and process death: the scan lives in the picker's route, and what the read found is kept in the
     `SharedPicture` entry's `SavedStateHandle`, so the picture isn't read again (a read still running at process death

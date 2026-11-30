@@ -1,6 +1,7 @@
 # "Other card": scan first, then the store, then the card
 
-**Status:** Proposed (not built yet) · amends [[2026-10-22-custom-stores]],
+**Status:** Partly built: the order (scanner → new-store form → card form, 2026-11-30); the scan line, the
+suggestions and the logo slot are not built yet · amends [[2026-10-22-custom-stores]],
 [[2026-11-13-user-supplied-store-logos]], [[2026-10-22-store-suggestion-trigger]] · **Date:** 2026-11-20 ·
 **Issue:** [#188](https://github.com/shockrifle/loyscan/issues/188)
 

@@ -101,8 +101,9 @@ data class StorePickerDirections(
 )
 
 /**
- * A store opens its scanner, or for a shared picture its card form (#77). "Other card" carries the shared picture's
- * barcode on to the new store. Only while [picker], its own entry, is current: a second tap opens nothing (#66, #69).
+ * A store opens its scanner, or for a shared picture its card form (#77). "Other card" opens the scanner for a new store
+ * (#188: scan first), or carries the shared picture's barcode, or the number to be typed by hand, straight on to the
+ * new-store form. Only while [picker], its own entry, is current: a second tap opens nothing (#66, #69).
  */
 fun NavController.storePickerDirections(picker: NavBackStackEntry) = StorePickerDirections(
     toStore = { storeId ->
@@ -119,7 +120,11 @@ fun NavController.storePickerDirections(picker: NavBackStackEntry) = StorePicker
     toCustomStore = {
         whileCurrent(picker) {
             val route = picker.toRoute<StorePicker>()
-            navigate(CustomStore(scannedContent = route.scannedContent, scannedFormat = route.scannedFormat, manualEntry = route.manualEntry))
+            if (route.scannedContent == null && !route.manualEntry) {
+                navigate(Scanner(storeId = null))
+            } else {
+                navigate(CustomStore(scannedContent = route.scannedContent, scannedFormat = route.scannedFormat, manualEntry = route.manualEntry))
+            }
         }
     },
     toEditStore = { storeId -> whileCurrent(picker) { navigate(CustomStore(storeId)) } },
@@ -148,8 +153,9 @@ fun NavController.storeLogoDirections(logo: NavBackStackEntry) = StoreLogoDirect
 
 
 /**
- * "Other card": a store that isn't listed, created before its card is added. With [storeId], edits that custom store
- * (#53). [scannedContent], [scannedFormat] and [manualEntry] are a shared picture's, as on [StorePicker] (#77).
+ * "Other card": a store that isn't listed, created after the scan (#188) and before its card is added. With [storeId],
+ * edits that custom store (#53). [scannedContent] and [scannedFormat] are the scan the card form gets, from the new
+ * store's scanner or a shared picture (#77); [manualEntry] says its number is typed by hand instead.
  */
 @Serializable
 data class CustomStore(
@@ -168,15 +174,15 @@ data class CustomStoreDirections(
 )
 
 /**
- * The created store's scanner, or for a shared picture its card form (#77), replaces the form, so back returns to the
- * picker, where the new store is listed. Only while [form], the form's own entry, is current: a save or delete that
+ * The created store's card form, with the scan or for a number typed by hand (#188: the scan came first), replaces the
+ * form, so back returns to the picker, where the new store is listed. Only while [form], the form's own entry, is current: a save or delete that
  * ends after Back leaves the user there (#65).
  */
 fun NavController.customStoreDirections(form: NavBackStackEntry) = CustomStoreDirections(
     onCreated = { storeId ->
         whileCurrent(form) {
             val route = form.toRoute<CustomStore>()
-            navigate(addCardStep(storeId, route.scannedContent, route.scannedFormat, route.manualEntry)) {
+            navigate(CardForm(storeId, scannedContent = route.scannedContent, scannedFormat = route.scannedFormat)) {
                 popUpTo<CustomStore> { inclusive = true }
             }
         }
@@ -186,9 +192,9 @@ fun NavController.customStoreDirections(form: NavBackStackEntry) = CustomStoreDi
 )
 
 
-/** Scans the card being added for the store [storeId]. */
+/** Scans the card being added for the store [storeId], or for a store not created yet when it is `null` (#188). */
 @Serializable
-data class Scanner(val storeId: String)
+data class Scanner(val storeId: String? = null)
 
 @Immutable
 data class ScannerDirections(
@@ -198,20 +204,23 @@ data class ScannerDirections(
 )
 
 /**
- * A scan, or "enter manually", replaces the scanner with the card form, so back from the form returns to the picker.
+ * A scan, or "enter manually", replaces the scanner with the card form, or for a new store ([storeId] `null`) with the
+ * new-store form (#188), so back from the form returns to the picker.
  * Only while [scanner], its own entry, is current: a frame decoded after Back leaves the user on the picker (#68).
  */
-fun NavController.scannerDirections(storeId: String, scanner: NavBackStackEntry) = ScannerDirections(
+fun NavController.scannerDirections(storeId: String?, scanner: NavBackStackEntry) = ScannerDirections(
     onScanned = { barcode ->
         whileCurrent(scanner) {
-            navigate(CardForm(storeId, scannedContent = barcode.content, scannedFormat = barcode.format)) {
+            val next = if (storeId == null) CustomStore(scannedContent = barcode.content, scannedFormat = barcode.format)
+            else CardForm(storeId, scannedContent = barcode.content, scannedFormat = barcode.format)
+            navigate(next) {
                 popUpTo<Scanner> { inclusive = true }
             }
         }
     },
     toManualEntry = {
         whileCurrent(scanner) {
-            navigate(CardForm(storeId)) {
+            navigate(if (storeId == null) CustomStore(manualEntry = true) else CardForm(storeId)) {
                 popUpTo<Scanner> { inclusive = true }
             }
         }

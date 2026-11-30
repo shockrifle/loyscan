@@ -202,6 +202,42 @@ class AppNavigationTest {
     }
 
     @Test
+    fun otherCard_opensTheScanner_andBackFromTheNewStoreForm_returnsToThePicker() { // #188
+        composeRule.onNodeWithContentDescription("Add card").performClick()
+        waitForText("Other card")
+        composeRule.onNodeWithText("Other card").performClick()
+        waitForText("Scan card")
+        composeRule.onNodeWithText("Enter manually").performClick()
+        waitForText("New store")
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("Choose store")
+        composeRule.onNodeWithText("New store").assertDoesNotExist()
+        composeRule.onNodeWithText("Scan card").assertDoesNotExist()
+    }
+
+    @Test
+    fun backFromTheCardFormOfANewStore_returnsToThePicker_whichListsTheStore() { // #188
+        composeRule.onNodeWithContentDescription("Add card").performClick()
+        waitForText("Other card")
+        composeRule.onNodeWithText("Other card").performClick()
+        waitForText("Enter manually")
+        composeRule.onNodeWithText("Enter manually").performClick()
+        waitForText("New store")
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("My Shop")
+        composeRule.onNodeWithText("Create").performScrollTo().performClick()
+        waitForText("Card number")
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("Choose store")
+        waitForTextToGo("Card number")
+        composeRule.onNodeWithText("New store").assertDoesNotExist()
+        composeRule.onNodeWithText("My Shop").assertIsDisplayed()
+    }
+
+    @Test
     fun addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt() {
         composeRule.onNodeWithContentDescription("Add card").performClick()
         waitForText("Choose store")
@@ -246,16 +282,16 @@ class AppNavigationTest {
     }
 
     @Test
-    fun addingACardForANewCustomStore_createsTheStore_savesTheCard_andTheListShowsIt() { // #6
+    fun addingACardForANewCustomStore_createsTheStore_savesTheCard_andTheListShowsIt() { // #6, #188: scan first
         composeRule.onNodeWithContentDescription("Add card").performClick()
         waitForText("Other card")
         composeRule.onNodeWithText("Other card").performClick()
+        waitForText("Enter manually")
+        composeRule.onNodeWithText("Enter manually").performClick()
         waitForText("New store")
 
         composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("My Shop")
         composeRule.onNodeWithText("Create").performScrollTo().performClick()
-        waitForText("Enter manually")
-        composeRule.onNodeWithText("Enter manually").performClick()
         waitForText("Card number")
         composeRule.onNodeWithText("My Shop").assertIsDisplayed()
         composeRule.onNodeWithTag(CARD_NUMBER_TAG).performTextInput("4242")
@@ -512,11 +548,11 @@ class AppNavigationTest {
         composeRule.onNodeWithContentDescription("Add card").performClick()
         waitForText("Other card")
         composeRule.onNodeWithText("Other card").performClick()
+        waitForText("Enter manually")
+        composeRule.onNodeWithText("Enter manually").performClick() // #188: scan first
         waitForText("New store")
         composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("My Shop")
         composeRule.onNodeWithText("Create").performScrollTo().performClick()
-        waitForText("Enter manually")
-        composeRule.onNodeWithText("Enter manually").performClick()
         waitForText("Card number")
         composeRule.onNodeWithTag(CARD_NUMBER_TAG).performTextInput("4242")
 
