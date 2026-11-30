@@ -54,6 +54,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import com.bdaniel.loyscan.domain.cardnumber.CardNumberRule
+import com.bdaniel.loyscan.domain.cardnumber.CheckDigitAlgorithm
 import java.time.Clock
 import java.time.ZoneOffset
 
@@ -75,6 +77,20 @@ class CustomStoreScreenTest {
     /** The store's logo in the logo slot's preview, drawn as a tile draws it (#192). */
     private val previewLogo = hasTestTag(CARD_TILE_LOGO_TAG) and hasAnyAncestor(hasTestTag(STORE_LOGO_PREVIEW_TAG))
     private val scanned = mutableListOf<String>()
+    private val usedStores = mutableListOf<String>()
+
+    // A catalogue store whose rule reads 12345674: 8 digits, the last a Luhn check digit.
+    private val ruledStore = aStore(
+        id = "ruled",
+        name = "Ruled Store",
+        cardNumberRule = CardNumberRule(
+            id = "example",
+            format = BarcodeFormat.CODE_128,
+            minLength = 8,
+            maxLength = 8,
+            checkDigit = CardNumberRule.CheckDigit(CheckDigitAlgorithm.LUHN, CardNumberRule.CheckDigit.Mode.VERIFY),
+        ),
+    )
     private var backs = 0
 
     @Test
@@ -325,6 +341,63 @@ class CustomStoreScreenTest {
 
         composeRule.onNodeWithText("Number entered by hand").assertIsDisplayed()
         composeRule.onNodeWithText("Scanned", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aScanACatalogueStoreReads_saysItLooksLikeItsCard_andUseOpensThatStoresCardForm() { // #188
+        stores.stores.value = listOf(ruledStore)
+        setScreen(CustomStore(scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128))
+
+        composeRule.onNodeWithText("This looks like a Ruled Store card").assertIsDisplayed()
+        composeRule.onNodeWithText("Use Ruled Store").performClick()
+
+        composeRule.runOnIdle { assertThat(usedStores).containsExactly("ruled") }
+    }
+
+    @Test
+    fun aScanACatalogueStoreReads_stillLetsTheStoreBeCreated() { // #188
+        stores.stores.value = listOf(ruledStore)
+        setScreen(CustomStore(scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128))
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextReplacement("My Shop")
+
+        composeRule.onNodeWithText("Create").performScrollTo().assertIsEnabled().performClick()
+
+        composeRule.runOnIdle {
+            assertThat(scanned).containsExactly(stores.stores.value.single { it.isCustom }.id)
+            assertThat(usedStores).isEmpty()
+        }
+    }
+
+    @Test
+    fun aNumberToTypeByHand_offersNoStore() { // #188
+        stores.stores.value = listOf(ruledStore)
+        setScreen(CustomStore(manualEntry = true))
+
+        composeRule.onNodeWithText("This looks like", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Use Ruled Store").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theScanSuggestion_isTranslated() { // #188
+        stores.stores.value = listOf(ruledStore)
+        setScreen(CustomStore(scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128))
+        val shown = ShownTexts(composeRule)
+        shown.collect()
+
+        shown.assertSeen("Úgy tűnik, ez egy Ruled Store kártya")
+        shown.assertSeen("Ruled Store használata")
+        shown.assertEveryTextIsTranslated("12345674")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_aSuggestedStoreWithALongName_fits() { // #188
+        stores.stores.value = listOf(ruledStore.copy(name = "Corner Shop And Bakery Of The Old Town"))
+        setScreen(CustomStore(scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128), fontScale = 2f)
+
+        composeRule.onNodeWithText("Use Corner Shop And Bakery Of The Old Town").assertExists()
+        composeRule.assertTextFitsAndDoesNotOverlap()
     }
 
     @Test
@@ -600,7 +673,12 @@ class CustomStoreScreenTest {
 
     private fun setScreen(route: CustomStore = CustomStore(), fontScale: Float = 1f) {
         val viewModel = CustomStoreViewModel(SavedStateHandle(route = route), stores, cards, photos, Clock.fixed(SOME_INSTANT, ZoneOffset.UTC))
-        val directions = CustomStoreDirections(onCreated = { scanned += it }, toBack = { backs++ }, toStoreLogo = { logoScreens += it })
+        val directions = CustomStoreDirections(
+            onCreated = { scanned += it },
+            useStore = { usedStores += it },
+            toBack = { backs++ },
+            toStoreLogo = { logoScreens += it },
+        )
         composeRule.setContent {
             back.capture()
             WithFontScale(fontScale) { CustomStoreScreen(directions = directions, viewModel = viewModel) }

@@ -144,6 +144,9 @@ fun CustomStoreScreen(
                 ScanLine.ByHand -> Text(stringResource(R.string.number_entered_by_hand), style = MaterialTheme.typography.bodyMedium)
                 null -> {}
             }
+            state.scanSuggestions.forEach { store -> // a catalogue store's rule reads the scan (#188)
+                SuggestedStore(stringResource(R.string.looks_like_store_card, store.name), store.name) { directions.useStore(store.id) }
+            }
             OutlinedTextField(
                 value = state.name,
                 onValueChange = viewModel::onNameChange,
@@ -191,6 +194,15 @@ fun CustomStoreScreen(
                 Text(stringResource(if (state.editing) R.string.save else R.string.create))
             }
         }
+    }
+}
+
+/** A store the new-store form suggests (#188): [text] says why, "Use <store>" opens its card form. */
+@Composable
+private fun SuggestedStore(text: String, storeName: String, onUse: () -> Unit) {
+    Column {
+        Text(text, style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onUse) { Text(stringResource(R.string.use_store, storeName)) }
     }
 }
 

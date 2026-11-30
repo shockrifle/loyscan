@@ -168,28 +168,34 @@ data class CustomStore(
 @Immutable
 data class CustomStoreDirections(
     val onCreated: (storeId: String) -> Unit,
+    /** Opens the card form of [storeId], a store the new-store form suggests (#188), with the scan, in place of the form. */
+    val useStore: (storeId: String) -> Unit,
     val toBack: () -> Unit,
     /** Opens the logo screen of the edited store [storeId] over the form (#151). */
     val toStoreLogo: (storeId: String) -> Unit,
 )
 
 /**
- * The created store's card form, with the scan or for a number typed by hand (#188: the scan came first), replaces the
- * form, so back returns to the picker, where the new store is listed. Only while [form], the form's own entry, is current: a save or delete that
- * ends after Back leaves the user there (#65).
+ * The created store's card form, or a suggested store's (#188), with the scan or for a number typed by hand (the scan
+ * came first), replaces the form, so back returns to the picker, where a new store is listed. Only while [form], the
+ * form's own entry, is current: a save or delete that ends after Back leaves the user there (#65).
  */
-fun NavController.customStoreDirections(form: NavBackStackEntry) = CustomStoreDirections(
-    onCreated = { storeId ->
+fun NavController.customStoreDirections(form: NavBackStackEntry): CustomStoreDirections {
+    val toCardForm: (String) -> Unit = { storeId ->
         whileCurrent(form) {
             val route = form.toRoute<CustomStore>()
             navigate(CardForm(storeId, scannedContent = route.scannedContent, scannedFormat = route.scannedFormat)) {
                 popUpTo<CustomStore> { inclusive = true }
             }
         }
-    },
-    toBack = { whileCurrent(form) { navigateUp() } },
-    toStoreLogo = { storeId -> whileCurrent(form) { navigate(StoreLogo(storeId)) } },
-)
+    }
+    return CustomStoreDirections(
+        onCreated = toCardForm,
+        useStore = toCardForm,
+        toBack = { whileCurrent(form) { navigateUp() } },
+        toStoreLogo = { storeId -> whileCurrent(form) { navigate(StoreLogo(storeId)) } },
+    )
+}
 
 
 /** Scans the card being added for the store [storeId], or for a store not created yet when it is `null` (#188). */

@@ -55,7 +55,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `StorePickerScreenTest.inHungarian_everyTextOnThePicker_isTranslated`, `CardFormScreenTest.inHungarian_…`
   (`everyTextOnTheNewCardForm_isTranslated` walks the number checks, the photo menu, the crop screen and a failed
   save; one small test per other state).
-- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in slices, the order and the scan line since 2026-11-30):
+- **Other card scans first** (#188, [[2026-11-20-other-card-scan-first]]; built in slices, the order, the scan line and the scan suggestion since 2026-11-30):
   "Other card" opens the scanner with no store (`Scanner(storeId = null)`); a scan, or "Enter manually", replaces it
   with the custom-store form holding the scan (`CustomStore(scannedContent, scannedFormat)`) or `manualEntry`, and
   Create replaces the form with the new store's card form, with the scan or an empty number. So Back from the form or
@@ -74,6 +74,16 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `aNumberToTypeByHand_isSaidOnTheNewStoreForm`, `theEditForm_showsNoScan`; `CustomStoreScreenTest.aScan_isShownOnTheNewStoreForm_withItsNumberAndType`,
   `theEditForm_showsNoScanLine`, `inHungarian_theScanLine_isTranslated`, `inHungarian_theByHandLine_isTranslated`,
   `atFontScale2_onANarrowScreen_aLongScanLine_fits`.
+  A scan a catalogue store's rule reads shows "This looks like a <store> card" with **Use <store>**, one row per store
+  (`CustomStoreState.scanSuggestions`): the stores the card form of a store without a rule would offer, ranked the same
+  way (`matchingScan`, [[2026-10-22-store-suggestion-trigger]]). Use replaces the form with that store's card form,
+  with the scan (`CustomStoreDirections.useStore`); Create still works. Tests:
+  `CustomStoreViewModelTest.aScanCatalogueRulesRead_suggestsThoseStores_exactFormatFirst`, `aNumberToTypeByHand_suggestsNoStore`;
+  `CustomStoreScreenTest.aScanACatalogueStoreReads_saysItLooksLikeItsCard_andUseOpensThatStoresCardForm`,
+  `aScanACatalogueStoreReads_stillLetsTheStoreBeCreated`, `aNumberToTypeByHand_offersNoStore`,
+  `inHungarian_theScanSuggestion_isTranslated`, `atFontScale2_onANarrowScreen_aSuggestedStoreWithALongName_fits`;
+  `AddCardDirectionsTest.useStoreOnTheNewStoreForm_replacesItWithThatStoresCardFormHoldingTheScan`,
+  `aSecondUseStoreTap_opensOneCardForm`.
 - **Custom store** ([[2026-10-22-custom-stores]]): a name (required, trimmed) and one of eight colours (the first picked
   by default). Since #187 it asks for no barcode type: a new store's typed cards start at Code 128, and each card's type
   is chosen on the card form (The type selector, below; `CustomStoreScreenTest.theNewStoreForm_asksForNoBarcodeType`,

@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-11-30 · the new-store form suggests the catalogue stores whose rule reads the scan ("This looks like a <store> card", Use <store> opens its card form with the scan); slice 2 of #188 · decisions/2026-11-20-other-card-scan-first, decisions/_index, decisions/2026-10-22-store-suggestion-trigger, features/add-card · #188
 - 2026-11-30 · review of PR #258: edit-store and barcode-scanner no longer say Create opens the scanner; two custom-store tests renamed to say they open the card form · features/edit-store, features/barcode-scanner, integrations/google-play · #188
 - 2026-11-30 · the new-store form shows the scan it follows ("Scanned · <number> · <type>") or "Number entered by hand" (slice 1 of #188) · decisions/2026-11-20-other-card-scan-first, decisions/_index, decisions/2026-10-22-custom-stores, features/add-card · #188
 - 2026-11-30 · "Other card" opens the scanner first, then the new-store form, then the card form (slice 1 of #188: the order); decision partly built · decisions/2026-11-20-other-card-scan-first, decisions/_index, decisions/2026-10-22-custom-stores, features/add-card, features/barcode-scanner · #188
