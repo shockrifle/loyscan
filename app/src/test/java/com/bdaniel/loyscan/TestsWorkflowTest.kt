@@ -126,6 +126,28 @@ class TestsWorkflowTest {
     }
 
     @Test
+    fun theJdkAndGradle_areSetUpByOneSharedAction() {
+        // One copy of the setup for every job that runs Gradle (#267): wiki/workflows/ci.md -> What runs
+        val action = File("../.github/actions/gradle-setup/action.yml").readText().replace("\r\n", "\n")
+
+        assertThat(action).contains("\nruns:\n  using: composite\n")
+        listOf(
+            "uses: actions/setup-java@v6",
+            "distribution: temurin",
+            "java-version: 21",
+            "uses: gradle/actions/setup-gradle@v6",
+            "cache-provider: basic",
+            "cache-read-only: \${{ inputs.cache-read-only }}",
+            "path: ~/.gradle/wrapper/dists",
+            "key: gradle-wrapper-\${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}",
+            "run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 30; done; exit 1",
+            "shell: bash",
+        ).forEach { line -> assertWithMessage("gradle-setup/action.yml").that(action.lines().map { it.trim().removePrefix("- ") }).contains(line) }
+        assertThat(workflow).doesNotContain("actions/setup-java")
+        assertThat(workflow).doesNotContain("gradle/actions/setup-gradle")
+    }
+
+    @Test
     fun theDecisionScript_isCheckedOnCi() {
         assertThat(steps.filter { ".github/scripts/check-ci-gate.sh" in it.text }).hasSize(1)
     }
@@ -205,10 +227,7 @@ class TestsWorkflowTest {
         const val WIKI = "steps.gate.outputs.wiki == 'true'"
         const val WIKI_STEP = "Wiki checks (wiki-only PR)"
         val SETUP_STEPS = listOf(
-            "actions/setup-java@v6",
-            "gradle/actions/setup-gradle@v6",
-            "actions/cache@v6",
-            "Gradle distribution",
+            "./.github/actions/gradle-setup",
             "Upload test reports",
         )
     }

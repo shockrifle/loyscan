@@ -37,7 +37,7 @@ The job itself always runs, so the required `test` check reports green on a skip
   into `wiki/` counts by its old path too.
   Every other PR runs the gate. It also writes `marker=true`, unless a changed file is one the cache keys are made of
   (`*.gradle*`, `gradle.properties`, anything under `gradle/` or `buildSrc/`, `versions.properties`, `tests.yml`,
-  `ci-gate.sh`, `robolectric-jars.sh`).
+  `ci-gate.sh`, `robolectric-jars.sh`, anything under `.github/actions/`).
 - **A push to `master`** → `run=false` when a green PR run of this workflow already tested the same tree. The PR run's
   last checking step, **Record the tested tree**, uploads an artifact named `tested-tree-<git tree SHA>` (kept 14 days,
   `continue-on-error`) when the run is green, `marker=true` and **Save Robolectric jars** was skipped. The push looks
@@ -104,8 +104,11 @@ directory, runs `release-bundle.sh X.Y.Z`, deletes the keystore, and creates a d
 secrets only as `env:` entries, nothing that echoes or traces, a `v*` trigger, a draft. How to cut a release:
 [[release]].
 
-Before the build, a **Gradle distribution** step runs `./gradlew --version`, up to three times, 30 seconds apart. The
-wrapper downloads the distribution on a cache miss and tries only once.
+The JDK, Gradle and their caches come from one local composite action, `.github/actions/gradle-setup/action.yml`
+(#267): `setup-java` (Temurin 21), `setup-gradle` (basic cache, with a `cache-read-only` input), the wrapper
+distribution's cache, and a **Gradle distribution** step that runs `./gradlew --version`, up to three times, 30 seconds
+apart. The wrapper downloads the distribution on a cache miss and tries only once. A change to the action counts as a
+cache input in `ci-gate.sh`, since it forms the wrapper cache key.
 
 Caches:
 - Gradle user home, through `gradle/actions/setup-gradle` (which also validates the wrapper). Its key is a hash of
@@ -230,7 +233,8 @@ KSP stay in one group:
   and new androidx releases can need a newer AGP and compileSdk; such a PR fails alone and waits (below).
   `kotlinx-coroutines-test` is ignored: it must match the coroutines version the app resolves transitively, which
   Dependabot can't see, so bump it by hand when that changes.
-- **GitHub Actions** (the `uses:` versions in the workflows), all in one PR.
+- **GitHub Actions** (the `uses:` versions in the workflows and in `.github/actions/gradle-setup`, whose folder is listed
+  under `directories:`: Dependabot reads a local action only from its own folder, #267), all in one PR.
 
 Each PR runs the Tests workflow. A Gradle bump changes setup-gradle's cache key and the toml part of the Robolectric one, so its run
 starts cold (roughly 13–17 minutes with lint, an estimate: Runtime, above); the Gradle distribution still comes from its own cache unless the wrapper itself is

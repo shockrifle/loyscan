@@ -31,6 +31,22 @@ class DependabotConfigTest {
     }
 
     @Test
+    fun theActionsUpdate_coversTheWorkflows_andEveryLocalAction() {
+        // The github-actions ecosystem reads .github/workflows under "/" only; a local composite action's `uses:` are
+        // bumped only when its own folder is listed (#267).
+        val actions = updates.single { it.startsWith("package-ecosystem: github-actions") }
+        val localActions = File("../.github/actions").listFiles().orEmpty()
+            .filter { File(it, "action.yml").isFile }
+            .map { "/.github/actions/${it.name}" }
+        val directories = actions.substringAfter("\n    directories:\n", missingDelimiterValue = "")
+            .lines().takeWhile { it.startsWith("      - ") }
+            .map { it.removePrefix("      - ").trim('"') }
+
+        assertThat(localActions).isNotEmpty()
+        assertThat(directories).containsExactlyElementsIn(listOf("/") + localActions)
+    }
+
+    @Test
     fun kotlinAndKsp_comeInOnePullRequest() {
         val kotlinGroup = config.substringAfter("\n      kotlin:\n        patterns:\n").substringBefore("\n      androidx:")
 
