@@ -132,6 +132,9 @@ Caches:
   job to finish would save its own part of the home. Only **unit-tests** saves it; the other Gradle jobs pass
   `cache-read-only: true` to the setup action, restore the same entry and download what it lacks (lint's jars, R8)
   on every run (#267, [[2026-12-01-parallel-ci-jobs]]).
+- Not cached: Gradle's configuration cache (`.gradle/configuration-cache/` in the checkout, on since #266). Each job
+  starts with an empty one, stores an entry and never reuses it, which costs a few seconds per job
+  ([[2026-12-01-gradle-caches]]). The build cache is off.
 - The Gradle distribution (`~/.gradle/wrapper/dists`), keyed on `gradle/wrapper/gradle-wrapper.properties` only,
   so a PR that leaves the wrapper alone should restore it from `master`'s entry (a PR run can read caches saved
   on its base branch, by GitHub's cache scoping; not yet seen on a run here, #116). On 2026-11-09 all five Dependabot PR runs
