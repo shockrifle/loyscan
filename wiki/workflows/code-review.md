@@ -42,9 +42,12 @@ each test. Then it implements it test-first on a branch, opens the PR, and has `
 model (Sonnet, high effort), not a fork. The main session then fixes the findings with the `/review-fix` method, talking to the
 reviewer: it rebuts claims it thinks are invalid, and disputes that survive one exchange go to the user. The
 reviewer re-reviews the fixes (at most 3 rounds). Once the gates are green (no blocker/major findings, the local
-gate passed before the first push, CI green on the PR's head SHA), it merges the PR, watches CI on `master`, comments
+gate passed before the first push, CI green on the PR's head SHA, and the coverage ratchet holding on that run:
+`minBound` not below the coverage's whole percent), it merges the PR, watches CI on `master`, comments
 on the issue and offers the review's follow-ups as new issues. The main session owns every CI wait: a background
-`gh run watch` that notifies it on exit, so a wait costs no turns ([[2026-11-30-gate-the-head]]).
+`gh run watch` that notifies it on exit, so a wait costs no turns ([[2026-11-30-gate-the-head]]). On exit it rechecks
+the run's `status` and `conclusion` and watches again while the run isn't `completed`: on 2026-12-01 a watch exited 0
+with the run still `in_progress`.
 
 Why it is set up this way:
 - **The reviewer gets no context from the implementing session.** Its prompt is fixed in the command and holds

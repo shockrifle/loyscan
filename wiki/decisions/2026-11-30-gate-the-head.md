@@ -45,7 +45,8 @@ Two findings on the same day (#262):
   `coverage-report` artifact and compiler warnings from the run's log. It runs the gate locally only when CI has no
   finished run for that SHA (an unpushed branch, uncommitted changes) ([[code-review]]).
 - The merge needs green CI on the PR's exact head SHA and a clean tree, with no local rerun. The main session waits on
-  CI as a background command that notifies it on exit. A red run is read with `gh run view <id> --log-failed`.
+  CI as a background command that notifies it on exit, then rechecks the run's status, since the watch can exit before
+  the run has finished (#268). A red run is read with `gh run view <id> --log-failed`.
 - An agent runs Gradle as a plain `./gradlew …` in the Bash tool, alone in its call: no inline env prefix, no pipe.
   `JAVA_HOME` is set per machine ([[build-and-run]]).
 
