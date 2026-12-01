@@ -42,18 +42,9 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
 
-      - uses: actions/setup-java@v6
+      # The JDK, Gradle and their caches: .github/actions/gradle-setup/action.yml (#267).
+      - uses: ./.github/actions/gradle-setup
         if: steps.gate.outputs.setup == 'true'
-        with:
-          distribution: temurin
-          java-version: 21
-
-      # Caches the Gradle home and validates the wrapper. Basic (MIT, actions/cache) caching instead of the default
-      # proprietary "enhanced" provider, which is only a free preview for private repos.
-      - uses: gradle/actions/setup-gradle@v6
-        if: steps.gate.outputs.setup == 'true'
-        with:
-          cache-provider: basic
 
       # Robolectric downloads its android-all jars on first use. An entry's key ends in a hash of its jar list, so a
       # run that downloads a new jar (a test pins a new SDK) saves a new entry; restore takes the newest one for this
@@ -70,20 +61,6 @@ jobs:
       - name: Robolectric jars before the tests
         if: steps.gate.outputs.run == 'true'
         run: .github/scripts/robolectric-jars.sh ~/.m2/repository/org/robolectric robolectric-jars-${{ hashFiles('gradle/libs.versions.toml') }}-
-
-      # The Gradle distribution, cached on its own key. setup-gradle's basic cache key hashes every Gradle file, so a
-      # PR that bumps a dependency misses it, and services.gradle.org timed out or answered 504 on such runs (#116).
-      # This key changes only with the wrapper version, and PR runs restore entries saved on master.
-      - uses: actions/cache@v6
-        if: steps.gate.outputs.setup == 'true'
-        with:
-          path: ~/.gradle/wrapper/dists
-          key: gradle-wrapper-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
-
-      # Download the distribution (on a cache miss) with retries: the wrapper itself tries once.
-      - name: Gradle distribution
-        if: steps.gate.outputs.setup == 'true'
-        run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 30; done; exit 1
 
       # A wiki-only PR skips the gate, but PublicSafeRepoTest reads every tracked file, wiki pages too: the public repo
       # must not take a personal path or email address from a wiki page either (#200, #199). WikiReferencesTest checks

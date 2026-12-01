@@ -1,0 +1,39 @@
+# The JDK, Gradle and their caches, for every Tests job that runs Gradle (#267): wiki/workflows/ci.md -> What runs.
+# Runs after actions/checkout, which brings this file. A change here changes the wrapper cache key's inputs, so
+# ci-gate.sh counts it as a cache input.
+name: Gradle setup
+description: JDK 21, setup-gradle's basic cache, the cached Gradle distribution, and its download with retries
+
+inputs:
+  cache-read-only:
+    description: "'true' to restore the Gradle home without saving it (only one job may save it: wiki/workflows/ci.md -> Caches)"
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 21
+
+    # Caches the Gradle home and validates the wrapper. Basic (MIT, actions/cache) caching instead of the default
+    # proprietary "enhanced" provider, which is only a free preview for private repos.
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-provider: basic
+        cache-read-only: ${{ inputs.cache-read-only }}
+
+    # The Gradle distribution, cached on its own key. setup-gradle's basic cache key hashes every Gradle file, so a
+    # PR that bumps a dependency misses it, and services.gradle.org timed out or answered 504 on such runs (#116).
+    # This key changes only with the wrapper version, and PR runs restore entries saved on master.
+    - uses: actions/cache@v6
+      with:
+        path: ~/.gradle/wrapper/dists
+        key: gradle-wrapper-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+
+    # Download the distribution (on a cache miss) with retries: the wrapper itself tries once.
+    - name: Gradle distribution
+      shell: bash
+      run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 30; done; exit 1

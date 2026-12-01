@@ -32,7 +32,8 @@ export FAKE_GH="$sandbox/api"
 
 base_files=(app/src/main/A.kt README.md wiki/index.md wiki/integrations/google-play.md gradle.properties
   gradle/libs.versions.toml gradle/wrapper/gradle-wrapper.properties app/build.gradle.kts settings.gradle.kts
-  .github/workflows/tests.yml .github/workflows/release.yml .github/scripts/ci-gate.sh .github/scripts/robolectric-jars.sh)
+  .github/workflows/tests.yml .github/workflows/release.yml .github/scripts/ci-gate.sh .github/scripts/robolectric-jars.sh
+  .github/actions/gradle-setup/action.yml)
 repo_count=0
 
 # repo CHANGE...: a new repo with the base files in HEAD^1 and the changes in HEAD; cds into it. A change is a path to
@@ -131,7 +132,7 @@ repo app/src/main/A.kt README.md .github/workflows/release.yml; decide pull_requ
 expect "a PR leaving the cache keys' inputs alone may record its tree" run=true marker=true
 for input in gradle/libs.versions.toml gradle/wrapper/gradle-wrapper.properties app/build.gradle.kts settings.gradle.kts \
   gradle.properties buildSrc/build.gradle.kts versions.properties .github/workflows/tests.yml .github/scripts/ci-gate.sh \
-  .github/scripts/robolectric-jars.sh; do
+  .github/scripts/robolectric-jars.sh .github/actions/gradle-setup/action.yml; do
   repo app/src/main/A.kt "$input"; decide pull_request
   expect "a PR changing $input doesn't record its tree" run=true marker=false
 done

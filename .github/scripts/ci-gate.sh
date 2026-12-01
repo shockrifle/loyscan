@@ -15,8 +15,9 @@ set -euo pipefail
 # change to one runs the gate like code does. Those two read every wiki page, so a wiki-only PR still runs them.
 tested_wiki='^wiki/integrations/google-play\.md$'
 # What the cache keys in tests.yml hash or are made by: setup-gradle's Gradle files, the wrapper, the version catalog,
-# and the workflow and scripts that form the keys. A PR changing one leaves master's entries stale unless master runs.
-cache_inputs='(^|/)[^/]*\.gradle[^/]*$|(^|/)gradle\.properties$|^gradle/|^buildSrc/|(^|/)versions\.properties$|^\.github/workflows/tests\.yml$|^\.github/scripts/(ci-gate|robolectric-jars)\.sh$'
+# and the workflow, scripts and local actions that form the keys. A PR changing one leaves master's entries stale
+# unless master runs.
+cache_inputs='(^|/)[^/]*\.gradle[^/]*$|(^|/)gradle\.properties$|^gradle/|^buildSrc/|(^|/)versions\.properties$|^\.github/workflows/tests\.yml$|^\.github/scripts/(ci-gate|robolectric-jars)\.sh$|^\.github/actions/'
 
 run=true
 marker=false
