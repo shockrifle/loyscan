@@ -21,7 +21,6 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34]) // the collection path of Android 12+; before it the grid's items come from a RemoteViewsService
 class CardWidgetRenderTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
