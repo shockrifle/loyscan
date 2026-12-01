@@ -36,6 +36,12 @@ A first step that decides: `.github/scripts/ci-gate.sh` writes `run=true|false`,
 made by the PR run: a green PR run uploads an artifact named `tested-tree-<tree>`, and a push to `master` skips when
 one exists from a successful `pull_request` run of `tests.yml` whose head is in this repository.
 
+**Amended 2026-12-01 (#267):** the checks now run as parallel jobs ([[2026-12-01-parallel-ci-jobs]]). The decision is
+the first job, `decide`; each checking job has its output as its job `if:`, and the required `test` job needs them all,
+so it still reports green on a skip. The skipped jobs show as "skipped", which is what this page's job-level option
+avoided, but the required check is `test`, not them. The tree is recorded by the `test` job, after every other job passed.
+`TestsWorkflowTest` now checks each job's `if:` and that `steps.gate` is read only in `decide`.
+
 ## Why
 
 The required check stays the same single check for every PR, and the rules live in one script that a bash check

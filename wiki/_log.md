@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-01 · decision: CI's checks run as parallel jobs behind the required `test` job; only unit-tests saves the Gradle cache; ci-run-trims amended · [[2026-12-01-parallel-ci-jobs]], decisions/_index, [[ci]], [[tdd]], [[2026-11-23-ci-run-trims]], [[2026-11-05-r8-smoke-test-on-a-device]] · #267
 - 2026-12-01 · CI's JDK and Gradle setup is one local composite action, a cache input for ci-gate.sh and listed for Dependabot · [[ci]] · #267
 - 2026-12-01 · decision: no parallel test forks; times and failing tests at 1, 2, 3 and 6 JVMs, the 2-JVM result left unexplained, the timing-sensitive tests seen failing under load · [[2026-12-01-no-parallel-test-forks]], decisions/_index, [[tdd]] · #264
 - 2026-11-30 · decision: only the PR head is gated; the full gate runs locally once before the first push, the reviewer reads CI, CI waits run in the background; agents run a plain ./gradlew alone in its call · [[2026-11-30-gate-the-head]], [[2026-10-12-tdd-and-coverage]], [[2026-11-09-pull-request-workflow]], decisions/_index, [[tdd]], [[code-review]], [[build-and-run]], [[agent-skills]], [[gradlew-hangs-in-git-bash]], runbooks/_index · #262

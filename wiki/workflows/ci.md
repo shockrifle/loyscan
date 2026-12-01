@@ -9,7 +9,15 @@ name `Tests`), on a branch up to date with `master`, for admins too ([[2026-11-2
 
 ## What runs
 
-One job, `test`, on `ubuntu-latest`, with JDK 21 (Temurin). It has a 30-minute timeout and starts:
+Jobs on `ubuntu-latest`, those that run Gradle with JDK 21 (Temurin), since #267 in parallel
+([[2026-12-01-parallel-ci-jobs]]):
+- **decide**: the checkout and the **Decide** step (below); its outputs `run`, `wiki`, `marker` and `tree` feed the rest.
+- **unit-tests**, **lint**, **release-build**, **debug-build** and **script-checks**, side by side, when `run == 'true'`.
+- **wiki-checks**, when `wiki == 'true'` (a wiki-only PR).
+- **test**, the required check: it needs every other job and runs unless the run was cancelled. Its first step fails
+  when any of them failed or was cancelled; a job the decision skipped counts as fine. Then it records the tested tree.
+
+Until #267 one job, `test`, ran every step in series. The workflow starts:
 - on every push to `master`
 - on every pull request into `master`, on the PR's merge commit (GitHub's merge of the PR's head into the
   current `master`), when the PR opens and on each push to its branch
@@ -21,13 +29,13 @@ Which runs cancel which (#119):
 - **Runs on `master` (a merged PR) and manual runs:** never cancelled. Each has a group of its own (keyed by its run
   id), so two merges in quick succession get one run each. These runs can overlap: when watching `master` after a
   merge, pick the run for the merged head's SHA, not just the latest run. A run that skipped the gate is green in
-  under a minute; its Decide step's log names the PR run that tested the tree.
+  under a minute; its Decide step's log (job **decide**) names the PR run that tested the tree.
 
 **Decide** comes first, right after the checkout (`fetch-depth: 2`): `.github/scripts/ci-gate.sh` writes `run=true` or
-`run=false`, and every later step has `steps.gate.outputs.run == 'true'` in its `if:`, except the JDK and Gradle setup
-(`setup == 'true'`: the gate or a wiki-only PR's tests) and **Wiki checks (wiki-only PR)** (`wiki == 'true'`).
-The job itself always runs, so the required `test` check reports green on a skip, not "skipped"
-([[2026-11-23-ci-run-trims]]):
+`run=false` and `wiki=true` or `wiki=false`, and each checking job has `needs.decide.outputs.run == 'true'` (or
+`wiki == 'true'` for **wiki-checks**) as its job `if:`. `steps.gate` is readable only inside **decide**; elsewhere it
+is empty and a condition on it is silently false. The `test` job runs whatever was skipped, so the required check
+reports green on a skip, not "skipped" ([[2026-11-23-ci-run-trims]]):
 - **A pull request** whose changed files (`git diff --no-renames --name-only HEAD^1 HEAD`: the checkout is GitHub's merge
   commit and its first parent the base) are all under `wiki/` → `run=false`, `wiki=true`: the run sets up Gradle and
   runs only `PublicSafeRepoTest`, which reads every tracked file, so a personal path or email address in a wiki page
@@ -39,8 +47,9 @@ The job itself always runs, so the required `test` check reports green on a skip
   (`*.gradle*`, `gradle.properties`, anything under `gradle/` or `buildSrc/`, `versions.properties`, `tests.yml`,
   `ci-gate.sh`, `robolectric-jars.sh`, anything under `.github/actions/`).
 - **A push to `master`** → `run=false` when a green PR run of this workflow already tested the same tree. The PR run's
-  last checking step, **Record the tested tree**, uploads an artifact named `tested-tree-<git tree SHA>` (kept 14 days,
-  `continue-on-error`) when the run is green, `marker=true` and **Save Robolectric jars** was skipped. The push looks
+  `test` job, which runs after every other job, has a step **Record the tested tree** that uploads an artifact named `tested-tree-<git tree SHA>` (kept 14 days,
+  `continue-on-error`) when every job is green, `marker=true` and **Save Robolectric jars** (in **unit-tests**, passed on as that
+  job's output `robolectric-save`) was skipped. The file it uploads is written in that job from `decide`'s `tree`. The push looks
   that name up (`gh api repos/<repo>/actions/artifacts?name=tested-tree-<tree>`, with `jq`; the job's token has
   `actions: read` and `contents: read` only) and skips only for an unexpired artifact whose run is a completed,
   successful `pull_request` run of `.github/workflows/tests.yml` with its head in this repository (not a fork). A
@@ -52,12 +61,14 @@ Caches stay fresh across a skipped push: the PR changed nothing a key is made of
 the entries `master` already has are the ones the next PR run asks for (Caches, below). A PR that changes a key's
 inputs (every Dependabot Gradle PR) leaves no marker, so its push runs in full and saves the new entries.
 
-`.github/scripts/check-ci-gate.sh` checks those rules case by case in throwaway repos (step **CI gate checks**), and
-`TestsWorkflowTest` (in the gate) checks the wiring: the triggers, Decide right after the checkout, every later step
-gated by its own output with no `||` around it, the wiki-only step running only `PublicSafeRepoTest` and `WikiReferencesTest`, and no `if:` on
-the job.
+`.github/scripts/check-ci-gate.sh` checks those rules case by case in throwaway repos (step **CI gate checks**, job
+**script-checks**), and `TestsWorkflowTest` (in the gate) checks the wiring: the triggers, **decide** first with Decide
+right after the checkout and its four outputs, every checking job needing **decide** with its own output as its `if:`,
+`steps.gate` read only inside **decide**, `test` needing every other job with its failure check first, the shared setup
+right after the checkout in every Gradle job (read-only but in **unit-tests**), the wiki-only job running only
+`PublicSafeRepoTest` and `WikiReferencesTest`, the record step's conditions, and unique artifact names.
 
-The single build step:
+**unit-tests** runs:
 
 ```sh
 ./gradlew --continue testDebugUnitTest koverVerify koverHtmlReportDebug koverXmlReportDebug
@@ -65,16 +76,17 @@ The single build step:
 
 `--continue` makes Gradle still write the coverage report when the gate fails (a failing test skips it).
 
-A **Lint** step follows: `./gradlew lintDebug`. A lint error fails the run, warnings don't (#126). Then
-**Minified release build**: `./gradlew assembleRelease compileSmokeAndroidTestKotlin`.
+**lint** runs `./gradlew lintDebug`. A lint error fails the run, warnings don't (#126). **release-build** runs
+**Minified release build**, `./gradlew assembleRelease compileSmokeAndroidTestKotlin`, then the release checks below.
 R8 must succeed on release, and the on-device smoke test must compile. The smoke test itself doesn't run on CI
 ([[2026-11-05-r8-smoke-test-on-a-device]], #73).
 
-**Debug build** follows: `./gradlew assembleDebug`. An agent runs it locally only once per PR, before the first push,
+**debug-build** runs **Debug build**, `./gradlew assembleDebug`. An agent runs it locally only once per PR, before the first push,
 so CI builds it on every push (#262). Then **Room schemas unchanged by the build** fails
 the run when `git status --porcelain --untracked-files=all -- app/schemas` lists anything: Room exports its schemas
 whenever the app compiles, so an entity changed without a version bump rewrites a committed `app/schemas` file, and a
-bump whose export wasn't committed adds one ([[database-schema-changes]]). It prints the files and their diff.
+bump whose export wasn't committed adds one ([[database-schema-changes]]). It prints the files and their diff. Every
+variant exports to the same `app/schemas`, so only this job checks it; the other jobs' builds export the same files.
 `/review-changes` checks the same locally when it builds; CI now checks it on every push, fix commits after a review
 included.
 
@@ -90,7 +102,7 @@ Git Bash too. **Release wizard checks** runs `.github/scripts/check-release-wiza
 piped in, in a sandbox `HOME`, with no browser or `gh` on its `PATH`. A first run must make a key the password opens
 and write the three properties without printing the password; a keystore path inside the repo must be refused; a new
 keystore path must ask for a new password rather than keep the saved one (a rotation, [[leaked-signing-secret]]).
-**Shellcheck** then lints `.github/scripts/*.sh`, the wizards in `scripts/` and the `wizard` skill's template (shellcheck is preinstalled on `ubuntu-latest`; it isn't
+**script-checks** (no JDK or Gradle) runs **CI gate checks** (above) and **Shellcheck**, which lints `.github/scripts/*.sh`, the wizards in `scripts/` and the `wizard` skill's template (shellcheck is preinstalled on `ubuntu-latest`; it isn't
 part of the local gate).
 
 `check-release-build.sh` builds the signed AAB through `.github/scripts/release-bundle.sh`, the script the Release
@@ -114,7 +126,11 @@ Caches:
 - Gradle user home, through `gradle/actions/setup-gradle` (which also validates the wrapper). Its key is a hash of
   every Gradle file, `gradle/libs.versions.toml` included, and it matches exactly. A PR that changes one of
   them (every Dependabot Gradle PR) restores nothing and starts cold. Only runs on `master` save an entry; a PR run
-  reads it.
+  reads it. The key names no job (`setup-java-Linux-x64-gradle-<hash>` in `gh cache list`, 2026-12-01: the basic
+  provider uses `setup-java`'s strategy) and `actions/cache` never overwrites an entry, so with parallel jobs the first
+  job to finish would save its own part of the home. Only **unit-tests** saves it; the other Gradle jobs pass
+  `cache-read-only: true` to the setup action, restore the same entry and download what it lacks (lint's jars, R8)
+  on every run (#267, [[2026-12-01-parallel-ci-jobs]]).
 - The Gradle distribution (`~/.gradle/wrapper/dists`), keyed on `gradle/wrapper/gradle-wrapper.properties` only,
   so a PR that leaves the wrapper alone should restore it from `master`'s entry (a PR run can read caches saved
   on its base branch, by GitHub's cache scoping; not yet seen on a run here, #116). On 2026-11-09 all five Dependabot PR runs
@@ -153,8 +169,10 @@ step and the job's setup, under a minute; a wiki-only PR's run also sets up Grad
 
 On the run's page (Actions → Tests → the run), under **Artifacts**, kept for 14 days:
 - `coverage-report`: Kover HTML (`htmlDebug/index.html`) and XML. Uploaded on every run, including failed ones.
-- `test-reports`: the Gradle test HTML report, the JUnit XML and lint's report (`lint-results-debug.html`, also
-  `.txt`, `.xml`, `.sarif`). Uploaded only when the run fails.
+- `test-reports`: the Gradle test HTML report and the JUnit XML, from **unit-tests**. Uploaded only when that job fails.
+- `lint-report`: lint's report (`lint-results-debug.html`, also `.txt`, `.xml`, `.sarif`), when **lint** fails.
+- `wiki-test-reports`: the test reports of **wiki-checks**, when it fails.
+Each upload has a name of its own: two jobs uploading under one name fail the second upload (#267).
 
 With `gh`:
 - `gh run list --limit 5`
@@ -202,8 +220,8 @@ delete the files and check them out again (`git checkout -- <path>`), since git 
   `master` with a lint error nobody saw (`LocalContextGetResourceValueCall`, `DetailScreen.kt`). The step fails on
   errors only; the 23 warnings at the time (unused resources, newer dependency versions, …) don't. One variant:
   `lintRelease` and `lintSmoke` lint the same sources and reported the same single error, and each variant costs
-  about a minute. It runs after the tests, so a test failure is reported first, and before the release build. It is
-  also in the local gate ([[tdd]]). The cost: about a minute per run, and a dependency bump (AGP, androidx) can add
+  about a minute. It runs in a job of its own, beside the tests (#267; until then after them, so a test failure was
+  reported first). It is also in the local gate ([[tdd]]). The cost: about a minute per run, and a dependency bump (AGP, androidx) can add
   an error-level check, so a Dependabot PR can turn red on lint and need a code fix before it merges.
 - **The Robolectric cache is keyed on its jars** (#94). Until 2026-11-11 the key was the toml hash alone, and
   `actions/cache` saves nothing on a key hit, so a jar for a newly pinned SDK was cached only once the toml next
