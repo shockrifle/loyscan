@@ -32,7 +32,7 @@ Which runs cancel which (#119):
   under a minute; its Decide step's log (job **decide**) names the PR run that tested the tree.
 
 **Decide** comes first, right after the checkout (`fetch-depth: 2`): `.github/scripts/ci-gate.sh` writes `run=true` or
-`run=false` and `wiki=true` or `wiki=false`, and each checking job has `needs.decide.outputs.run == 'true'` (or
+`run=false` and `wiki=true` or `wiki=false` (its `setup` output went with #267: no job read it), and each checking job has `needs.decide.outputs.run == 'true'` (or
 `wiki == 'true'` for **wiki-checks**) as its job `if:`. `steps.gate` is readable only inside **decide**; elsewhere it
 is empty and a condition on it is silently false. The `test` job runs whatever was skipped, so the required check
 reports green on a skip, not "skipped" ([[2026-11-23-ci-run-trims]]):
@@ -126,7 +126,8 @@ Caches:
 - Gradle user home, through `gradle/actions/setup-gradle` (which also validates the wrapper). Its key is a hash of
   every Gradle file, `gradle/libs.versions.toml` included, and it matches exactly. A PR that changes one of
   them (every Dependabot Gradle PR) restores nothing and starts cold. Only runs on `master` save an entry; a PR run
-  reads it. The key names no job (`setup-java-Linux-x64-gradle-<hash>` in `gh cache list`, 2026-12-01: the basic
+  reads it (setup-gradle's default; the setup action's `cache-read-only` input keeps that default, since an explicit
+  `false` would make every PR run save a 1 GB entry of its own, #267). The key names no job (`setup-java-Linux-x64-gradle-<hash>` in `gh cache list`, 2026-12-01: the basic
   provider uses `setup-java`'s strategy) and `actions/cache` never overwrites an entry, so with parallel jobs the first
   job to finish would save its own part of the home. Only **unit-tests** saves it; the other Gradle jobs pass
   `cache-read-only: true` to the setup action, restore the same entry and download what it lacks (lint's jars, R8)

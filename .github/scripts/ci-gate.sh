@@ -5,7 +5,6 @@
 # Writes to $GITHUB_OUTPUT:
 #   run=true|false   whether the gate runs
 #   wiki=true|false  a wiki-only PR: run only the tests that read every wiki page (PublicSafeRepoTest, WikiReferencesTest)
-#   setup=true|false whether the JDK and Gradle are needed (for the gate, or for the wiki checks)
 #   marker=true|false  pull_request only: whether a green run may record its tree as tested (the `test` job)
 #   tree=<sha>       HEAD's tree, which names that record
 # Anything unexpected (no base commit, an API error) gives run=true: a full run costs minutes, a wrong skip a check.
@@ -91,10 +90,7 @@ case "${EVENT:-}" in
   *) echo "A ${EVENT:-<unknown>} run: running the gate." ;;
 esac
 
-setup=false
-if [ "$run" = true ] || [ "$wiki" = true ]; then setup=true; fi
-
-outputs=$(printf 'run=%s\nmarker=%s\nwiki=%s\nsetup=%s\ntree=%s\n' "$run" "$marker" "$wiki" "$setup" "$tree")
+outputs=$(printf 'run=%s\nmarker=%s\nwiki=%s\ntree=%s\n' "$run" "$marker" "$wiki" "$tree")
 printf '%s\n' "$outputs"
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
   printf '%s\n' "$outputs" >>"$GITHUB_OUTPUT"

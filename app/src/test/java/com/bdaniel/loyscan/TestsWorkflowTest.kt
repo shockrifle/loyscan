@@ -173,6 +173,11 @@ class TestsWorkflowTest {
             "run: for attempt in 1 2 3; do ./gradlew --version && exit 0; sleep 30; done; exit 1",
             "shell: bash",
         ).forEach { line -> assertWithMessage("gradle-setup/action.yml").that(action.lines().map { it.trim().removePrefix("- ") }).contains(line) }
+        // setup-gradle's own default: save only on the default branch. An explicit 'false' would make every PR run of
+        // unit-tests save a Gradle home of its own (about 1 GB each) and crowd master's entries out of the cache.
+        assertThat(action).contains(
+            "\n    default: \${{ github.ref_name != github.event.repository.default_branch }}\n",
+        )
         assertThat(workflow).doesNotContain("actions/setup-java")
         assertThat(workflow).doesNotContain("gradle/actions/setup-gradle")
     }

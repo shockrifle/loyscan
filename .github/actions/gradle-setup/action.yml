@@ -8,7 +8,8 @@ inputs:
   cache-read-only:
     description: "'true' to restore the Gradle home without saving it (only one job may save it: wiki/workflows/ci.md -> Caches)"
     required: false
-    default: 'false'
+    # setup-gradle's own default: save on the default branch only, so a PR run never saves a Gradle home (#267).
+    default: ${{ github.ref_name != github.event.repository.default_branch }}
 
 runs:
   using: composite
