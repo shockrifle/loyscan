@@ -84,13 +84,13 @@ class CardWidgetRenderTest {
 
     @Test
     fun aLauncherPickingTheLayoutForTheWidgetsWidth_showsSquareTilesBelow120dp_andCardTilesFrom120dp() { // #216
-        assertSquareBelow120dp_cardFrom120dp(110..480)
+        assertSquareBelow120dp_cardFrom120dp(SWEEP)
     }
 
     @Test
     @Config(qualifiers = "440dpi") // a phone's 2.75 density: tiles are whole pixels, the sizes in dp are not
     fun atAPhonesDensity_tilesAreSquareBelow120dp_andCardTilesFrom120dp() { // #216
-        assertSquareBelow120dp_cardFrom120dp(110..480 step 3)
+        assertSquareBelow120dp_cardFrom120dp(SWEEP + PHONE_ROUNDING_WIDTHS)
     }
 
     @Test
@@ -123,7 +123,7 @@ class CardWidgetRenderTest {
     @Test
     fun anyLayoutShownAtAnyWidth_neverDrawsATileTallerThanItIsWide() { // #216, whatever layout a launcher picks
         for (layout in WIDGET_SIZES.map { it.width }) {
-            for (realWidth in 110..480 step 5) {
+            for (realWidth in SWEEP) {
                 // Tall enough for all four tiles even as 332dp squares (the 110dp layout at 340dp).
                 val rendered = widget.show(layout, realWidth.dp, realHeight = 1500.dp)
                 assertThat(rendered.tiles).hasSize(4)
@@ -140,12 +140,12 @@ class CardWidgetRenderTest {
      * width's columns, square when narrower than 120dp and at the card's ratio from 120dp. Expected values from the
      * issue: a cell is (width - 4) / columns, a tile 4dp narrower.
      */
-    private fun assertSquareBelow120dp_cardFrom120dp(realWidths: IntProgression) {
+    private fun assertSquareBelow120dp_cardFrom120dp(realWidths: Iterable<Int>) {
         val layouts = WIDGET_SIZES.map { it.width }.sorted()
         for (realWidth in realWidths) {
             val layout = layouts.last { it.value <= realWidth }
             val rendered = widget.show(layout, realWidth.dp)
-            if (realWidth in PNG_WIDTHS) rendered.savePng("layout-${layout.value.toInt()}-at-$realWidth")
+            if (rendered.density == 1f && realWidth in PNG_WIDTHS) rendered.savePng("layout-${layout.value.toInt()}-at-$realWidth")
             val columns = if (realWidth < 240) 1 else 2
             val tileWidth = (realWidth - 4f) / columns - 4f
             assertThat(rendered.tiles).hasSize(4)
@@ -162,7 +162,22 @@ class CardWidgetRenderTest {
     }
 
     private companion object {
-        /** Widths around the shape's and the columns' switch points, drawn for a person to look at. */
+        /**
+         * Widths around the shape's and the columns' switch points, drawn for a person to look at (at 1x only: the
+         * phone-density sweep would write the same files).
+         */
         val PNG_WIDTHS = setOf(110, 127, 128, 160, 239, 240, 251, 252, 300)
+
+        /**
+         * The widths the sweeps show (#265): both sides of each switch point of #216 (in [PNG_WIDTHS]: one column of
+         * card tiles from 128dp, two columns from 240dp, of card tiles from 252dp), the narrowest and widest widget, and
+         * every 30dp between. Between two switch points a tile's size is linear in the width and its shape fixed, so
+         * a wrong size or shape shows at a switch point or across a band. Literals, not [WIDGET_SIZES]: move them with
+         * the switch points.
+         */
+        val SWEEP = ((110..480 step 30) + PNG_WIDTHS + 480).toSortedSet()
+
+        /** Four widths in a row at each switch point: at 2.75 each gives another fraction of a pixel to round. */
+        val PHONE_ROUNDING_WIDTHS = (126..129) + (238..241) + (250..253)
     }
 }
