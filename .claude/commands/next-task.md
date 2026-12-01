@@ -97,7 +97,6 @@ run itself (`gh run view <id> --json status,conclusion`): the watch can exit, ev
 stop and tell me. The result is the `conclusion`, not the watch's exit code: only `success` is green. A `cancelled` run
 was usually replaced by a newer push: pick the run for the current head again. Don't poll it and don't
 stream `gh pr checks --watch` into the conversation. A red run: `gh run view <id> --log-failed` shows the failing step.
-A newer push cancels the older run, so wait on the run for the current head.
 
 ## 5. Independent review (Sonnet subagent)
 
@@ -149,8 +148,8 @@ Gates, all required:
 - the coverage ratchet holds on that run. `gh run download <id> -n coverage-report -D <dir>`; the coverage is
   100 × covered / (covered + missed) of the last `LINE` counter in `<dir>/reportDebug.xml` (the report's total; the
   ones before it are per class and package):
-  `grep -o '<counter type="LINE"[^>]*>' <dir>/reportDebug.xml | tail -1 | sed -E 's/.*missed="([0-9]+)" covered="([0-9]+)".*/\1 \2/' | awk '{printf "%.2f\n", 100*$2/($1+$2)}'`.
-  Compare its whole-number part with `minBound` in `app/build.gradle.kts`. Equal holds (98.28 against 98). Higher
+  `grep -o '<counter type="LINE"[^>]*>' <dir>/reportDebug.xml | tail -1 | sed -E 's/.*missed="([0-9]+)" covered="([0-9]+)".*/\1 \2/' | awk '{p=100*$2/($1+$2); printf "%.4f (whole: %d)\n", p, p}'`
+  (`%d` truncates; a rounding format would print 98.996 as 99). Compare its whole-number part with `minBound` in `app/build.gradle.kts`. Equal holds (98.28 against 98). Higher
   (99.4 against 98) → raise `minBound` to it (99) in a fix commit and wait for CI again (the reviewer may have seen CI
   pending and not checked). A run whose Decide step skipped the gate (a wiki-only PR) has no coverage report, and
   this gate doesn't apply
