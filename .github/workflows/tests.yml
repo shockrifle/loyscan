@@ -1,5 +1,6 @@
-# Unit tests + Kover coverage gate, lint, and the minified release build, on every push to master and every PR into it,
-# unless ci-gate.sh finds the run needs no gate (#199). What runs and how to reproduce: wiki/workflows/ci.md
+# Unit tests + Kover coverage gate, lint, the minified release build and the debug build, on every push to master and
+# every PR into it, unless ci-gate.sh finds the run needs no gate (#199). The checks run as parallel jobs, and the
+# required `test` job needs them all (#267). What runs and how to reproduce: wiki/workflows/ci.md
 name: Tests
 
 on:
@@ -15,15 +16,23 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('tests-{0}', github.ref) || format('tests-run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# The Decide step reads the Actions API (which runs recorded which tree); nothing in the job writes through the token.
+# The Decide step reads the Actions API (which runs recorded which tree); nothing in the workflow writes through the
+# token.
 permissions:
   actions: read
   contents: read
 
 jobs:
-  test:
+  # Whether this run needs the gate (#199): wiki/workflows/ci.md -> What runs. The checking jobs run on run=true (the
+  # gate) or wiki=true (a wiki-only PR's tests); `steps.gate` is readable in this job only, so they read its outputs.
+  decide:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+      wiki: ${{ steps.gate.outputs.wiki }}
+      marker: ${{ steps.gate.outputs.marker }}
+      tree: ${{ steps.gate.outputs.tree }}
     steps:
       # Two commits deep: on a pull request the checkout is GitHub's merge commit, and ci-gate.sh diffs it against its
       # first parent, the base.
@@ -31,9 +40,6 @@ jobs:
         with:
           fetch-depth: 2
 
-      # Whether this run needs the gate (#199): wiki/workflows/ci.md -> What runs. Every later step runs only on
-      # run=true, except the JDK and Gradle setup (setup=true) and a wiki-only PR's wiki checks (wiki=true); the
-      # job itself always runs, so the required `test` check reports green on a skip, not "skipped".
       - name: Decide
         id: gate
         run: .github/scripts/ci-gate.sh
@@ -42,15 +48,56 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
 
-      # The JDK, Gradle and their caches: .github/actions/gradle-setup/action.yml (#267).
+  # A wiki-only PR skips the gate, but PublicSafeRepoTest reads every tracked file, wiki pages too: the public repo must
+  # not take a personal path or email address from a wiki page either (#200, #199). WikiReferencesTest checks that the
+  # paths and test names every wiki page gives still exist (#222).
+  wiki-checks:
+    needs: decide
+    if: needs.decide.outputs.wiki == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # The JDK, Gradle and their caches: .github/actions/gradle-setup/action.yml. Only unit-tests saves the Gradle
+      # home (#267): wiki/workflows/ci.md -> Caches
       - uses: ./.github/actions/gradle-setup
-        if: steps.gate.outputs.setup == 'true'
+        with:
+          cache-read-only: true
+
+      - name: Wiki checks
+        run: ./gradlew testDebugUnitTest --tests 'com.bdaniel.loyscan.PublicSafeRepoTest' --tests 'com.bdaniel.loyscan.WikiReferencesTest'
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wiki-test-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  unit-tests:
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Whether new Robolectric jars were saved: then the test job records no tree, and master runs in full.
+    outputs:
+      robolectric-save: ${{ steps.robolectric-save.outcome }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The JDK, Gradle and their caches. This job alone saves the Gradle home (on master): its key has no job in it,
+      # so the first job to finish would otherwise save its own part of it (#267): wiki/workflows/ci.md -> Caches
+      - uses: ./.github/actions/gradle-setup
 
       # Robolectric downloads its android-all jars on first use. An entry's key ends in a hash of its jar list, so a
       # run that downloads a new jar (a test pins a new SDK) saves a new entry; restore takes the newest one for this
       # toml (#94): wiki/workflows/ci.md -> Caches. `key` never matches exactly: saved keys always have the suffix.
       - name: Restore Robolectric jars
-        if: steps.gate.outputs.run == 'true'
         id: robolectric-restore
         uses: actions/cache/restore@v6
         with:
@@ -59,101 +106,27 @@ jobs:
           restore-keys: robolectric-jars-${{ hashFiles('gradle/libs.versions.toml') }}-
 
       - name: Robolectric jars before the tests
-        if: steps.gate.outputs.run == 'true'
         run: .github/scripts/robolectric-jars.sh ~/.m2/repository/org/robolectric robolectric-jars-${{ hashFiles('gradle/libs.versions.toml') }}-
 
-      # A wiki-only PR skips the gate, but PublicSafeRepoTest reads every tracked file, wiki pages too: the public repo
-      # must not take a personal path or email address from a wiki page either (#200, #199). WikiReferencesTest checks
-      # that the paths and test names every wiki page gives still exist (#222).
-      - name: Wiki checks (wiki-only PR)
-        if: steps.gate.outputs.wiki == 'true'
-        run: ./gradlew testDebugUnitTest --tests 'com.bdaniel.loyscan.PublicSafeRepoTest' --tests 'com.bdaniel.loyscan.WikiReferencesTest'
-
       - name: Tests and coverage gate
-        if: steps.gate.outputs.run == 'true'
         run: ./gradlew --continue testDebugUnitTest koverVerify koverHtmlReportDebug koverXmlReportDebug
 
       # A jar the tests downloaded shows up here and not in the list before the tests. Saved only when the set changed,
       # and only after green tests, so a jar cut off by a failing run is never cached.
       - name: Robolectric jars after the tests
-        if: steps.gate.outputs.run == 'true'
         id: robolectric-jars
         run: .github/scripts/robolectric-jars.sh ~/.m2/repository/org/robolectric robolectric-jars-${{ hashFiles('gradle/libs.versions.toml') }}-
 
       - name: Save Robolectric jars
         id: robolectric-save
-        if: steps.robolectric-jars.outputs.count != '0' && steps.robolectric-jars.outputs.key != steps.robolectric-restore.outputs.cache-matched-key && steps.gate.outputs.run == 'true'
+        if: steps.robolectric-jars.outputs.count != '0' && steps.robolectric-jars.outputs.key != steps.robolectric-restore.outputs.cache-matched-key
         uses: actions/cache/save@v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric-jars.outputs.key }}
 
-      # Lint errors fail the run; warnings don't (#126). One variant: release and smoke lint the same sources.
-      - name: Lint
-        if: steps.gate.outputs.run == 'true'
-        run: ./gradlew lintDebug
-
-      # The minified release (R8, #73) must build, and the on-device smoke test that runs against it must compile.
-      # The smoke test itself runs on a device, by hand: wiki/workflows/build-and-run.md
-      - name: Minified release build
-        if: steps.gate.outputs.run == 'true'
-        run: ./gradlew assembleRelease compileSmokeAndroidTestKotlin
-
-      # The debug app must build too: agents run the full gate and assembleDebug locally only once, before a PR's first
-      # push (#262): wiki/workflows/ci.md
-      - name: Debug build
-        if: steps.gate.outputs.run == 'true'
-        run: ./gradlew assembleDebug
-
-      # Room exports its schemas when the app compiles. A changed entity without a version bump rewrites a committed
-      # app/schemas file, and a bump whose export wasn't committed adds one (#262): wiki/workflows/database-schema-changes.md
-      - name: Room schemas unchanged by the build
-        if: steps.gate.outputs.run == 'true'
-        run: |
-          changes=$(git status --porcelain --untracked-files=all -- app/schemas)
-          if [ -n "$changes" ]; then
-            echo "::error::The build changed app/schemas: bump the database version or commit its schema export (wiki/workflows/database-schema-changes.md)"
-            printf '%s\n' "$changes"
-            git diff -- app/schemas
-            exit 1
-          fi
-
-      # The release version scheme, through what Gradle resolves (#74): wiki/workflows/ci.md
-      - name: Release build checks
-        if: steps.gate.outputs.run == 'true'
-        run: .github/scripts/check-release-build.sh
-
-      # The release-signing wizard, run with piped answers in a sandbox HOME (#74): wiki/workflows/ci.md
-      - name: Release wizard checks
-        if: steps.gate.outputs.run == 'true'
-        run: .github/scripts/check-release-wizard.sh
-
-      # What ci-gate.sh decides, case by case in throwaway repos (#199): wiki/workflows/ci.md
-      - name: CI gate checks
-        if: steps.gate.outputs.run == 'true'
-        run: .github/scripts/check-ci-gate.sh
-
-      # The CI and release scripts, and the wizards (#74): shellcheck is preinstalled on ubuntu-latest.
-      - name: Shellcheck
-        if: steps.gate.outputs.run == 'true'
-        run: shellcheck .github/scripts/*.sh scripts/*.sh .claude/skills/wizard/template.sh
-
-      # A green PR run records the tree it tested, so the push that lands this tree on master skips the gate (#199):
-      # wiki/workflows/ci.md -> What runs. Not when ci-gate.sh said marker=false (the PR changed what a cache key is
-      # made of) or this run saved new Robolectric jars: master then runs in full and saves its caches. Only the name
-      # counts. Last of the checking steps; a failed upload only costs master a full run.
-      - name: Record the tested tree
-        if: success() && github.event_name == 'pull_request' && steps.gate.outputs.marker == 'true' && steps.robolectric-save.outcome == 'skipped' && steps.gate.outputs.run == 'true'
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: tested-tree-${{ steps.gate.outputs.tree }}
-          path: ${{ runner.temp }}/tested-tree
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Upload coverage report
-        if: always() && steps.gate.outputs.run == 'true'
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: coverage-report
@@ -164,13 +137,146 @@ jobs:
           retention-days: 14
 
       - name: Upload test reports
-        if: failure() && steps.gate.outputs.setup == 'true'
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
-            app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
+          retention-days: 14
+
+  # Lint errors fail the run; warnings don't (#126). One variant: release and smoke lint the same sources.
+  lint:
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-setup
+        with:
+          cache-read-only: true
+
+      - name: Lint
+        run: ./gradlew lintDebug
+
+      - name: Upload lint report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+          retention-days: 14
+
+  release-build:
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-setup
+        with:
+          cache-read-only: true
+
+      # The minified release (R8, #73) must build, and the on-device smoke test that runs against it must compile.
+      # The smoke test itself runs on a device, by hand: wiki/workflows/build-and-run.md
+      - name: Minified release build
+        run: ./gradlew assembleRelease compileSmokeAndroidTestKotlin
+
+      # The release version scheme, through what Gradle resolves (#74): wiki/workflows/ci.md
+      - name: Release build checks
+        run: .github/scripts/check-release-build.sh
+
+      # The release-signing wizard, run with piped answers in a sandbox HOME (#74): wiki/workflows/ci.md
+      - name: Release wizard checks
+        run: .github/scripts/check-release-wizard.sh
+
+  debug-build:
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-setup
+        with:
+          cache-read-only: true
+
+      # The debug app must build too: agents run the full gate and assembleDebug locally only once, before a PR's first
+      # push (#262): wiki/workflows/ci.md
+      - name: Debug build
+        run: ./gradlew assembleDebug
+
+      # Room exports its schemas when the app compiles. A changed entity without a version bump rewrites a committed
+      # app/schemas file, and a bump whose export wasn't committed adds one (#262): wiki/workflows/database-schema-changes.md.
+      # Every variant writes the same app/schemas, so this job's build is the one checked (#267).
+      - name: Room schemas unchanged by the build
+        run: |
+          changes=$(git status --porcelain --untracked-files=all -- app/schemas)
+          if [ -n "$changes" ]; then
+            echo "::error::The build changed app/schemas: bump the database version or commit its schema export (wiki/workflows/database-schema-changes.md)"
+            printf '%s\n' "$changes"
+            git diff -- app/schemas
+            exit 1
+          fi
+
+  # No JDK or Gradle: bash, git, jq and shellcheck are preinstalled on ubuntu-latest.
+  script-checks:
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # What ci-gate.sh decides, case by case in throwaway repos (#199): wiki/workflows/ci.md
+      - name: CI gate checks
+        run: .github/scripts/check-ci-gate.sh
+
+      # The CI and release scripts, and the wizards (#74).
+      - name: Shellcheck
+        run: shellcheck .github/scripts/*.sh scripts/*.sh .claude/skills/wizard/template.sh
+
+  # The required check (branch protection names it `test`). It needs every other job, so it reports on every run that
+  # isn't cancelled: green when every job passed or was skipped by the decision, red when any failed or was cancelled
+  # (decide failing skips the others, and its own failure counts). wiki/workflows/ci.md -> What runs
+  test:
+    needs: [decide, wiki-checks, unit-tests, lint, release-build, debug-build, script-checks]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "::error::A job failed or was cancelled: $RESULTS"
+          exit 1
+
+      - name: Name the tested tree
+        if: needs.decide.outputs.marker == 'true'
+        env:
+          TREE: ${{ needs.decide.outputs.tree }}
+        run: printf '%s\n' "$TREE" >"$RUNNER_TEMP/tested-tree"
+
+      # A green PR run records the tree it tested, so the push that lands this tree on master skips the gate (#199):
+      # wiki/workflows/ci.md -> What runs. Only after every job passed (this job needs them all). Not when ci-gate.sh
+      # said marker=false (the PR changed what a cache key is made of) or unit-tests saved new Robolectric jars: master
+      # then runs in full and saves its caches. Only the name counts. A failed upload only costs master a full run.
+      - name: Record the tested tree
+        if: success() && github.event_name == 'pull_request' && needs.decide.outputs.marker == 'true' && needs.unit-tests.outputs.robolectric-save == 'skipped' && needs.decide.outputs.run == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: tested-tree-${{ needs.decide.outputs.tree }}
+          path: ${{ runner.temp }}/tested-tree
+          if-no-files-found: error
           retention-days: 14

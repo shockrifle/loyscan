@@ -2,7 +2,10 @@ package com.bdaniel.loyscan
 
 import com.bdaniel.loyscan.testing.WorkflowStep
 import com.bdaniel.loyscan.testing.jobConditions
-import com.bdaniel.loyscan.testing.ungatedSteps
+import com.bdaniel.loyscan.testing.jobIds
+import com.bdaniel.loyscan.testing.jobNeeds
+import com.bdaniel.loyscan.testing.jobOutputs
+import com.bdaniel.loyscan.testing.jobText
 import com.bdaniel.loyscan.testing.workflowSteps
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -10,68 +13,74 @@ import java.io.File
 import org.junit.Test
 
 /**
- * The Tests workflow decides first whether this run needs the gate (#199): `.github/scripts/ci-gate.sh` writes
- * `run=true|false`, and every later step runs only when it is true, except the JDK and Gradle setup (`setup`, also for
- * a wiki-only PR) and that PR's tests (`wiki`: `PublicSafeRepoTest`, which reads every tracked file, and
- * `WikiReferencesTest`, which checks what every wiki page names). The `test` job itself always runs, so the required
- * check reports green on a skip instead of "skipped". What the script decides is checked by
- * `.github/scripts/check-ci-gate.sh`; this test checks the workflow wires it up. wiki/workflows/ci.md
+ * The Tests workflow (#199, #267). Its first job, `decide`, runs `.github/scripts/ci-gate.sh`, which writes
+ * `run=true|false` and `wiki=true|false`. The checking jobs run in parallel after it, each only when its output holds:
+ * the gate's jobs on `run`, the wiki-only PR's tests on `wiki` (`PublicSafeRepoTest`, which reads every tracked file, and
+ * `WikiReferencesTest`, which checks what every wiki page names). The last job, `test`, is the required check: it needs
+ * every other job, so it reports on a skip too, fails when any of them failed or was cancelled, and records the tested
+ * tree. What the script decides is checked by `.github/scripts/check-ci-gate.sh`; this test checks the workflow wires
+ * it up. wiki/workflows/ci.md
  */
 class TestsWorkflowTest {
 
     private val workflow = File("../.github/workflows/tests.yml").readText().replace("\r\n", "\n")
-    private val steps = workflowSteps(workflow, "test")
+    private val jobs = jobIds(workflow)
+    private fun steps(job: String) = workflowSteps(workflow, job)
+    private fun step(job: String, label: String) = steps(job).single { it.label == label }
 
     @Test
-    fun aStepWithoutTheGate_orWithAnOrAroundIt_isFound() {
+    fun aWorkflowsJobs_theirNeeds_outputsConditionsAndSteps_areRead() {
         val snippet = """
+            |on:
+            |  push:
+            |
             |jobs:
-            |  test:
+            |  first:
             |    runs-on: ubuntu-latest
+            |    outputs:
+            |      run: ${'$'}{{ steps.gate.outputs.run }}
+            |      tree: ${'$'}{{ steps.gate.outputs.tree }}
             |    steps:
             |      - uses: actions/checkout@v7
             |
+            |      # A comment line before a step
             |      - name: Decide
             |        id: gate
+            |        if: always() && github.event_name == 'push'
             |        run: .github/scripts/ci-gate.sh
             |
-            |      # A comment line before a step
-            |      - name: Gated
-            |        if: steps.gate.outputs.run == 'true'
-            |        run: ./gradlew test
-            |
-            |      - name: Gated with another term
-            |        if: always() && steps.gate.outputs.run == 'true'
-            |        run: ./gradlew lint
-            |
-            |      - name: No condition
-            |        run: ./gradlew assemble
-            |
-            |      - name: Or around it
-            |        if: always() || steps.gate.outputs.run == 'true'
-            |        run: ./gradlew check
-            |
-            |      - name: Another output
-            |        if: steps.gate.outputs.run == 'false'
-            |        run: true
-            |  other:
-            |    if: false
+            |  second:
+            |    needs: first
+            |    if: needs.first.outputs.run == 'true'
             |    steps:
             |      - run: true
+            |  last-one:
+            |    needs: [first, second]
+            |    steps:
+            |      - run: true
+            |  block:
+            |    needs:
+            |      - first
+            |      - last-one
+            |    runs-on: ubuntu-latest
+            |
+            |permissions: {}
         """.trimMargin()
 
-        val snippetSteps = workflowSteps(snippet, "test")
-
-        assertThat(snippetSteps.map { it.label })
-            .containsExactly("actions/checkout@v7", "Decide", "Gated", "Gated with another term", "No condition", "Or around it", "Another output")
-            .inOrder()
-        assertThat(ungatedSteps(snippetSteps, from = 2) { GATE }).containsExactly(
-            "No condition: no if:",
-            "Or around it: its if: has ||",
-            "Another output: its if: doesn't require $GATE",
-        ).inOrder()
-        assertThat(jobConditions(snippet, "test")).isEmpty()
-        assertThat(jobConditions(snippet, "other")).containsExactly("    if: false")
+        assertThat(jobIds(snippet)).containsExactly("first", "second", "last-one", "block").inOrder()
+        assertThat(jobNeeds(snippet, "first")).isEmpty()
+        assertThat(jobNeeds(snippet, "second")).containsExactly("first")
+        assertThat(jobNeeds(snippet, "last-one")).containsExactly("first", "second").inOrder()
+        assertThat(jobNeeds(snippet, "block")).containsExactly("first", "last-one").inOrder()
+        assertThat(jobOutputs(snippet, "first")).containsExactly(
+            "run", "\${{ steps.gate.outputs.run }}",
+            "tree", "\${{ steps.gate.outputs.tree }}",
+        )
+        assertThat(jobConditions(snippet, "first")).isEmpty()
+        assertThat(jobConditions(snippet, "second")).containsExactly("    if: needs.first.outputs.run == 'true'")
+        assertThat(workflowSteps(snippet, "first").map { it.label }).containsExactly("actions/checkout@v7", "Decide").inOrder()
+        assertThat(workflowSteps(snippet, "first")[1].condition).isEqualTo("always() && github.event_name == 'push'")
+        assertThat(jobText(snippet, "block")).doesNotContain("permissions")
     }
 
     @Test
@@ -82,47 +91,68 @@ class TestsWorkflowTest {
     }
 
     @Test
-    fun theTestJob_alwaysRuns_soTheRequiredCheckAlwaysReports() {
-        assertThat(workflow).contains("\njobs:\n  test:\n")
-        assertThat(jobConditions(workflow, "test")).isEmpty()
+    fun theDecision_comesFirst_withTheBaseCommit_andPassesItsOutputsOn() {
+        val decide = steps(DECIDE)
+
+        assertThat(jobs.first()).isEqualTo(DECIDE)
+        assertThat(jobConditions(workflow, DECIDE)).isEmpty()
+        assertThat(jobNeeds(workflow, DECIDE)).isEmpty()
+        assertThat(decide.map { it.label }).containsExactly("actions/checkout@v7", "Decide").inOrder()
+        assertThat(decide[0].text).contains("\n          fetch-depth: 2")
+        assertThat(decide[1].text).contains("\n        id: gate\n")
+        assertThat(decide[1].text).contains("\n        run: .github/scripts/ci-gate.sh")
+        assertThat(jobOutputs(workflow, DECIDE)).containsExactlyEntriesIn(
+            listOf("run", "wiki", "marker", "tree").associateWith { "\${{ steps.gate.outputs.$it }}" },
+        )
     }
 
     @Test
-    fun theCheckout_bringsTheBaseCommit_andTheDecisionComesRightAfterIt() {
-        assertThat(steps.size).isAtLeast(3)
-        assertThat(steps[0].label).isEqualTo("actions/checkout@v7")
-        assertThat(steps[0].text).contains("\n          fetch-depth: 2")
-        assertThat(steps[0].condition).isNull()
-        assertThat(steps[1].text).contains("\n        id: gate\n")
-        assertThat(steps[1].text).contains("\n        run: .github/scripts/ci-gate.sh")
-        assertThat(steps[1].condition).isNull()
+    fun everyCheckingJob_needsTheDecision_andRunsOnlyWhenItsOutputHolds() {
+        val checking = jobs - DECIDE - REQUIRED
+
+        assertThat(checking).containsAtLeast(WIKI_JOB, UNIT_TESTS, "lint", "release-build", "debug-build", "script-checks")
+        checking.forEach { job ->
+            val gate = if (job == WIKI_JOB) WIKI else RUN
+            assertWithMessage("$job's needs").that(jobNeeds(workflow, job)).containsExactly(DECIDE)
+            assertWithMessage("$job's if:").that(jobConditions(workflow, job)).containsExactly("    if: $gate")
+        }
     }
 
     @Test
-    fun everyStepAfterTheDecision_runsOnlyWhenItsGateHolds() {
-        val gateOf = { step: WorkflowStep ->
-            when (step.label) {
-                in SETUP_STEPS -> SETUP
-                WIKI_STEP -> WIKI
-                else -> GATE
+    fun onlyTheDecisionJob_readsTheDecisionStep() {
+        // A step's `steps.gate` outside the job that runs it is empty, so its condition would silently be false.
+        (jobs - DECIDE).forEach { job ->
+            assertWithMessage("job $job").that(jobText(workflow, job)).doesNotContain("steps.gate")
+        }
+    }
+
+    @Test
+    fun theRequiredCheck_needsEveryOtherJob_andFailsWhenAnyFailedOrWasCancelled() {
+        val check = steps(REQUIRED).first()
+
+        assertThat(jobs.last()).isEqualTo(REQUIRED)
+        assertThat(jobNeeds(workflow, REQUIRED)).containsExactlyElementsIn(jobs - REQUIRED)
+        // Runs after a failed or skipped job too, so the check always reports; not on a cancelled run.
+        assertThat(jobConditions(workflow, REQUIRED)).containsExactly("    if: \${{ !cancelled() }}")
+        assertThat(check.condition).isEqualTo("contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')")
+        assertThat(check.text.lines().map { it.trim() }).contains("exit 1")
+    }
+
+    @Test
+    fun everyJobThatRunsGradle_setsItUpRightAfterTheCheckout_andOnlyTheTestsSaveItsCache() {
+        GRADLE_JOBS.forEach { job ->
+            val steps = steps(job)
+            assertWithMessage("$job's first steps").that(steps.take(2).map { it.label })
+                .containsExactly("actions/checkout@v7", SETUP).inOrder()
+            if (job == UNIT_TESTS) {
+                assertWithMessage(job).that(steps[1].text).doesNotContain("cache-read-only")
+            } else {
+                assertWithMessage(job).that(steps[1].text).contains("\n          cache-read-only: true")
             }
         }
-
-        assertWithMessage("steps of tests.yml that can run when ci-gate.sh says they shouldn't")
-            .that(ungatedSteps(steps, from = 2, gateOf))
-            .isEmpty()
-        assertThat(steps.map { it.label }).containsAtLeastElementsIn(SETUP_STEPS + WIKI_STEP)
-    }
-
-    @Test
-    fun aWikiOnlyPullRequest_runsOnlyTheTestsThatReadEveryWikiPage() {
-        val wiki = steps.single { it.label == WIKI_STEP }
-
-        assertThat(wiki.text).contains(
-            "\n        run: ./gradlew testDebugUnitTest --tests 'com.bdaniel.loyscan.PublicSafeRepoTest'" +
-                " --tests 'com.bdaniel.loyscan.WikiReferencesTest'\n",
-        )
-        assertThat(steps.filter { WIKI in it.condition.orEmpty() }.map { it.label }).containsExactly(WIKI_STEP)
+        (jobs - GRADLE_JOBS).forEach { job ->
+            assertWithMessage("job $job").that(steps(job).map { it.label }).doesNotContain(SETUP)
+        }
     }
 
     @Test
@@ -148,69 +178,108 @@ class TestsWorkflowTest {
     }
 
     @Test
-    fun theDecisionScript_isCheckedOnCi() {
-        assertThat(steps.filter { ".github/scripts/check-ci-gate.sh" in it.text }).hasSize(1)
+    fun aWikiOnlyPullRequest_runsOnlyTheTestsThatReadEveryWikiPage() {
+        val gradleRuns = steps(WIKI_JOB).filter { "./gradlew" in it.text }
+
+        assertThat(gradleRuns.map { it.label }).containsExactly("Wiki checks")
+        assertThat(gradleRuns.single().text).contains(
+            "\n        run: ./gradlew testDebugUnitTest --tests 'com.bdaniel.loyscan.PublicSafeRepoTest'" +
+                " --tests 'com.bdaniel.loyscan.WikiReferencesTest'\n",
+        )
     }
 
     @Test
-    fun theGate_buildsTheDebugApp_inAStepOfItsOwn() {
-        // Agents no longer build the debug app at merge (#262), so CI does; a step of its own names the cause.
-        val debug = steps.single { it.label == "Debug build" }
+    fun theUnitTests_runTheCoverageGate_andSaveNewRobolectricJarsAfterGreenTests() {
+        val save = step(UNIT_TESTS, "Save Robolectric jars")
+        val tests = step(UNIT_TESTS, "Tests and coverage gate")
 
-        assertThat(debug.condition).isEqualTo(GATE)
-        assertThat(debug.text).contains("\n        run: ./gradlew assembleDebug\n")
+        assertThat(tests.text).contains(
+            "\n        run: ./gradlew --continue testDebugUnitTest koverVerify koverHtmlReportDebug koverXmlReportDebug",
+        )
+        assertThat(save.text).contains("\n        id: robolectric-save\n")
+        assertThat(save.condition.orEmpty().split("&&").map { it.trim() }).containsExactly(
+            "steps.robolectric-jars.outputs.count != '0'",
+            "steps.robolectric-jars.outputs.key != steps.robolectric-restore.outputs.cache-matched-key",
+        )
+        assertThat(save.index).isGreaterThan(tests.index)
+        assertThat(jobOutputs(workflow, UNIT_TESTS)).containsEntry("robolectric-save", "\${{ steps.robolectric-save.outcome }}")
     }
 
     @Test
-    fun aBuildThatRewritesARoomSchema_failsTheRun_afterEveryBuildOfTheApp() {
+    fun lint_andTheReleaseBuildWithItsChecks_runInJobsOfTheirOwn() {
+        assertThat(steps("lint").filter { "./gradlew" in it.text }.map { it.text.substringAfter("run: ").trim() })
+            .containsExactly("./gradlew lintDebug")
+        assertThat(steps("release-build").map { it.label }).containsAtLeast(
+            "Minified release build",
+            "Release build checks",
+            "Release wizard checks",
+        ).inOrder()
+        assertThat(step("release-build", "Minified release build").text)
+            .contains("\n        run: ./gradlew assembleRelease compileSmokeAndroidTestKotlin")
+    }
+
+    @Test
+    fun theDebugApp_isBuilt_andARewrittenRoomSchemaFailsTheJob() {
         // Room exports its schemas when the app compiles: a changed entity without a version bump rewrites a committed
-        // app/schemas file, a bump without its export adds one (#262, wiki/workflows/database-schema-changes.md).
-        val check = steps.single { it.label == "Room schemas unchanged by the build" }
-        val builds = listOf("Tests and coverage gate", "Minified release build", "Debug build")
-            .map { label -> steps.single { it.label == label }.index }
+        // app/schemas file, a bump without its export adds one (#262, wiki/workflows/database-schema-changes.md). Every
+        // variant writes the same app/schemas, so the debug build's export is the one checked.
+        val debug = step("debug-build", "Debug build")
+        val check = step("debug-build", "Room schemas unchanged by the build")
 
-        assertThat(check.condition).isEqualTo(GATE)
+        assertThat(debug.text).contains("\n        run: ./gradlew assembleDebug\n")
         assertThat(check.text).contains("git status --porcelain --untracked-files=all -- app/schemas")
         assertThat(check.text).contains("exit 1")
-        assertThat(builds.all { it < check.index }).isTrue()
+        assertThat(check.index).isGreaterThan(debug.index)
+    }
+
+    @Test
+    fun theScripts_areCheckedOnCi() {
+        val scripts = steps("script-checks")
+
+        assertThat(jobs.flatMap { steps(it) }.filter { ".github/scripts/check-ci-gate.sh" in it.text }.map { it.label })
+            .containsExactly("CI gate checks")
+        assertThat(scripts.map { it.label }).containsAtLeast("CI gate checks", "Shellcheck")
     }
 
     @Test
     fun theDecision_canReadTheActionsApi_andNothingMore() {
         assertThat(workflow).contains("\npermissions:\n  actions: read\n  contents: read\n\n")
         assertThat(workflow.split("\npermissions:")).hasSize(2)
-        assertThat(steps[1].text).contains("\n          GH_TOKEN: \${{ github.token }}")
+        assertThat(step(DECIDE, "Decide").text).contains("\n          GH_TOKEN: \${{ github.token }}")
     }
 
     @Test
-    fun aGreenPullRequestRun_recordsItsTree_unlessItsCachesNeedMasterToRun() {
+    fun aGreenPullRequestRun_recordsItsTree_afterEveryJob_unlessItsCachesNeedMasterToRun() {
+        val steps = steps(REQUIRED)
         val record = steps.single { it.label == "Record the tested tree" }
-        val terms = record.condition.orEmpty().split("&&").map { it.trim() }
+        val write = steps.single { "\$RUNNER_TEMP/tested-tree" in it.text }
 
-        assertThat(terms).containsExactly(
+        assertThat(record.condition.orEmpty().split("&&").map { it.trim() }).containsExactly(
             "success()",
             "github.event_name == 'pull_request'",
-            "steps.gate.outputs.marker == 'true'",
-            "steps.robolectric-save.outcome == 'skipped'",
-            GATE,
+            "needs.decide.outputs.marker == 'true'",
+            "needs.unit-tests.outputs.robolectric-save == 'skipped'",
+            "needs.decide.outputs.run == 'true'",
         )
-        assertThat(steps.single { "id: robolectric-save" in it.text }.label).isEqualTo("Save Robolectric jars")
+        assertThat(write.text).contains("\${{ needs.decide.outputs.tree }}")
+        assertThat(write.index).isLessThan(record.index)
+        assertThat(steps.first().index).isLessThan(write.index)
         assertThat(record.text).contains("\n        uses: actions/upload-artifact@v7\n")
-        assertThat(record.text).contains("\n          name: tested-tree-\${{ steps.gate.outputs.tree }}\n")
+        assertThat(record.text).contains("\n          name: tested-tree-\${{ needs.decide.outputs.tree }}\n")
         assertThat(record.text).contains("\n          path: \${{ runner.temp }}/tested-tree\n")
         // A failed upload only costs master a full run; it mustn't turn a green run red.
         assertThat(record.text).contains("\n        continue-on-error: true\n")
     }
 
     @Test
-    fun theTreeIsRecorded_onlyAfterEveryStepThatChecksSomething() {
-        val record = steps.indexOfFirst { it.label == "Record the tested tree" }
-        val checks = steps.drop(2).filterNot { step ->
-            val condition = step.condition.orEmpty()
-            "always()" in condition || "failure()" in condition || step.label == "Record the tested tree"
-        }
+    fun everyUploadedArtifact_hasANameOfItsOwn() {
+        // Two jobs uploading under one name fail the second upload, which would hide the failure it was reporting.
+        val names = jobs.flatMap { steps(it) }
+            .filter { "uses: actions/upload-artifact@" in it.text }
+            .map { it.text.lines().single { line -> line.startsWith("          name: ") }.trim() }
 
-        assertThat(checks.map { it.index }.all { it < record }).isTrue()
+        assertThat(names).containsNoDuplicates()
+        assertThat(names).containsAtLeast("name: coverage-report", "name: test-reports", "name: lint-report", "name: wiki-test-reports")
     }
 
     @Test
@@ -222,13 +291,13 @@ class TestsWorkflowTest {
     }
 
     private companion object {
-        const val GATE = "steps.gate.outputs.run == 'true'"
-        const val SETUP = "steps.gate.outputs.setup == 'true'"
-        const val WIKI = "steps.gate.outputs.wiki == 'true'"
-        const val WIKI_STEP = "Wiki checks (wiki-only PR)"
-        val SETUP_STEPS = listOf(
-            "./.github/actions/gradle-setup",
-            "Upload test reports",
-        )
+        const val DECIDE = "decide"
+        const val REQUIRED = "test"
+        const val UNIT_TESTS = "unit-tests"
+        const val WIKI_JOB = "wiki-checks"
+        const val SETUP = "./.github/actions/gradle-setup"
+        const val RUN = "needs.decide.outputs.run == 'true'"
+        const val WIKI = "needs.decide.outputs.wiki == 'true'"
+        val GRADLE_JOBS = listOf(WIKI_JOB, UNIT_TESTS, "lint", "release-build", "debug-build")
     }
 }

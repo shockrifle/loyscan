@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Decides whether this Tests run runs the gate (#199): wiki/workflows/ci.md -> What runs. The run's first step after
-# checkout; later steps run on run=true (the gate), setup=true (JDK, Gradle) or wiki=true. Checked by check-ci-gate.sh.
+# Decides whether this Tests run runs the gate (#199): wiki/workflows/ci.md -> What runs. The `decide` job's step after
+# checkout; the checking jobs run on run=true (the gate) or wiki=true (#267). Checked by check-ci-gate.sh.
 # Env: EVENT (github.event_name), REPO (owner/name), GITHUB_OUTPUT, and GH_TOKEN for the API.
 # Writes to $GITHUB_OUTPUT:
 #   run=true|false   whether the gate runs
 #   wiki=true|false  a wiki-only PR: run only the tests that read every wiki page (PublicSafeRepoTest, WikiReferencesTest)
-#   setup=true|false whether the JDK and Gradle are set up (for the gate, or for that one test)
-#   marker=true|false  pull_request only: whether a green run may record its tree as tested (see the workflow)
+#   setup=true|false whether the JDK and Gradle are needed (for the gate, or for the wiki checks)
+#   marker=true|false  pull_request only: whether a green run may record its tree as tested (the `test` job)
 #   tree=<sha>       HEAD's tree, which names that record
 # Anything unexpected (no base commit, an API error) gives run=true: a full run costs minutes, a wrong skip a check.
 set -euo pipefail
@@ -96,10 +96,6 @@ if [ "$run" = true ] || [ "$wiki" = true ]; then setup=true; fi
 
 outputs=$(printf 'run=%s\nmarker=%s\nwiki=%s\nsetup=%s\ntree=%s\n' "$run" "$marker" "$wiki" "$setup" "$tree")
 printf '%s\n' "$outputs"
-# The file the "Record the tested tree" step uploads; its name, not its content, is what a push looks up.
-if [ "$marker" = true ] && [ -n "${RUNNER_TEMP:-}" ]; then
-  printf '%s\n' "$tree" >"$RUNNER_TEMP/tested-tree"
-fi
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
   printf '%s\n' "$outputs" >>"$GITHUB_OUTPUT"
 fi
