@@ -195,8 +195,8 @@ screens, and an `Executor` into callbacks. See [[architecture]] → Testing seam
 
 ## Running and reading coverage
 
-- `./gradlew testDebugUnitTest`: all tests, in one JVM (parallel forks saved no time and made timing-sensitive tests
-  flakier: [[2026-12-01-no-parallel-test-forks]]). Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
+- `./gradlew testDebugUnitTest`: all tests, in one JVM (parallel forks were measured and saved no time:
+  [[2026-12-01-no-parallel-test-forks]]). Report: `app/build/reports/tests/testDebugUnitTest/index.html`.
   A failing test prints `Class > method FAILED` and, indented under it, its exception's class and message (every
   line of a multi-line Compose assertion), with no stack trace: read the failure there before opening the report
   (#262, `TestLoggingTest`). If the output ends with `[full output: rtk recall <hash>]`, an output filter cut it;

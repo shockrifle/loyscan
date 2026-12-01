@@ -1,49 +1,64 @@
 # The JVM tests run in one JVM: parallel forks didn't pay
 
-**Status:** Active · **Date:** 2026-12-01 · **Issue:** #264 (closed without the change)
+**Status:** Active · **Date:** 2026-12-01 · **Issue:** #264 (closed as not planned)
 
-`testDebugUnitTest` keeps Gradle's default of one test JVM (`maxParallelForks` unset). Running the classes in several
-JVMs was measured on 2026-12-01 and saved no time, and the extra load made timing-sensitive tests fail more often.
+`testDebugUnitTest` keeps Gradle's default of one test JVM (`maxParallelForks` unset). Running the classes in 2, 3
+and 6 JVMs was measured on the dev machine on 2026-12-01 and was no faster than one.
 
 ## Context
 
-The tests are the longest step of the gate: about 225 s on CI and on the dev machine ([[ci]]). #264 proposed forks of
-half the processors: 6 JVMs on the dev machine (12 logical cores), 2 on CI's runner (4). Tests write only to JUnit
-temporary folders, Robolectric's per-test app directories, or a file of their own class under `app/build/`
-(`StoreIconTest`, `CardWidgetRenderTest`), so forks were safe on disk.
+The tests are the longest step of the gate: 225 s in CI's "Tests and coverage gate" step on 2026-11-30
+([[2026-11-30-gate-the-head]]), about the same on the dev machine. #264 proposed forks of half the processors: 6 JVMs
+on the dev machine (12 logical cores), 2 on CI's runner (4). Tests write only to JUnit temporary folders,
+Robolectric's per-test app directories, or a file of their own class under `app/build/` (`StoreIconTest`,
+`CardWidgetRenderTest`), so forks were safe on disk.
+
+## Options considered
+
+- **Forks of half the processors** (#264 as filed).
+- **A fixed, smaller number of forks** (2 or 3).
+- **One JVM** (chosen): Gradle's default.
 
 ## Measurements
 
 CI's own test step (`./gradlew --continue testDebugUnitTest koverVerify koverHtmlReportDebug koverXmlReportDebug`,
-tests forced to rerun), on the dev machine (6 physical cores, 12 logical), 2026-12-01:
+tests forced to rerun), on the dev machine (6 physical cores, 12 logical), 2026-12-01. One to three runs per row, so a
+difference under about 10 % is within the noise:
 
-| Test JVMs | Wall time |
-|---|---|
-| 1 | 233 s, 207 s, 224 s |
-| 2 | 228 s |
-| 3 | 228 s |
-| 6 | 208 s, 240 s |
+| Test JVMs | Wall time | Failing tests per run |
+|---|---|---|
+| 1 | 233 s, 207 s, 224 s | 0, 0, 3 |
+| 2 | 228 s | 2 |
+| 3 | 228 s | 2 |
+| 6 | 208 s, 240 s | 1, 1 |
 
-Kover counted the same lines every time (83 missed, 4,559 covered), so coverage merges across JVMs; that wasn't the
-problem. With 6 JVMs a class ran several times slower than alone (`AppNavigationTest` about 132 s against about 25 s).
+The one-JVM runs with no failure came first; the later runs followed each other with no pause. Kover counted the same
+lines every time (83 missed, 4,559 covered), so coverage merges across JVMs. With 6 JVMs a class ran several times
+slower than alone (`AppNavigationTest` about 132 s against about 25 s). CI was not measured with forks: its runner has
+4 logical cores (*inferred:* 2 physical), so it would likely gain less than the dev machine, not more.
 
-## Why it didn't pay
+## Decision
+
+No forks. To make the tests faster, make the slow classes cheaper (`CardWidgetRenderTest`, #265) or run CI's checks in
+parallel jobs (#267).
+
+## Why
 
 *(inferred from the measurements; not profiled further)*
-- One test JVM already keeps about 2 cores busy (1.96 on average over 30 s, sampled during a one-JVM run), so a few
-  JVMs fill the machine's 6 physical cores.
-- Every JVM starts its own Robolectric environments, one per SDK a test pins (32, 34 and the target SDK), and pays that
-  start-up again.
-
-CI's runner has 4 logical cores, likely 2 physical, so it would gain even less.
+- No count of JVMs was measurably faster than one, so forks add load and a setting for no gain.
+- At 6 JVMs the machine is oversubscribed: one test JVM already keeps about 2 cores busy (1.96 on average over 30 s,
+  sampled during a one-JVM run), and every JVM starts its own Robolectric environments, one per SDK a test pins (32, 34
+  and the target SDK).
+- **Why 2 and 3 JVMs weren't faster is not explained.** Two JVMs at about 2 cores each should fit in 6 physical
+  cores. Candidates not checked: a few long classes setting the critical path, the Robolectric start-up per JVM, the
+  test JVMs' default heap, or the machine heating up over back-to-back runs.
 
 ## Consequences
 
-- To make the tests faster, make the slow classes cheaper instead ([[tdd]]; `CardWidgetRenderTest`, #265), or run
-  CI's checks in parallel jobs (#267).
-- Timing-sensitive tests failed under the sustained load of back-to-back runs, also with one JVM:
-  `CardWidgetContentTest` (Glance's `runGlanceAppWidgetUnitTest` gives a test 2 s by default; `WaitTimeoutsTest` covers
-  only `waitUntil*` waits) and `ShareToLoyScanTest.aSharedPictureWithoutABarcode_saysSo_andTheNumberCanBeTypedForAPickedStore`.
-  More JVMs make that load more likely. Not filed as of 2026-12-01.
-- Revisit on a machine with more physical cores per JVM, or if the suite's Robolectric start-up shrinks; repeat the
-  table above with the same command.
+- Timing-sensitive tests failed under the sustained load of back-to-back runs, with one JVM as well as with forks, and
+  the runs with more JVMs didn't fail more often: `CardWidgetContentTest` (Glance's `runGlanceAppWidgetUnitTest` gives a
+  test 2 s by default; `WaitTimeoutsTest` covers only `waitUntil*` waits) and
+  `ShareToLoyScanTest.aSharedPictureWithoutABarcode_saysSo_andTheNumberCanBeTypedForAPickedStore`. Not filed as of
+  2026-12-01.
+- Revisit on a machine with more physical cores, after #265, or with a per-class time breakdown that explains the
+  2-JVM row; repeat the table above with the same command, two runs or more per row.
