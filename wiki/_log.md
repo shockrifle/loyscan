@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-01 · CI wall time before and after the parallel jobs: 660 s → 350–401 s, a skipped run 13 s · [[ci]] · #267
 - 2026-12-01 · the setup action keeps setup-gradle's save-on-master-only default; ci-gate.sh's unused setup output removed (review of #270) · [[ci]], [[2026-12-01-parallel-ci-jobs]], scripts/_index · #267
 - 2026-12-01 · decision: CI's checks run as parallel jobs behind the required `test` job; only unit-tests saves the Gradle cache; ci-run-trims amended · [[2026-12-01-parallel-ci-jobs]], decisions/_index, [[ci]], [[tdd]], [[2026-11-23-ci-run-trims]], [[2026-11-05-r8-smoke-test-on-a-device]] · #267
 - 2026-12-01 · CI's JDK and Gradle setup is one local composite action, a cache input for ci-gate.sh and listed for Dependabot · [[ci]] · #267

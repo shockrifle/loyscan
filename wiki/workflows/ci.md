@@ -157,6 +157,13 @@ been measured yet. The last cold runs, on 2026-11-10 before lint was added, took
 42785399324, 42785742119). With lint added, expect roughly 13–17 minutes (an estimate). Run 45176725551 (2026-11-23,
 `master`, Gradle home not restored) took 12½ minutes.
 
+**Since the jobs run in parallel** (#267, 2026-12-01; wall time from the run's start to its end, warm caches): a full
+PR run took **660 s** before, as one job (run 46407111257, PR #262's head, the last full PR run before the split), and
+**350–401 s** after: run 46605179403 (PR #270's head `bdd37f0`, 401 s; `unit-tests` 361 s, `release-build` 238 s,
+`lint` 125 s, `debug-build` 89 s, `script-checks` 9 s) and run 46604439301 (a manual run on a throwaway branch, 350 s).
+`unit-tests` sets the wall time. A run the decision skips takes about 15 s (run 46604444214, 13 s). The issue's
+estimate of 9½ minutes before was the sum of the steps; the 660 s includes each step's setup.
+
 **Minutes per change** (#199, estimates from the figures above; a skipped run on `master` is the checkout, the Decide
 step and the job's setup, under a minute; a wiki-only PR's run also sets up Gradle and compiles the tests for
 `PublicSafeRepoTest` and `WikiReferencesTest`, a few minutes, not yet measured):
