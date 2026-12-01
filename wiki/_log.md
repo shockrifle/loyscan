@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-01 · the phone-density sweep's mutation row says no change fails it alone (sizes are in dp; it checks the switch points through whole-pixel rounding) (review of #274) · [[2026-12-01-faster-widget-render-test]] · #265
 - 2026-12-01 · decision: CardWidgetRenderTest sweeps the switch points and a 30dp grid, PNGs at 1x only; per-test times, the profile, and a failing mutation per test; corrected the forks decision's sandbox list (SDK 34 no longer pinned) · [[2026-12-01-faster-widget-render-test]], decisions/_index, [[card-widget]], [[2026-12-01-no-parallel-test-forks]] · #265
 - 2026-12-01 · WidgetRender applies the widget inside an AppWidgetHostView so the platform's own collection adapter runs (the reflection-built one removed); CardWidgetRenderTest drops its SDK 34 pin · [[tdd]] · #265
 - 2026-12-01 · decision: Gradle's configuration cache on, build cache off, with interleaved timings; GradlePropertiesTest · [[2026-12-01-gradle-caches]], decisions/_index, [[build-and-run]], [[tdd]], [[ci]] · #266
