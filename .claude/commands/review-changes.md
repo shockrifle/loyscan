@@ -99,8 +99,9 @@ check that the build left `app/schemas/` untouched (`wiki/workflows/ci.md`). Rea
 - The head SHA is `git rev-parse HEAD` (for a PR not checked out: `gh pr view <n> --json headRefOid`). Its run:
   `gh run list --workflow tests.yml --commit <sha> --json databaseId,event,status,conclusion`.
 - **Finished:** report its conclusion; for a red one, `gh run view <id> --log-failed` gives the failing step and test.
-  The coverage numbers: the coverage-ratchet gate in `.claude/commands/next-task.md` step 7 gives the command and
-  how the percent compares with `minBound`. Compiler warnings: the `w: ` lines of `gh run view <id>
+  The coverage numbers: download the report and print the percent with the command in the coverage-ratchet gate of
+  `.claude/commands/next-task.md` step 7, and report its whole-number part against `minBound` (equal holds, higher
+  is a missed ratchet). Only the command and the comparison apply here: you don't commit or wait on CI. Compiler warnings: the `w: ` lines of `gh run view <id>
   --log` for the touched files are worth a mention. If the run's Decide step skipped the gate (a wiki-only change:
   only "Wiki checks (wiki-only PR)" ran), report that, and that step's result.
 - **Still running or queued:** don't wait for it and don't start a background watch (a task of your own would keep you
