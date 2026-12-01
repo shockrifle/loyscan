@@ -245,14 +245,17 @@ Glance's `@layout/glance_default_loading_layout` as the initial layout). Glance 
 - `widget/CardWidgetRenderTest` — the tiles as a home screen lays them out (#216): the real RemoteViews for a layout
   width, inflated at a real width that may differ from it (`widget/WidgetRender.kt`, [[tdd]]), each tile's size read from
   its view. A layout shown at its own width has card tiles filling their cells, in one and two columns; one shown in a
-  narrower widget fills the real width and keeps the card's ratio there; every layout at every width from 110 to 480dp
-  (every 5dp) draws no tile taller than wide. Since the square tiles: the layout picked for each width from 110 to 480dp
-  draws square tiles below 120dp and card tiles from 120dp, at 1x and again at a phone's 2.75 density (a tile's padding
-  is whole pixels there, so sizes are checked within a few pixels); the 110dp widget at its 110dp minimum height shows a
+  narrower widget fills the real width and keeps the card's ratio there; every layout at each width of `SWEEP` draws no
+  tile taller than wide. Since the square tiles: the layout picked for each width of `SWEEP` draws square tiles below
+  120dp and card tiles from 120dp, at 1x and again at a phone's 2.75 density, with four widths in a row at each switch
+  point there (a tile's padding is whole pixels, so sizes are checked within a few pixels). `SWEEP` is both sides of
+  each switch point (127/128, 239/240, 251/252), 110, 160, 300 and 480dp, and every 30dp from 110; until #265 the sweeps
+  took every 5th dp (every 3rd at 2.75), which made the class the suite's longest
+  ([[2026-12-01-faster-widget-render-test]]); the 110dp widget at its 110dp minimum height shows a
   whole square tile, 4dp from the bottom. A layout shown at another width keeps its shape at the real width: the 128dp
   layout in a 115dp widget has card tiles, the 110dp layout in a 200dp widget square ones. Since #185 one of the four
   tiles is a photo tile with a tall 100 × 400px bitmap, and every check above holds for it too: a photo doesn't make
-  its tile taller. Each test draws what it measured into `app/build/outputs/widget-renders/`.
+  its tile taller. Each test draws what it measured into `app/build/outputs/widget-renders/` (the 2.75 sweep doesn't).
 - `widget/CardWidgetUpdaterTest` — the live-update trigger: it fires when a card or the sort changes the tiles, not on
   a change a tile doesn't show, never when no widget is placed, starts once a widget is placed mid-session, and a
   refresh that throws is swallowed so observation continues. Since #181 it fires when a store's logo is set, changed or

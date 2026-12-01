@@ -48,7 +48,7 @@ parallel jobs (#267).
 - No count of JVMs was measurably faster than one, so forks add load and a setting for no gain.
 - At 6 JVMs the machine is oversubscribed: one test JVM already keeps about 2 cores busy (1.96 on average over 30 s,
   sampled during a one-JVM run), and every JVM starts its own Robolectric environments, one per SDK a test pins (32, 34
-  and the target SDK).
+  and the target SDK; 34 only until #265, see below).
 - **Why 2 and 3 JVMs weren't faster is not explained.** Two JVMs at about 2 cores each should fit in 6 physical
   cores. Candidates not checked: a few long classes setting the critical path, the Robolectric start-up per JVM, the
   test JVMs' default heap, or the machine heating up over back-to-back runs.
@@ -60,5 +60,7 @@ parallel jobs (#267).
   test 2 s by default; `WaitTimeoutsTest` covers only `waitUntil*` waits) and
   `ShareToLoyScanTest.aSharedPictureWithoutABarcode_saysSo_andTheNumberCanBeTypedForAPickedStore`. Not filed as of
   2026-12-01.
-- Revisit on a machine with more physical cores, after #265, or with a per-class time breakdown that explains the
+- #265 brought `CardWidgetRenderTest` from about 69 s to about 16 s of a suite run and dropped its SDK 34 sandbox
+  (2026-12-01, [[2026-12-01-faster-widget-render-test]]); the table above is from before it.
+- Revisit on a machine with more physical cores, or with a per-class time breakdown that explains the
   2-JVM row; repeat the table above with the same command, two runs or more per row.
