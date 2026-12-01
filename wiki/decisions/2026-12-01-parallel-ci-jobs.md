@@ -36,7 +36,9 @@ For the Gradle home cache (setup-gradle's basic provider, one entry per hash of 
   is `failure` or `cancelled`. A job the decision skipped is fine. If `decide` fails, the others are skipped and its
   own failure counts. Then `test` records the tested tree, so the tree is recorded only after every job passed.
 - The JDK and Gradle setup is one local composite action, `.github/actions/gradle-setup`, with a `cache-read-only`
-  input that every Gradle job but `unit-tests` sets.
+  input that every Gradle job but `unit-tests` sets to `true`. Its default is setup-gradle's own (save on the default
+  branch only), so `unit-tests` saves on `master` and never on a PR: an explicit `false` there would save about 1 GB
+  per PR whose Gradle files changed, in a cache already near its 10 GB limit (found in review).
 - The Room schema check runs only in `debug-build`: every variant exports to the same `app/schemas`, so one build's
   export is the check.
 
