@@ -77,6 +77,12 @@ commit, or the file is ignored, or `GitIgnoreTest` fails:
 `GitIgnoreTest` asks git itself: every `.idea/` path is ignored, and git tracks no file under `.idea/` outside
 `SHARED_IDE_FILES`, so a file added with `git add -f` fails the gate too.
 
+**The configuration cache is on** (`org.gradle.configuration-cache=true` in `gradle.properties`, #266): a run with the
+same tasks and arguments as an earlier one reuses its configuration ("Reusing configuration cache"), about 0.5–0.8 s
+less per repeated run. The build cache is off. A build-script change that reads state Gradle can't track fails the
+build with a configuration-cache problem: read Gradle properties and environment variables through `providers`. Run
+without it once with `--no-configuration-cache`. Why and the measurements: [[2026-12-01-gradle-caches]].
+
 ## Tests
 
 How to work test-first and which test goes with which layer: [[tdd]]. The same tests and gate run in CI on every
