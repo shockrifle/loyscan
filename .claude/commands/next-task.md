@@ -91,7 +91,11 @@ them with AskUserQuestion: the recommended one first, each with a one-line reaso
 **Waiting on CI** (this step, step 6 and step 7). The run for a commit is picked by its SHA: `gh run list --workflow
 tests.yml --event pull_request --commit $(git rev-parse HEAD) --json databaseId,status,conclusion` (retry an empty
 list: the run takes a few seconds to appear). Wait with `gh run watch <id> --exit-status > /dev/null` as a background
-command (`run_in_background`), which notifies me when it exits, and keep working meanwhile. Don't poll it and don't
+command (`run_in_background`), which notifies me when it exits, and keep working meanwhile. When it exits, read the
+run itself (`gh run view <id> --json status,conclusion`): the watch can exit, even with 0, while the run is still
+`in_progress` (it did on 2026-12-01). While `status` isn't `completed`, start the watch again; after three such exits,
+stop and tell me. The result is the `conclusion`, not the watch's exit code: only `success` is green. A `cancelled` run
+was usually replaced by a newer push: pick the run for the current head again. Don't poll it and don't
 stream `gh pr checks --watch` into the conversation. A red run: `gh run view <id> --log-failed` shows the failing step.
 A newer push cancels the older run, so wait on the run for the current head.
 
@@ -142,9 +146,14 @@ Gates, all required:
 - every commit follows the "Public-safe" rule in `wiki/CLAUDE.md`
 - the branch is pushed, contains `origin/master`, and the Tests run for the PR's head SHA
   (`gh pr view <p> --json headRefOid`, equal to `git rev-parse HEAD`) finished green ("Waiting on CI", step 4)
-- the coverage ratchet holds on that run: `gh run download <id> -n coverage-report -D <a temp dir>`, the last
-  `<counter type="LINE"` in `reportDebug.xml` against `minBound` in `app/build.gradle.kts`. A whole percent above
-  `minBound` → raise it in a fix commit and wait for CI again (the reviewer may have seen CI pending and not checked)
+- the coverage ratchet holds on that run. `gh run download <id> -n coverage-report -D <dir>`; the coverage is
+  100 × covered / (covered + missed) of the last `LINE` counter in `<dir>/reportDebug.xml` (the report's total; the
+  ones before it are per class and package):
+  `grep -o '<counter type="LINE"[^>]*>' <dir>/reportDebug.xml | tail -1 | sed -E 's/.*missed="([0-9]+)" covered="([0-9]+)".*/\1 \2/' | awk '{printf "%.2f\n", 100*$2/($1+$2)}'`.
+  Compare its whole-number part with `minBound` in `app/build.gradle.kts`. Equal holds (98.28 against 98). Higher
+  (99.4 against 98) → raise `minBound` to it (99) in a fix commit and wait for CI again (the reviewer may have seen CI
+  pending and not checked). A run whose Decide step skipped the gate (a wiki-only PR) has no coverage report, and
+  this gate doesn't apply
 
 If `origin/master` moved after `git fetch origin`: `git rebase origin/master`, run the tests of the files the
 rebase touched, push with `git push --force-with-lease`, wait for CI on the new head, and tell me. A red PR run:

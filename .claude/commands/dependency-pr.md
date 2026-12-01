@@ -16,7 +16,11 @@ issues, other PRs) needs my go-ahead.
 **Waiting on CI** (wherever a step below waits): pick the run by the head's SHA (`gh pr view <n> --json headRefOid`,
 then `gh run list --workflow tests.yml --commit <sha> --json databaseId,status,conclusion`; retry an empty list) and
 wait with `gh run watch <id> --exit-status > /dev/null` as a background command (`run_in_background`), which notifies
-you when it exits. Don't poll it or stream `gh pr checks --watch`. A red run: `gh run view <id> --log-failed`. CI
+you when it exits. When it exits, read the run itself (`gh run view <id> --json status,conclusion`): the watch can
+exit, even with 0, while the run is still `in_progress` (it did on 2026-12-01). While `status` isn't `completed`, start
+the watch again; after three such exits, stop and tell me. The result is the `conclusion`, not the watch's exit code:
+only `success` is green. A `cancelled` run was usually replaced by a newer push: pick the run for the current head
+again. Don't poll it or stream `gh pr checks --watch`. A red run: `gh run view <id> --log-failed`. CI
 gates the head; there is no local gate to run (`wiki/decisions/2026-11-30-gate-the-head.md`).
 
 ## 1. For each PR, oldest first
