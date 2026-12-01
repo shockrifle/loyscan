@@ -76,7 +76,7 @@ JUnit XML times:
 | `aLayoutShownInANarrowerWidget_fillsTheRealWidth` | the tile's `Box` given the layout's tile width (`width(widgetTileSize(width).width + …)`) instead of `fillMaxWidth()` |
 | `aLayoutShownInANarrowerWidget_keepsTheCardsRatioAtTheRealWidth` | the sizer's height set from the layout's width (`setViewLayoutHeight(R.id.widget_tile_sizer, widgetTileSize(width).height…)`), the bug #216 first shipped |
 | `aLauncherPickingTheLayoutForTheWidgetsWidth_showsSquareTilesBelow120dp_andCardTilesFrom120dp` | `SQUARE_TILES_BELOW` 120dp → 121dp (fails at 128dp) |
-| `atAPhonesDensity_tilesAreSquareBelow120dp_andCardTilesFrom120dp` | `WIDGET_SIZES` 128 → 130 (fails at 128dp) |
+| `atAPhonesDensity_tilesAreSquareBelow120dp_andCardTilesFrom120dp` | `WIDGET_SIZES` 128 → 130 (fails at 128dp). No change found fails it alone: the widget's sizes are all in dp, so a density only adds whole-pixel rounding, and this test checks that the switch points still hold through it. A tile padding of 2.4dp instead of 2dp stays within its 3px tolerance at every width, as it would have in the old step-3 sweep |
 | `anyLayoutShownAtAnyWidth_neverDrawsATileTallerThanItIsWide` | the sizer's height from the layout's width, as above (the 240dp layout at 110dp: 114dp tall, 50dp wide) |
 | `aLayoutMadeForAnotherWidth_keepsItsShape_atTheRealWidth` | the square sizer swapped for `R.drawable.widget_tile_card` |
 | `theNarrowestWidget_atItsLowestHeight_showsOneWholeSquareTile` | the grid's vertical padding 2dp → 6dp: only its last assertion fails (bottom 110dp, at most 107) |

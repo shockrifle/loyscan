@@ -16,8 +16,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The widget's tiles as a home screen lays them out (#216): its real RemoteViews for the layout a launcher picks, shown
- * at the widget's real width ([WidgetRender]). Each test also draws what it measured into
- * `app/build/outputs/widget-renders/`, for a person to look at.
+ * at the widget's real width ([WidgetRender]). Most tests at 1x also draw what they
+ * measured into `app/build/outputs/widget-renders/`, for a person to look at.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -124,7 +124,8 @@ class CardWidgetRenderTest {
     fun anyLayoutShownAtAnyWidth_neverDrawsATileTallerThanItIsWide() { // #216, whatever layout a launcher picks
         for (layout in WIDGET_SIZES.map { it.width }) {
             for (realWidth in SWEEP) {
-                // Tall enough for all four tiles even as 332dp squares (the 110dp layout at 340dp).
+                // Tall enough for the fourth tile to start inside it even as 472dp squares (the 110dp layout at 480dp:
+                // it starts at about 1430dp).
                 val rendered = widget.show(layout, realWidth.dp, realHeight = 1500.dp)
                 assertThat(rendered.tiles).hasSize(4)
                 for (tile in rendered.tiles) {
