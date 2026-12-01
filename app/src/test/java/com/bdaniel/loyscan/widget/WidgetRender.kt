@@ -1,12 +1,12 @@
 package com.bdaniel.loyscan.widget
 
+import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Looper
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
-import android.widget.BaseAdapter
 import android.widget.FrameLayout
 import android.widget.GridView
 import android.widget.RemoteViews
@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
 import kotlinx.coroutines.runBlocking
-import org.robolectric.Shadows.shadowOf
 import java.io.File
 
 /**
@@ -26,12 +25,18 @@ import java.io.File
  * A launcher may pick a layout wider than the widget (#108, Nova) or keep an old one (the 12L tablet), so a test can
  * show any layout at any width.
  *
- * Robolectric doesn't run the platform's collection adapter (`SetRemoteCollectionItemListAdapterAction` leaves the
- * grid's adapter `null`), so the grid gets an adapter over that action's own items here; the real `GridView` then
- * measures the real item views. Needs `@GraphicsMode(NATIVE)` for [RenderedWidget.savePng].
+ * The RemoteViews are applied inside an [AppWidgetHostView], as a home screen does: the platform sets the grid's
+ * collection adapter only under one (`SetRemoteCollectionItemListAdapterAction`, Android 12+; under another parent it
+ * logs "setRemoteAdapter can only be used for AppWidgets" and leaves the adapter `null`). So the real `GridView` lays out
+ * item views from the platform's own `RemoteCollectionItemsAdapter`, which reuses them as a launcher does. Android 12+
+ * only: before it the items come from a `RemoteViewsService`. Needs `@GraphicsMode(NATIVE)` for [RenderedWidget.savePng].
  */
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
 class WidgetRender(private val context: Context, private val content: @Composable () -> Unit) {
+
+    init {
+        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { "WidgetRender needs Android 12+, not ${Build.VERSION.SDK_INT}" }
+    }
 
     private val composed = mutableMapOf<Dp, RemoteViews>()
 
@@ -41,34 +46,15 @@ class WidgetRender(private val context: Context, private val content: @Composabl
             runBlocking { GlanceRemoteViews().compose(context, DpSize(layoutWidth, WIDGET_LAYOUT_HEIGHT), content = content) }
                 .remoteViews
         }
-        val host = FrameLayout(context)
+        val host = AppWidgetHostView(context)
         host.addView(remoteViews.apply(context, host))
-        findGrid(host)?.adapter = collectionAdapter(remoteViews)
+        checkNotNull(findGrid(host)?.adapter) { "the platform didn't give the widget's grid its collection adapter" }
         val density = context.resources.displayMetrics.density
         val width = (realWidth.value * density).toInt()
         val height = (realHeight.value * density).toInt()
         host.measure(exactly(width), exactly(height))
         host.layout(0, 0, width, height)
-        shadowOf(Looper.getMainLooper()).idle()
-        host.measure(exactly(width), exactly(height)) // the grid lays its items out on the second pass
-        host.layout(0, 0, width, height)
         return RenderedWidget(host, density)
-    }
-
-    private fun collectionAdapter(remoteViews: RemoteViews): BaseAdapter? {
-        val actions = RemoteViews::class.java.getDeclaredField("mActions").apply { isAccessible = true }
-            .get(remoteViews) as List<*>? ?: return null
-        val action = actions.firstOrNull { it?.javaClass?.simpleName == "SetRemoteCollectionItemListAdapterAction" }
-            ?: return null
-        val items = action.javaClass.getDeclaredField("mItems").apply { isAccessible = true }
-            .get(action) as RemoteViews.RemoteCollectionItems
-        return object : BaseAdapter() {
-            override fun getCount() = items.itemCount
-            override fun getItem(position: Int) = position
-            override fun getItemId(position: Int) = items.getItemId(position)
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
-                items.getItemView(position).apply(context, parent)
-        }
     }
 
     private fun findGrid(view: View): GridView? = when (view) {

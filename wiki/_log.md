@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-01 · WidgetRender applies the widget inside an AppWidgetHostView so the platform's own collection adapter runs (the reflection-built one removed); CardWidgetRenderTest drops its SDK 34 pin · [[tdd]] · #265
 - 2026-12-01 · decision: Gradle's configuration cache on, build cache off, with interleaved timings; GradlePropertiesTest · [[2026-12-01-gradle-caches]], decisions/_index, [[build-and-run]], [[tdd]], [[ci]] · #266
 - 2026-12-01 · CI wall time before and after the parallel jobs: 660 s → 350–401 s, a skipped run 13 s · [[ci]] · #267
 - 2026-12-01 · the setup action keeps setup-gradle's save-on-master-only default; ci-gate.sh's unused setup output removed (review of #270) · [[ci]], [[2026-12-01-parallel-ci-jobs]], scripts/_index · #267
