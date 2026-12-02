@@ -85,7 +85,8 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   sender. Reopening from recents is not checked.
 - **How the logo is drawn** (#240): under the preview while the store has a logo, "How the logo is drawn"
   offers **As is** / **Single colour** / **Recolour** (segmented buttons), and unless As is, "Logo colour": a row of swatches, white,
-  black, then the custom store palette, each read out by its colour's name as a choice; then an **Outline** switch
+  black, then the custom store palette, each read out by its colour's name as a choice, outlined, in a 48dp touch target
+  (`ColourSwatch`, as the custom store form's, [[edit-store]]; `StoreLogoScreenTest.everyLogoColourSwatch_isAtLeast48dpSquare`, #246); then an **Outline** switch
   ("Körvonal"), with any style, the whole row read out as a switch, on or off. Every tap is saved at once
   (`StoreRepository.setLogoTreatment`) and shows in the preview, the tiles, the card screen's band, the picker's badge,
   the custom store form's logo slot and the widget. Single colour and Recolour start in white or black, whichever contrasts more

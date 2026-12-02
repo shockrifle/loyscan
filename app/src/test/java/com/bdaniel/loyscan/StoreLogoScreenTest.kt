@@ -1,6 +1,10 @@
 package com.bdaniel.loyscan
 
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -188,6 +192,23 @@ class StoreLogoScreenTest {
         assertThat(swatches).containsExactly("White", "Black", "Blue", "Red", "Green", "Orange", "Purple", "Teal", "Brown", "Grey").inOrder()
         composeRule.onNodeWithContentDescription("White").assertIsSelected()
         composeRule.onNodeWithContentDescription("Black").assertIsNotSelected()
+    }
+
+    @Test
+    fun everyLogoColourSwatch_isAtLeast48dpSquare() { // #246: the minimum touch target
+        givenALogo()
+        setScreen()
+
+        composeRule.onNodeWithText("Single colour").performScrollTo().performClick()
+
+        val colours = listOf("White", "Black", "Blue", "Red", "Green", "Orange", "Purple", "Teal", "Brown", "Grey")
+        colours.forEach { colour ->
+            val swatch = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescriptionExactly(colour)
+            composeRule.onAllNodes(swatch).assertCountEquals(1)
+            composeRule.onNode(swatch).performScrollTo()
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+        }
     }
 
     @Test

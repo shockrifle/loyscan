@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-02 · the colour swatches are 40dp circles in 48dp touch targets, one shared ColourSwatch · [[edit-store]], [[store-logo]] · #246
 - 2026-12-01 · the merge gates include the coverage ratchet; a CI wait rechecks the run's status after the watch exits (it exited 0 on an in_progress run); the commands spell out the coverage formula · [[code-review]], [[2026-11-30-gate-the-head]] · #268
 - 2026-12-01 · the phone-density sweep's mutation row says no change fails it alone (sizes are in dp; it checks the switch points through whole-pixel rounding) (review of #274) · [[2026-12-01-faster-widget-render-test]] · #265
 - 2026-12-01 · decision: CardWidgetRenderTest sweeps the switch points and a 30dp grid, PNGs at 1x only; per-test times, the profile, and a failing mutation per test; corrected the forks decision's sandbox list (SDK 34 no longer pinned) · [[2026-12-01-faster-widget-render-test]], decisions/_index, [[card-widget]], [[2026-12-01-no-parallel-test-forks]] · #265
