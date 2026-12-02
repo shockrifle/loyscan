@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-02 · the forks decision's link of the share-test failure to #217 is marked as an inference (review of #278) · [[2026-12-01-no-parallel-test-forks]] · #217
 - 2026-12-02 · the share tests wait for a store row before tapping it, as the picker's rows load after its title; the forks decision's "not filed" share-test failure now points at #217 · [[tdd]], [[2026-12-01-no-parallel-test-forks]] · #217
 - 2026-12-02 · GitHub now enforces the PR workflow: `master` requires a pull request (0 approvals), and the repo allows only rebase merging; settings read back through the API · [[code-review]], [[ci]], [[2026-11-23-public-repository]], [[2026-11-09-pull-request-workflow]] · #120
 - 2026-12-02 · a swatch's touch target isn't clipped to a circle, so its corners take taps (review of #276) · [[edit-store]] · #246

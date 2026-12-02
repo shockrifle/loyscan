@@ -59,8 +59,8 @@ parallel jobs (#267).
   the runs with more JVMs didn't fail more often: `CardWidgetContentTest` (Glance's `runGlanceAppWidgetUnitTest` gives a
   test 2 s by default; `WaitTimeoutsTest` covers only `waitUntil*` waits) and
   `ShareToLoyScanTest.aSharedPictureWithoutABarcode_saysSo_andTheNumberCanBeTypedForAPickedStore`. Not filed as of
-  2026-12-01. Correction (2026-12-02): the share test's tap on a store row before the rows had loaded was #217, fixed
-  since; a failure of it for another reason would be new.
+  2026-12-01. Correction (2026-12-02): most likely the race fixed by #217, a tap on a store row
+  before the picker's rows had loaded (inferred from the test's code; the failure message wasn't kept).
 - #265 brought `CardWidgetRenderTest` from about 69 s to about 16 s of a suite run and dropped its SDK 34 sandbox
   (2026-12-01, [[2026-12-01-faster-widget-render-test]]); the table above is from before it.
 - Revisit on a machine with more physical cores, or with a per-class time breakdown that explains the
