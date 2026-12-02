@@ -50,6 +50,7 @@ import com.bdaniel.loyscan.data.repository.LoyaltyCardRepository
 import com.bdaniel.loyscan.testing.aLoyaltyCardEntity
 import com.bdaniel.loyscan.testing.aStoreEntity
 import com.bdaniel.loyscan.testing.cardId
+import com.bdaniel.loyscan.testing.pickStore
 import com.bdaniel.loyscan.testing.writeOnePixelPng
 import com.google.common.truth.Truth.assertThat
 import coil.ImageLoader
@@ -203,7 +204,7 @@ class AppNavigationTest {
         composeRule.onNodeWithContentDescription("Add card").performClick()
         waitForText("Choose store")
 
-        composeRule.onNodeWithText("Test Store").performClick()
+        composeRule.pickStore("Test Store")
         waitForText("Scan card")
 
         composeRule.onNodeWithContentDescription("Back").performClick()
@@ -244,6 +245,7 @@ class AppNavigationTest {
         waitForText("Choose store")
         waitForTextToGo("Card number")
         composeRule.onNodeWithText("New store").assertDoesNotExist()
+        waitForText("My Shop") // the picker's rows load after its title (#217)
         composeRule.onNodeWithText("My Shop").assertIsDisplayed()
     }
 
@@ -273,7 +275,7 @@ class AppNavigationTest {
     fun addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt() {
         composeRule.onNodeWithContentDescription("Add card").performClick()
         waitForText("Choose store")
-        composeRule.onNodeWithText("Test Store").performClick()
+        composeRule.pickStore("Test Store")
         waitForText("Enter manually")
         composeRule.onNodeWithText("Enter manually").performClick()
         waitForText("Card number")
@@ -295,7 +297,7 @@ class AppNavigationTest {
     fun addingACard_offersAnother_whichOpensThePicker_andBackReturnsToTheNewCard() { // #6
         composeRule.onNodeWithContentDescription("Add card").performClick()
         waitForText("Choose store")
-        composeRule.onNodeWithText("Test Store").performClick()
+        composeRule.pickStore("Test Store")
         waitForText("Enter manually")
         composeRule.onNodeWithText("Enter manually").performClick()
         waitForText("Card number")
@@ -677,7 +679,7 @@ class AppNavigationTest {
         runBlocking { db.storeDao().insert(aStoreEntity(id = "custom", name = "My Shop", color = "#1E5AA8", isCustom = true)) }
         composeRule.onNodeWithContentDescription("Add card").performClick()
         waitForText("Choose store")
-        composeRule.onNodeWithText("My Shop").performClick()
+        composeRule.pickStore("My Shop")
         waitForText("Enter manually")
         composeRule.onNodeWithText("Enter manually").performClick()
         waitForText("Card number")
@@ -689,6 +691,9 @@ class AppNavigationTest {
         waitForText("Add another")
         composeRule.onNodeWithText("Add another").performClick()
         waitForText("Choose store")
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { // the picker's rows load after its title (#217)
+            composeRule.onAllNodes(hasContentDescription("Edit My Shop")).fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithContentDescription("Edit My Shop").performClick()
         waitForTheStoreFormToLoad()
         composeRule.onNodeWithContentDescription("Orange").performScrollTo().performClick() // #EF6C00

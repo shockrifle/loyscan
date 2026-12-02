@@ -1,10 +1,24 @@
 package com.bdaniel.loyscan.testing
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+
 /**
  * The timeout every `waitUntil*` in the tests passes: their 1 s default timed out on a slow CI runner (#56).
  * `WaitTimeoutsTest` fails on a wait that doesn't pass it (#59).
  */
 const val WAIT_TIMEOUT_MS = 10_000L
+
+/**
+ * Taps the store picker's row [name] once it is there. The picker shows its title before its rows have loaded, so a tap
+ * straight after waiting for the title can find no node (#217).
+ */
+fun ComposeTestRule.pickStore(name: String) {
+    waitUntil(WAIT_TIMEOUT_MS) { onAllNodes(hasText(name)).fetchSemanticsNodes().isNotEmpty() }
+    onNodeWithText(name).performClick()
+}
 
 /**
  * The lines of [source], a Kotlin file, with a `waitUntil*` call that doesn't pass [WAIT_TIMEOUT_MS] in its arguments,
