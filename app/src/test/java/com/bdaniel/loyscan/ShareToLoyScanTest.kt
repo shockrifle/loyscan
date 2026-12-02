@@ -96,7 +96,7 @@ class ShareToLoyScanTest {
 
         scenario = ActivityScenario.launch(share())
         waitForText("Choose store")
-        composeRule.onNodeWithText("Test Store").performClick()
+        pickStore("Test Store")
 
         waitForText("Scanned · ${BarcodeFormat.EAN_13.displayName}")
         composeRule.onNodeWithText("Scan card").assertDoesNotExist()
@@ -139,7 +139,7 @@ class ShareToLoyScanTest {
 
         composeRule.onNodeWithText("Enter the number by hand").performClick()
         waitForText("Choose store")
-        composeRule.onNodeWithText("Test Store").performClick()
+        pickStore("Test Store")
 
         waitForText("Card number")
         composeRule.onNodeWithText("Scan card").assertDoesNotExist()
@@ -150,7 +150,7 @@ class ShareToLoyScanTest {
         pictureReader.result = PictureScan.Found(EAN_13_SCAN)
         scenario = ActivityScenario.launch(share())
         waitForText("Choose store")
-        composeRule.onNodeWithText("Test Store").performClick()
+        pickStore("Test Store")
         waitForText("Label (optional)")
         composeRule.onNodeWithText("Label (optional)").performTextInput("Half-filled")
 
@@ -177,7 +177,7 @@ class ShareToLoyScanTest {
         scenario!!.recreate()
 
         waitForText("Choose store")
-        composeRule.onNodeWithText("Test Store").performClick()
+        pickStore("Test Store")
         waitForText("Scanned · ${BarcodeFormat.EAN_13.displayName}")
         assertThat(pictureReader.reads).hasSize(1)
     }
@@ -187,7 +187,7 @@ class ShareToLoyScanTest {
     fun sharingAPictureAsAStoreLogo_asksWhichStore_andTheCropMakesItItsLogo() { // #151
         scenario = ActivityScenario.launch(logoShare())
         waitForText("Logo for which store?")
-        composeRule.onNodeWithText("Test Store").performClick()
+        pickStore("Test Store")
 
         waitForText("Crop")
         composeRule.onNodeWithText("Crop").performClick()
@@ -206,7 +206,7 @@ class ShareToLoyScanTest {
         val svg = """<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="red"/></svg>"""
         scenario = ActivityScenario.launch(logoShare(svg.toByteArray(), "image/svg+xml"))
         waitForText("Logo for which store?")
-        composeRule.onNodeWithText("Test Store").performClick()
+        pickStore("Test Store")
 
         waitForText("Crop")
         composeRule.onNodeWithText("Crop").performClick()
@@ -248,6 +248,12 @@ class ShareToLoyScanTest {
         .setAction(Intent.ACTION_SEND)
         .setType("image/png")
         .putExtra(Intent.EXTRA_STREAM, Uri.parse(PICTURE))
+
+    /** Taps [name] on the store picker once its row is there: the rows load after the picker's title (#217). */
+    private fun pickStore(name: String) {
+        waitForText(name)
+        composeRule.onNodeWithText(name).performClick()
+    }
 
     private fun waitForText(text: String, substring: Boolean = false) = composeRule.waitUntil(WAIT_TIMEOUT_MS) {
         composeRule.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
