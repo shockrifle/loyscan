@@ -202,6 +202,9 @@ class StoreLogoScreenTest {
         composeRule.onNodeWithText("Single colour").performScrollTo().performClick()
 
         val colours = listOf("White", "Black", "Blue", "Red", "Green", "Orange", "Purple", "Teal", "Brown", "Grey")
+        // Every swatch is one of these: a colour added to the palette must be listed here, and so is measured.
+        composeRule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescription("", substring = true))
+            .assertCountEquals(colours.size)
         colours.forEach { colour ->
             val swatch = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescriptionExactly(colour)
             composeRule.onAllNodes(swatch).assertCountEquals(1)
