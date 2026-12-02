@@ -8,6 +8,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,8 +35,15 @@ fun ColourSwatch(
     Box(
         Modifier
             .size(LocalMinimumInteractiveComponentSize.current)
-            .clip(CircleShape)
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            // Not clipped: a clip would also cut the corners off the touch target. The ripple is round on its own.
+            .selectable(
+                selected = selected,
+                interactionSource = null,
+                indication = ripple(bounded = false, radius = LocalMinimumInteractiveComponentSize.current / 2),
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {

@@ -79,7 +79,8 @@ Catalogue stores have no Edit button and can't be renamed, recoloured or deleted
 - **Colour swatches** (#246): each is a 40dp circle centred in a 48dp touch target (the minimum interactive size),
   read out by its colour's name as a choice; `ColourSwatch` in `app/src/main/java/com/bdaniel/loyscan/ui/ColourSwatch.kt`,
   shared with the logo screen ([[store-logo]]). The targets are 4dp apart, so the circles stay 12dp apart
-  (`CustomStoreScreenTest.everyColourSwatch_isAtLeast48dpSquare`).
+  (`CustomStoreScreenTest.everyColourSwatch_isAtLeast48dpSquare`). The target isn't clipped to a circle, since a clip
+  also cuts its corners out of the hit test; the ripple is round on its own (`CustomStoreScreenTest.aTapInASwatchsCorner_choosesIt`).
 - **Language** (#72): every text on the form and its delete dialog is a string resource, in English or Hungarian by
   the phone's language; the store's name is data. The card count is a plural (`one`, `other`), with its own string for
   no cards, since English and Hungarian say 0 with `other`. The colour swatches' names come from the ViewModel as

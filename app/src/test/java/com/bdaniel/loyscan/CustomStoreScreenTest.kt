@@ -1,6 +1,10 @@
 package com.bdaniel.loyscan
 
 import androidx.navigation.testing.invoke
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -138,6 +142,9 @@ class CustomStoreScreenTest {
         setScreen()
 
         val colours = listOf("Blue", "Red", "Green", "Orange", "Purple", "Teal", "Brown", "Grey")
+        // Every swatch is one of these: a colour added to the palette must be listed here, and so is measured.
+        composeRule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescription("", substring = true))
+            .assertCountEquals(colours.size)
         colours.forEach { colour ->
             val swatch = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescriptionExactly(colour)
             composeRule.onAllNodes(swatch).assertCountEquals(1)
@@ -147,6 +154,16 @@ class CustomStoreScreenTest {
         }
         composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescriptionExactly("Blue"))
             .assertIsSelected()
+    }
+
+    @Test
+    fun aTapInASwatchsCorner_choosesIt() { // #246: the whole 48dp square is the target, not only a circle inside it
+        setScreen()
+        val red = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescriptionExactly("Red")
+
+        composeRule.onNode(red).performScrollTo().performTouchInput { click(Offset(1f, 1f)) }
+
+        composeRule.onNode(red).assertIsSelected()
     }
 
     @Test
