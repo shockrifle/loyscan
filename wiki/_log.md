@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-02 · GitHub now enforces the PR workflow: `master` requires a pull request (0 approvals), and the repo allows only rebase merging; settings read back through the API · [[code-review]], [[ci]], [[2026-11-23-public-repository]], [[2026-11-09-pull-request-workflow]] · #120
 - 2026-12-02 · a swatch's touch target isn't clipped to a circle, so its corners take taps (review of #276) · [[edit-store]] · #246
 - 2026-12-02 · the colour swatches are 40dp circles in 48dp touch targets, one shared ColourSwatch · [[edit-store]], [[store-logo]] · #246
 - 2026-12-01 · the merge gates include the coverage ratchet; a CI wait rechecks the run's status after the watch exits (it exited 0 on an in_progress run); the commands spell out the coverage formula · [[code-review]], [[2026-11-30-gate-the-head]] · #268
