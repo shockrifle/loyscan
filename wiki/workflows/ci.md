@@ -5,7 +5,8 @@ gate and lint on GitHub Actions, unless the run's first step finds it needs no g
 (which runs only `PublicSafeRepoTest` and `WikiReferencesTest`), or a push to `master` of a tree a green PR run already tested (below, #199). A PR is merged only when its run is green ([[code-review]]). A red run on `master` means
 `master` is broken, so fix it before merging anything else. Workflow: `.github/workflows/tests.yml` (added for #29).
 GitHub enforces the gate: `master` is protected and requires the job's check, `test` (the job name, not the workflow
-name `Tests`), on a branch up to date with `master`, for admins too ([[2026-11-23-public-repository]]).
+name `Tests`), on a branch up to date with `master`, for admins too, and takes changes only through a pull request
+([[2026-11-23-public-repository]]).
 
 ## What runs
 

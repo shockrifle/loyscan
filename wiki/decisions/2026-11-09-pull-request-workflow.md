@@ -38,7 +38,9 @@ and `master` is protected: [[2026-11-23-public-repository]].)
   branch onto `master` and force-push it, when Dependabot ignores a `recreate` or the PR conflicts with `master`:
   without it such a PR can't be finished (#114, [[ci]] → Dependabot).
 - Without branch protection, "merge only after green CI and review" is a rule the commands follow, not something
-  GitHub enforces. Superseded for CI on 2026-11-23: GitHub now requires the `test` check ([[code-review]]).
+  GitHub enforces. Superseded for CI on 2026-11-23: GitHub now requires the `test` check ([[code-review]]). On
+  2026-12-02 (#120) GitHub also started enforcing "through a PR" and "rebase-merged": `master` requires a pull
+  request, and rebase merging is the only merge method the repo allows. The review stays a rule the commands follow.
 
 ## Why
 

@@ -53,7 +53,8 @@ still leave doubt.
 
 - Actions minutes are free; runs start again (#199 is no longer blocking).
 - `master` is protected: the `test` check is required on a branch up to date with `master`, for admins too; no
-  force-push or deletion; no required review ([[code-review]], [[ci]]).
+  force-push or deletion; no required review ([[code-review]], [[ci]]). Since 2026-12-02 (#120) `master` also
+  requires a pull request (with 0 approvals), and the repo allows only rebase merging.
 - Secret scanning with push protection, and Dependabot alerts, are on.
 - Workflows on PRs from outside contributors wait for a maintainer's approval ([[ci]]).
 - New commits use the GitHub noreply address as the author email: the owner's clone sets it as its repo-local

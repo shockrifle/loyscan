@@ -26,9 +26,11 @@ has merge conflicts" even with CI green. Rebase the second branch locally (`git 
 driver keeps both lines), push it with `--force-with-lease`, and merge once CI is green on the new head. Seen
 2026-11-12 with #146 and #147.
 
-GitHub enforces the CI part: `master` is protected, and a PR merges only with a green `test` check on a branch up to date
-with `master`, admins included, with no force-push or deletion of `master` ([[2026-11-23-public-repository]]). No
-approving review is required (a sole owner can't approve their own PR): the review is a rule the commands follow.
+GitHub enforces the PR and CI parts: `master` is protected, a change reaches it only through a pull request, and a PR
+merges only with a green `test` check on a branch up to date with `master`, admins included, with no force-push or
+deletion of `master` ([[2026-11-23-public-repository]]). Rebase merging is the only merge method the repo allows
+(since 2026-12-02, #120). No approving review is required (a sole owner can't approve their own PR): the review is a
+rule the commands follow.
 
 Dependabot's PRs have no issue and go through `/dependency-pr` instead ([[ci]] → Dependabot).
 
