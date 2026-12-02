@@ -1,6 +1,13 @@
 package com.bdaniel.loyscan
 
 import androidx.navigation.testing.invoke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.unit.dp
 import com.bdaniel.loyscan.ui.STORE_LOGO_PREVIEW_TAG
 import org.robolectric.annotation.GraphicsMode
 import com.bdaniel.loyscan.testing.WithFontScale
@@ -124,6 +131,22 @@ class CustomStoreScreenTest {
             .assertIsSelected()
         composeRule.onNodeWithContentDescription("Red") // COLORS[1]
             .assertIsNotSelected()
+    }
+
+    @Test
+    fun everyColourSwatch_isAtLeast48dpSquare() { // #246: the minimum touch target
+        setScreen()
+
+        val colours = listOf("Blue", "Red", "Green", "Orange", "Purple", "Teal", "Brown", "Grey")
+        colours.forEach { colour ->
+            val swatch = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescriptionExactly(colour)
+            composeRule.onAllNodes(swatch).assertCountEquals(1)
+            composeRule.onNode(swatch).performScrollTo()
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+        }
+        composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescriptionExactly("Blue"))
+            .assertIsSelected()
     }
 
     @Test

@@ -1,8 +1,6 @@
 package com.bdaniel.loyscan
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,10 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -35,14 +30,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -58,7 +50,7 @@ import com.bdaniel.loyscan.ui.LogoPreview
 import com.bdaniel.loyscan.ui.barcodeFormatName
 import com.bdaniel.loyscan.ui.theme.Spacing
 import com.bdaniel.loyscan.ui.theme.icons.Icons
-import com.bdaniel.loyscan.ui.toBrandColorOrNull
+import com.bdaniel.loyscan.ui.ColourSwatch
 
 const val CUSTOM_STORE_NAME_TAG = "customStoreName"
 
@@ -181,23 +173,14 @@ fun CustomStoreScreen(
                     }
                 }
                 Text(stringResource(R.string.store_colour), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                // The swatches' 48dp touch targets are 4dp apart, so their 40dp circles are 12dp apart (#246).
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     CustomStoreViewModel.COLORS.forEach { swatch ->
-                        val selected = swatch.hex == state.color
-                        val swatchName = stringResource(swatch.name)
-                        Box(
-                            Modifier
-                                .size(SWATCH_SIZE)
-                                .clip(CircleShape)
-                                .background(swatch.hex.toBrandColorOrNull() ?: MaterialTheme.colorScheme.surfaceVariant)
-                                .then(
-                                    if (selected) Modifier.border(SWATCH_SELECTED_BORDER, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                    else Modifier
-                                )
-                                .selectable(selected = selected, role = Role.RadioButton) {
-                                    viewModel.onColorChange(swatch.hex)
-                                }
-                                .semantics { contentDescription = swatchName }
+                        ColourSwatch(
+                            hex = swatch.hex,
+                            name = stringResource(swatch.name),
+                            selected = swatch.hex == state.color,
+                            onClick = { viewModel.onColorChange(swatch.hex) },
                         )
                     }
                 }
@@ -309,9 +292,3 @@ private fun ConfirmDelete(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
-
-/** A colour swatch, large enough to tap. */
-private val SWATCH_SIZE = 40.dp
-
-/** The ring around the chosen swatch. */
-private val SWATCH_SELECTED_BORDER = 3.dp
