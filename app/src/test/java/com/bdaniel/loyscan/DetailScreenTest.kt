@@ -517,6 +517,54 @@ class DetailScreenTest {
         assertThat(number.bottom.value).isAtMost(screen.bottom.value - 24f + 0.5f)
     }
 
+    /** The QR card on a phone in landscape under a 24dp status bar and a 24dp navigation bar (#234). */
+    private fun setLandscapeScreenWithAQrCode() {
+        var view: android.view.View? = null
+        setScreen(
+            card = cardIn(BarcodeFormat.QR_CODE).copy(label = "Gold card"),
+            wrap = { content -> view = LocalView.current; content() },
+        )
+        sendSystemBars(view)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring: line heights as on a device
+    fun onAShortPhoneInLandscape_aQrCodeShrinksToFit_andTheNumberIsAboveTheNavigationBar() { // #234
+        setLandscapeScreenWithAQrCode()
+
+        val (barcode, _) = barcodeAndSurface()
+        val screen = composeRule.onRoot().getUnclippedBoundsInRoot()
+        val number = composeRule.onNodeWithText("LoyScan 0042").getUnclippedBoundsInRoot()
+
+        assertThat(barcode.width.value).isLessThan(160f)
+        assertThat(barcode.width.value).isAtLeast(96f)
+        assertThat(barcode.height.value).isWithin(0.5f).of(barcode.width.value)
+        assertThat(number.bottom.value).isAtMost(screen.bottom.value - 24f + 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring: line heights as on a device
+    fun onATallerPhoneInLandscape_aQrCodeKeepsItsFull160dp() { // #234: never larger than on the card sheet (#212)
+        setLandscapeScreenWithAQrCode()
+
+        val (barcode, _) = barcodeAndSurface()
+
+        assertThat(barcode.width.value).isWithin(0.5f).of(160f)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h300dp-land")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring: line heights as on a device
+    fun onAVeryShortScreenInLandscape_aQrCodeStopsShrinkingAt96dp() { // #234: the number scrolls instead
+        setLandscapeScreenWithAQrCode()
+
+        val (barcode, _) = barcodeAndSurface()
+
+        assertThat(barcode.width.value).isWithin(0.5f).of(96f)
+    }
+
     @Test
     @Config(qualifiers = "w320dp-h470dp-port")
     fun aShortPortraitWindow_keepsTheFullBand() { // #234: only a phone in landscape gets the slim band

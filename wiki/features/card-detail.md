@@ -99,6 +99,14 @@ UUID string.
   full width (about 300dp on a phone) a till's scanner had to be held farther off to read a QR code. ZXing picks the
   smallest Data Matrix symbol, rectangular ones included, so a Data Matrix can be wider than high: the cap is on its
   width. The 160dp hasn't been tried at a till yet, nor with a long QR code (more modules, so smaller ones): #212.
+  On a phone in landscape (#234, [[2026-12-03-landscape-card-band]]) a matrix code is smaller where 160dp wouldn't
+  leave the number on screen: `landscapeMatrixMaxWidth` takes the sheet's visible height (a `BoxWithConstraints` around
+  the sheet) less the rest of the landscape layout, line heights from the type scale, and keeps the result between
+  `LANDSCAPE_MATRIX_CODE_MIN_WIDTH` (96dp, about 15 mm) and 160dp. On a 360dp-tall phone that is about 128dp; at a
+  large font or on a shorter screen it stops at 96dp and the number scrolls. No size under 160dp has been tried at a
+  till, so a landscape QR code on a short phone is a device check. Tests:
+  `onAShortPhoneInLandscape_aQrCodeShrinksToFit_andTheNumberIsAboveTheNavigationBar`,
+  `onATallerPhoneInLandscape_aQrCodeKeepsItsFull160dp`, `onAVeryShortScreenInLandscape_aQrCodeStopsShrinkingAt96dp`.
   Tests: `DetailScreenTest.aQrCode_isAtMost160dpWide_centredOnItsWhiteSurface`, `aDataMatrix_isAtMost160dpWide`,
   `onAScreenNarrowerThanTheCap_aQrCodeFitsTheWidth`, `aLinearBarcode_keepsTheSurfacesFullWidth`,
   `aPdf417_keepsTheSurfacesFullWidth`; `BarcodeEncoderTest.matrixCodes_areQrDataMatrixAndAztec_withTheirGs1Variants`,

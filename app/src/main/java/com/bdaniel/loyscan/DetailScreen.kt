@@ -71,6 +71,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.bdaniel.loyscan.ui.theme.CardShape
@@ -121,6 +124,27 @@ private val BAND_ICON_TOP = 12.dp
 
 /** The logo's inset on both sides: the end corner's two buttons and the row's padding, so it is centred and clear. */
 private val BAND_LOGO_SIDE_INSET = BAND_BUTTON_SIZE * 2 + Spacing.xs
+
+/** The smallest a QR, Data Matrix or Aztec code gets on a phone in landscape; below it, the number scrolls (#234). */
+private val LANDSCAPE_MATRIX_CODE_MIN_WIDTH = 96.dp
+
+/**
+ * A QR, Data Matrix or Aztec code's largest width on a phone in landscape (#234): what is left of the sheet's visible
+ * [sheetHeight] once the rest above and below the code is laid out, as the sheet lays it out in landscape (its 16dp
+ * padding, the one-line title, the 16dp gap, the surface's 16dp padding above and below, the 12dp gap and the number).
+ * The lines' heights come from the type scale, so a larger font leaves the code less room. Never above the card
+ * sheet's [CARD_MATRIX_CODE_WIDTH], never below [LANDSCAPE_MATRIX_CODE_MIN_WIDTH].
+ */
+@Composable
+private fun landscapeMatrixMaxWidth(sheetHeight: Dp): Dp {
+    val typography = MaterialTheme.typography
+    val lines = with(LocalDensity.current) {
+        maxOf(typography.titleMedium.lineHeight.toDp(), typography.bodyLarge.lineHeight.toDp()) +
+            typography.headlineMedium.lineHeight.toDp()
+    }
+    val rest = lines + Spacing.l * 4 + Spacing.m
+    return (sheetHeight - rest).coerceIn(LANDSCAPE_MATRIX_CODE_MIN_WIDTH, CARD_MATRIX_CODE_WIDTH)
+}
 
 /** A 1D barcode's height in scan mode, when it runs across the screen (landscape). */
 private val SCAN_MODE_LINEAR_HEIGHT = 200.dp
@@ -215,107 +239,112 @@ fun SharedTransitionScope.DetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .verticalScroll(rememberScrollState())
-                            .padding(Spacing.l),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        if (landscape) {
-                            // Side by side on one line, each cut short rather than wrapped (#234).
-                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                                card.label?.let {
+                    // The sheet's visible height, inside the band and the navigation bar: in landscape a QR, Data
+                    // Matrix or Aztec code is capped so it and the number fit it (#234).
+                    BoxWithConstraints {
+                        val matrixMaxWidth = if (landscape) landscapeMatrixMaxWidth(maxHeight) else CARD_MATRIX_CODE_WIDTH
+                        Column(
+                            modifier = Modifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(Spacing.l),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            if (landscape) {
+                                // Side by side on one line, each cut short rather than wrapped (#234).
+                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                                    card.label?.let {
+                                        Text(
+                                            text = it,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                                        )
+                                    }
                                     Text(
-                                        text = it,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        text = card.store.name,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
                                     )
                                 }
-                                Text(
-                                    text = card.store.name,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
-                                )
+                            } else {
+                                card.label?.let { Text(text = it, style = MaterialTheme.typography.titleMedium) }
+                                Text(text = card.store.name)
                             }
-                        } else {
-                            card.label?.let { Text(text = it, style = MaterialTheme.typography.titleMedium) }
-                            Text(text = card.store.name)
-                        }
-                        if (barcode != null) {
-                            val showFullScreen = stringResource(R.string.show_full_screen)
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = if (landscape) Spacing.l else Spacing.xl)
-                                    .fillMaxWidth()
-                                    // White whatever the theme, with a margin for the quiet zone: scanners need it.
-                                    .background(Color.White, MaterialTheme.shapes.medium)
-                                    .testTag(BARCODE_SURFACE_TAG)
-                                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { scanMode = true }) }
-                                    .semantics { onClick(label = showFullScreen) { scanMode = true; true } }
-                                    .padding(Spacing.l),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Barcode(barcode, Modifier.barcodeSize(barcode, matrixMaxWidth = CARD_MATRIX_CODE_WIDTH))
-                            }
-                            // The card's own format couldn't be drawn (no writer, or content it can't hold).
-                            if (barcode.format != card.barcodeFormat) {
-                                Text(
-                                    text = stringResource(R.string.barcode_shown_as, barcodeFormatName(barcode.format)),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(top = Spacing.xs),
-                                )
-                            }
-                        } else if (card.barcodeContent.isNotEmpty()) {
-                            // Too long for every format the card screen can draw readably (#285); the number is below.
-                            // Empty content is a card not loaded yet.
-                            Text(
-                                text = stringResource(R.string.barcode_too_long),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(top = Spacing.xl),
-                            )
-                        }
-                        CopyableNumber(
-                            number = card.displayNumber,
-                            // With the barcode: the till reads one or the other.
-                            modifier = Modifier.padding(top = Spacing.m),
-                        )
-                        // Under the number, so the barcode keeps its place at the top (#9).
-                        card.note?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier
-                                    .padding(top = Spacing.xl)
-                                    .fillMaxWidth()
-                                    .testTag(CARD_NOTE_TAG),
-                            )
-                        }
-                        // Last: the photos are for the user, the barcode and number are for the till (#10).
-                        val photos = CardPhotoSide.entries.mapNotNull { side -> card.photo(side)?.let { side to it } }
-                        if (photos.isNotEmpty()) {
-                            Row(
-                                // With the note when there is one, a group of their own after the number.
-                                modifier = Modifier.padding(top = if (card.note != null) Spacing.m else Spacing.xl).fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-                            ) {
-                                photos.forEach { (side, name) ->
-                                    AsyncImage(
-                                        model = CardPhoto(name),
-                                        contentDescription = side.photoDescription,
-                                        imageLoader = hiltImageLoader(),
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .aspectRatio(CARD_ASPECT_RATIO)
-                                            .clip(CardShape)
-                                            .clickable(onClickLabel = stringResource(R.string.show_full_screen)) { openPhoto = side },
+                            if (barcode != null) {
+                                val showFullScreen = stringResource(R.string.show_full_screen)
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = if (landscape) Spacing.l else Spacing.xl)
+                                        .fillMaxWidth()
+                                        // White whatever the theme, with a margin for the quiet zone: scanners need it.
+                                        .background(Color.White, MaterialTheme.shapes.medium)
+                                        .testTag(BARCODE_SURFACE_TAG)
+                                        .pointerInput(Unit) { detectTapGestures(onDoubleTap = { scanMode = true }) }
+                                        .semantics { onClick(label = showFullScreen) { scanMode = true; true } }
+                                        .padding(Spacing.l),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Barcode(barcode, Modifier.barcodeSize(barcode, matrixMaxWidth = matrixMaxWidth))
+                                }
+                                // The card's own format couldn't be drawn (no writer, or content it can't hold).
+                                if (barcode.format != card.barcodeFormat) {
+                                    Text(
+                                        text = stringResource(R.string.barcode_shown_as, barcodeFormatName(barcode.format)),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.padding(top = Spacing.xs),
                                     )
                                 }
-                                // A single photo keeps the size it has next to the other.
-                                if (photos.size == 1) Spacer(Modifier.weight(1f))
+                            } else if (card.barcodeContent.isNotEmpty()) {
+                                // Too long for every format the card screen can draw readably (#285); the number is below.
+                                // Empty content is a card not loaded yet.
+                                Text(
+                                    text = stringResource(R.string.barcode_too_long),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(top = Spacing.xl),
+                                )
+                            }
+                            CopyableNumber(
+                                number = card.displayNumber,
+                                // With the barcode: the till reads one or the other.
+                                modifier = Modifier.padding(top = Spacing.m),
+                            )
+                            // Under the number, so the barcode keeps its place at the top (#9).
+                            card.note?.let {
+                                Text(
+                                    text = it,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier
+                                        .padding(top = Spacing.xl)
+                                        .fillMaxWidth()
+                                        .testTag(CARD_NOTE_TAG),
+                                )
+                            }
+                            // Last: the photos are for the user, the barcode and number are for the till (#10).
+                            val photos = CardPhotoSide.entries.mapNotNull { side -> card.photo(side)?.let { side to it } }
+                            if (photos.isNotEmpty()) {
+                                Row(
+                                    // With the note when there is one, a group of their own after the number.
+                                    modifier = Modifier.padding(top = if (card.note != null) Spacing.m else Spacing.xl).fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                                ) {
+                                    photos.forEach { (side, name) ->
+                                        AsyncImage(
+                                            model = CardPhoto(name),
+                                            contentDescription = side.photoDescription,
+                                            imageLoader = hiltImageLoader(),
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .aspectRatio(CARD_ASPECT_RATIO)
+                                                .clip(CardShape)
+                                                .clickable(onClickLabel = stringResource(R.string.show_full_screen)) { openPhoto = side },
+                                        )
+                                    }
+                                    // A single photo keeps the size it has next to the other.
+                                    if (photos.size == 1) Spacer(Modifier.weight(1f))
+                                }
                             }
                         }
                     }
