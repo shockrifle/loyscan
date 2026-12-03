@@ -49,3 +49,4 @@ as the initials are; the top bar drew them in its own `onSurfaceVariant`.
 - The band is still drawn in the route's colour until the card loads, then the stored one
   ([[2025-12-12-brand-color-in-route]], #226); the `Scaffold` is still the shared element ([[card-transition]]).
 - Before the card loads, the band has no heading: the store's name is empty then.
+- On a phone in landscape the band is one slim 48dp row with a 40dp logo: [[2026-12-03-landscape-card-band]] (#234).

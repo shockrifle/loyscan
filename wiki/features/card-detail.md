@@ -24,7 +24,10 @@ UUID string.
   one, in a 48dp row. Between them, centred across the band with the same inset on both sides
   (`BAND_LOGO_SIDE_INSET`, the end corner's two buttons), is a `BAND_LOGO_HEIGHT` (128dp) box whose top lines up with
   the icons' top (12dp into the row) and 16dp of band below it: the band is the status bar plus 156dp, about 180dp on a
-  phone. The box holds the store's logo when the user gave it one (#151,
+  phone. On a phone in landscape (#234, [[2026-12-03-landscape-card-band]]) the band is only the 48dp row: the box is
+  `SLIM_BAND_LOGO_HEIGHT` (40dp) tall, centred in the row (`isPhoneInLandscape()`, `ui/ScreenEffects.kt`; a short
+  portrait window keeps the full band). Tests: `onAPhoneInLandscape_theBandIsOneSlimRow_withA40dpLogoCentredBetweenTheButtons`,
+  `onAPhoneInLandscape_aStoreWithoutALogo_showsItsInitialsInTheSlimBand`, `aShortPortraitWindow_keepsTheFullBand`. The box holds the store's logo when the user gave it one (#151,
   [[2026-11-13-user-supplied-store-logos]]): a `CardPhoto` file through `hiltImageLoader()` ([[coil-image-loading]]),
   `STORE_LOGO_TAG`, drawn the way the user chose for the store (`StoreLogoImage`, #240, [[store-logo]]; test:
   `DetailScreenTest.aLogoInSingleColour_isDrawnInItsColour_inTheBand`, `aRecolouredLogo_isDrawnInItsColour_inTheBand`,
