@@ -424,7 +424,10 @@ class RoomBackupTest {
 
             val cards = RoomLoyaltyCardRepository(cancelling.loyaltyCardDao(), Clock.systemUTC(), photosB).getAllWithStore().first()
             val named = cards.flatMap { listOfNotNull(it.frontPhotoPath, it.store.logo) }.toSet()
-            assertThat(dirB.list().orEmpty().toSet()).isEqualTo(named) // all or nothing, never rows without their files
+            // The scenario happened: the cancel came as the import committed, and its rows are in (review of #295).
+            assertThat(committing).isTrue()
+            assertThat(cards).isNotEmpty()
+            assertThat(dirB.list().orEmpty().toSet()).isEqualTo(named) // never rows without their files
         } finally {
             cancelling.close()
         }

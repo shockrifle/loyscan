@@ -60,5 +60,5 @@ merge without clashes. The owner settled the open points in a grilling session o
 - The files an import keeps are recorded inside its transaction: a cancel as it commits throws on the transaction's
   return with the rows already in, and deleting their files then left cards without photos (found in review, test
   `RoomBackupTest.anImportCancelledAsItsTransactionEnds_keepsTheFilesItsRowsName`). The other way round, a commit
-  that fails after that leaves copies no row names, for the photo sweep to delete a day later ([[card-photos]]).
+  that fails after that, or a cancel just before it commits, leaves copies no row names, for the photo sweep to delete a day later ([[card-photos]]).
 - Importing other apps' formats is #291; CSV and encryption are not planned.
