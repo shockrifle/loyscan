@@ -425,6 +425,33 @@ class BarcodeEncoderTest {
         assertThat(BarcodeEncoder.encode("", BarcodeFormat.QR_CODE)).isNull()
     }
 
+    /**
+     * QR version 40-L holds 2953 bytes in byte mode (ISO/IEC 18004 capacity table). "é" is one ISO-8859-1 byte, and
+     * Code 128, the fallback before QR, rejects it, so one more byte than that is a card no format can draw (#36).
+     */
+    @Test
+    fun contentNoFormatCanHold_encodesNothing() {
+        BarcodeFormat.entries.forEach { format ->
+            assertWithMessage("$format").that(BarcodeEncoder.encode("é".repeat(2954), format)).isNull()
+        }
+    }
+
+    /** A GS1 QR card tries its own format first, and GS1 QR's FNC1 still fits in the 4 bits 40-L has to spare. */
+    @Test
+    fun contentAtQrByteCapacity_fallsBackToQr() {
+        BarcodeFormat.entries.forEach { format ->
+            val expected = if (format == BarcodeFormat.GS1_QR_CODE) BarcodeFormat.GS1_QR_CODE else BarcodeFormat.QR_CODE
+            assertWithMessage("$format").that(BarcodeEncoder.encode("é".repeat(2953), format)?.format)
+                .isEqualTo(expected)
+        }
+    }
+
+    /** ZXing's Code 128 writer has no length limit, so ASCII content too long for QR (7089 digits at 40-L) is never `null`. */
+    @Test
+    fun asciiContentTooLongForQr_isDrawnInCode128() {
+        assertThat(BarcodeEncoder.encode("1".repeat(7090), BarcodeFormat.QR_CODE)?.format).isEqualTo(BarcodeFormat.CODE_128)
+    }
+
     @Test
     fun linearFormats_areOneRowHigh_and2dFormatsAreNot() {
         val linear = BarcodeEncoder.encode("5901234123457", BarcodeFormat.EAN_13)!!

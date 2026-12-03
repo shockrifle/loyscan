@@ -63,7 +63,8 @@ object BarcodeEncoder {
      * format rejects), in CODE_128, then in QR. GS1 data on a GS1 card falls back to GS1-128, then GS1 QR, so it keeps
      * its GS1 mark (#45). Other content, e.g. a number typed for a DataBar store, gets no FNC1: a GS1 till would
      * reject it.
-     * `null` for empty content, or content not even QR can hold.
+     * `null` for empty content, or content Code 128 rejects (a non-ASCII character) that is too long even for QR
+     * (#36). ASCII content of any length falls back to Code 128, GS1 data to GS1-128: their writers have no length limit.
      */
     fun encode(content: String, format: BarcodeFormat): EncodedBarcode? {
         if (content.isEmpty()) return null

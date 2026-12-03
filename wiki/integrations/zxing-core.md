@@ -8,7 +8,15 @@ Java, no Android or network code. Only its writers are used, in `BarcodeEncoder`
 ## Contract
 
 - `BarcodeEncoder.encode(content, format)` returns an `EncodedBarcode` (module grid + the format actually used) or
-  `null` for empty content. It tries the card's format, then `CODE_128`, then `QR_CODE` (#4); for a GS1 format
+  `null` in two cases (#36): empty content, and content no format in the chain can hold. ZXing's Code 128 writer has
+  no length limit, so ASCII content of any length is drawn, in Code 128 if nothing before it holds it (7090 digits on a
+  QR card: `BarcodeEncoderTest.asciiContentTooLongForQr_isDrawnInCode128`), and GS1 data likewise in GS1-128. Only
+  content Code 128 rejects (a non-ASCII character) and too long for QR is `null`: QR version 40-L holds 2953 bytes, so
+  2953 Latin-1 letters are drawn as QR from every format (as GS1 QR on a GS1 QR card, its own format) and 2954
+  are not drawn at all
+  (`contentAtQrByteCapacity_fallsBackToQr`, `contentNoFormatCanHold_encodesNothing`); text beyond Latin-1 goes in as
+  UTF-8 bytes, so it holds fewer letters. The detail screen then draws no barcode ([[card-detail]]). It tries the
+  card's format, then `CODE_128`, then `QR_CODE` (#4); for a GS1 format
   (`BarcodeFormat.isGs1`) whose content is a GS1 element string (`Gs1.humanReadable`) `GS1_128`, then `GS1_QR_CODE`,
   so GS1 data keeps its mark (#45). Other content, e.g. a number typed for a DataBar store, falls back without an
   FNC1, which would make a GS1 till reject it. Test: `BarcodeEncoderTest.nonGs1ContentOnAGs1Card_fallsBackWithoutTheGs1Mark`. The returned `format`
@@ -79,8 +87,10 @@ Java, no Android or network code. Only its writers are used, in `BarcodeEncoder`
   ISO-8859-1 text it encodes them, so such a card is now drawn as Data Matrix and `holdsAsIs` is true. Test:
   `BarcodeEncoderTest.nonLatin1Content_holdsAsDataMatrix`.
 - **Rejection is an exception.** 1D writers throw `IllegalArgumentException` for content they can't hold (EAN-13 with
-  the wrong length or check digit, a non-ASCII character in Code 128, an odd-length ITF); the 2D writers throw
-  `WriterException` when content is too long. `BarcodeEncoder` catches both and moves to the next format.
+  the wrong length or check digit, a non-ASCII character in Code 128, an odd-length ITF). For content too long, QR
+  ("Data too big") and PDF417 throw `WriterException`, Aztec and Data Matrix `IllegalArgumentException` (3.5.4, checked
+  2026-12-03, #36). `BarcodeEncoder` catches both and moves to the next format. The Code 128 and Codabar writers have no
+  length limit: 7090 digits encode in either.
 - **ZXing's quiet zones are too narrow or missing.** At size 0 the 1D writers split a 9–10-module margin over both
   sides (4–5 each; EAN-13 needs 11 on the left, Code 128 10 a side), QR gets 4, Aztec and Data Matrix none. A fixed
   screen padding doesn't fix it: a 2D code drawn at full width (scan mode; PDF417 on the card too) has modules wider

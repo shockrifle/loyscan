@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-03 · `BarcodeEncoder.encode`'s contract lists both `null` cases (empty; non-ASCII content too long for QR, over 2953 bytes) and that ASCII/GS1 content of any length is drawn in Code 128/GS1-128; the "rejection is an exception" quirk corrected (Aztec and Data Matrix throw `IllegalArgumentException`) · [[zxing-core]], [[card-detail]] · #36
 - 2026-12-03 · saving a custom-store edit that changes nothing keeps its `updatedAt` · [[edit-store]] · #57
 - 2026-12-03 · the one-line failure format's hand check now covers a crashed test worker (review of #282) · [[tdd]] · #280
 - 2026-12-03 · a failing test's message prints on one line, its line breaks as ` ⏎ `, so an output filter that keeps the first indented line keeps a Compose assertion's `Reason:`; hand check recorded · [[tdd]], [[build-and-run]], [[2026-11-30-gate-the-head]] · #280
