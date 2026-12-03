@@ -204,9 +204,9 @@ screens, and an `Executor` into callbacks. See [[architecture]] → Testing seam
   (`Failed to inject touch input. ⏎ Reason: Expected exactly '1' node but could not find any node that satisfies: …`):
   an agent shell's output filter keeps only the first indented line under `FAILED` (#280). A failing `@BeforeClass`
   prints as `Class > classMethod FAILED`; a failure Gradle reports on a suite rather than a test (a crashed test
-  worker) is printed the same way by the listener's `afterSuite`, a path not probed. The printed lines were checked by hand on 2026-12-03 with `rtk` 1.2.0, on throwaway
-  tests: a Compose tap on a missing node, a three-line message, a throwing `@BeforeClass`, and a second run reusing
-  the configuration cache. If a message is still cut, the output ends with `[full output: rtk recall <hash>]`;
+  worker) prints once, as `Gradle Test Run :app:testDebugUnitTest FAILED` and the process's exit value. The printed lines were checked by hand on 2026-12-03 with `rtk` 1.2.0, on throwaway
+  tests: a Compose tap on a missing node, a three-line message, a throwing `@BeforeClass`, a worker that halts, and a
+  second run reusing the configuration cache. If a message is still cut, the output ends with `[full output: rtk recall <hash>]`;
   `rtk recall <hash>` prints all of it, or read the XML under `app/build/test-results/testDebugUnitTest/`.
   A repeated command reuses Gradle's configuration cache, so the second run of the same `--tests` filter starts
   faster ([[2026-12-01-gradle-caches]]).

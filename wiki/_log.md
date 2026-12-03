@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-03 · the one-line failure format's hand check now covers a crashed test worker (review of #282) · [[tdd]] · #280
 - 2026-12-03 · a failing test's message prints on one line, its line breaks as ` ⏎ `, so an output filter that keeps the first indented line keeps a Compose assertion's `Reason:`; hand check recorded · [[tdd]], [[build-and-run]], [[2026-11-30-gate-the-head]] · #280
 - 2026-12-02 · `pickStore` moved to testing/Waits.kt and used by AppNavigationTest too: its picker flows tapped or asserted a store row right after the picker's title · [[tdd]] · #217 (follow-up from the review of #278)
 - 2026-12-02 · the forks decision's link of the share-test failure to #217 is marked as an inference (review of #278) · [[2026-12-01-no-parallel-test-forks]] · #217
