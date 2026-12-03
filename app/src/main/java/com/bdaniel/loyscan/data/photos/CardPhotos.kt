@@ -15,8 +15,10 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.time.Instant
 import java.util.UUID
 
@@ -78,6 +80,16 @@ interface CardPhotos {
 
     /** Whether the photo [name] is still there: an old one no card names is swept when the database opens. */
     suspend fun exists(name: String): Boolean
+
+    /**
+     * Copies a photo or logo file from a backup archive in as it is (#19), under a new name it returns: the archive's
+     * own files, so it isn't decoded. [from] is left open. Throws if it can't be read or written; nothing is left behind
+     * then, or when the copy is cancelled.
+     */
+    suspend fun importFile(from: InputStream): String
+
+    /** Writes the stored photo or logo [name] to [to] as it is (#19), for a backup archive. Throws if its file is missing. */
+    suspend fun exportFile(name: String, to: OutputStream)
 
     /**
      * A new file for the camera app to write a photo into (#10): a staged file already, so the crop screen opens on it
@@ -234,6 +246,15 @@ class FileCardPhotos(
         val name = "${UUID.randomUUID()}.jpg"
         directory.mkdirs()
         return PhotoCapture(name, shareCapture(file(name)))
+    }
+
+    /** As [stage] copies a pick, but kept as it is: [from] is wrapped so the copy's `use` leaves it open (#19). */
+    override suspend fun importFile(from: InputStream): String =
+        copyIn("an archive's file", open = { object : FilterInputStream(from) { override fun close() = Unit } }, finish = {})
+
+    override suspend fun exportFile(name: String, to: OutputStream) = withContext(ioDispatcher) {
+        file(name).inputStream().use { it.copyTo(to) }
+        Unit
     }
 
     /** A name that isn't a photo's has no file, rather than throwing: it comes from a row, which a screen shows (#87). */

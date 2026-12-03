@@ -21,6 +21,10 @@ All paths below are under `app/src/main/java/com/bdaniel/loyscan/` unless writte
 | **Navigation** | `Navigation.kt`, `MainActivity.kt` (`AppNavigation`) | `@Serializable` routes + `NavController.*Directions(entry)` factories | See [[2025-12-09-type-safe-navigation-directions]]. |
 | **DI** | `di/*Module.kt` (database, preferences, repositories, image loader, card photos, clock, picture reader, widget, user country); the widget's logos and photos in `widget/glance/WidgetPicturesModule.kt` | `@Module @InstallIn(SingletonComponent)` providers; `@Binds` repository interface → Room / DataStore impl | Implementations use `@Inject constructor`. |
 
+A backup archive (#19) is read and written by `Backup` (`data/backup/`, `RoomBackup`): it reads every row in one
+transaction (`StoreDao.all`, `LoyaltyCardDao.all`) and imports in one through `AppDatabase.withTransaction`, with the
+photo files through `CardPhotos` ([[2026-12-03-card-backup-archive]]).
+
 Note: `LoyaltyCardRepository` also counts a store's cards (`countForStore`, a `Flow<Int>`, #53). Its writes are `recordUse(id)` (opening a card counts a use, #4), `delete(id)` and `update(card)` (#8), `deleteAll(ids)` (the list's
 multi-select, #7: one `DELETE … WHERE id IN (:ids)`), and
 `add(card)` (the add-card flow, #6), which maps the domain card to its row with `LoyaltyCard.toEntity()` (`data/mapper/LoyaltyCardMapper.kt`).
@@ -97,7 +101,8 @@ outputs ([[tdd]] → the layer table).
   untested. A permission request is answered by an `ActivityResultRegistry` provided through
   `LocalActivityResultRegistryOwner` (`CameraPermissionTest`).
 - **DAOs and the repository** are tested against `Room.inMemoryDatabaseBuilder` (`LoyaltyCardDaoTest`,
-  `RoomLoyaltyCardRepositoryTest`, `RoomStoreRepositoryTest`), with a real `FileCardPhotos` over a `TemporaryFolder`
+  `RoomLoyaltyCardRepositoryTest`, `RoomStoreRepositoryTest`; the backup over two of them, one per phone,
+  `RoomBackupTest`), with a real `FileCardPhotos` over a `TemporaryFolder`
   so a test can check which photo files are left. Database callbacks are tested on a real database too: an on-disk one that is
   closed and reopened for the catalogue loader (`CatalogueDatabaseCallbackTest`). A database an older release left
   behind is built from its exported schema (`testing/ExportedSchemas.kt`) and opened through the app's builder

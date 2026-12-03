@@ -81,6 +81,10 @@ interface LoyaltyCardDao {
     @Query("UPDATE loyalty_cards SET useCount = useCount + 1, lastUsedAt = :at WHERE id = :id")
     suspend fun recordUse(id: String, at: Instant)
 
+    /** Every card's row, once: what a backup reads (#19). */
+    @Query("SELECT * FROM loyalty_cards")
+    suspend fun all(): List<LoyaltyCardEntity>
+
     @Transaction
     @Query("SELECT * FROM loyalty_cards")
     fun getAllWithStore(): Flow<List<LoyaltyCardWithStore>>

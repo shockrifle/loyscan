@@ -84,6 +84,20 @@ interface StoreDao {
     @Query("SELECT * FROM stores")
     fun getAll(): Flow<List<StoreEntity>>
 
+    /** Every store, once: what a backup reads (#19). */
+    @Query("SELECT * FROM stores")
+    suspend fun all(): List<StoreEntity>
+
+    /**
+     * Sets the store's logo and how it is drawn only while it has none (#19: an import never replaces the user's own);
+     * returns the rows changed, 0 for a store with a logo or an unknown id.
+     */
+    @Query(
+        "UPDATE stores SET logo = :logo, logoStyle = :style, logoTint = :tint, logoOutline = :outline " +
+            "WHERE id = :id AND logo IS NULL"
+    )
+    suspend fun setLogoWhereNone(id: String, logo: String, style: LogoStyle?, tint: String?, outline: Boolean?): Int
+
     // Nullable on purpose: with a non-null type, Room throws when no row matches instead of emitting null.
     @Query("SELECT * FROM stores WHERE id = :id")
     fun getById(id: String): Flow<StoreEntity?>

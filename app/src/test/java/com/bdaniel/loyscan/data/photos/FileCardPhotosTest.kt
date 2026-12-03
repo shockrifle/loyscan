@@ -34,6 +34,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Base64
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 import java.util.zip.GZIPOutputStream
 
@@ -198,6 +199,75 @@ class FileCardPhotosTest {
         job.join()
 
         assertThat(directory.listFiles().orEmpty()).isEmpty()
+    }
+
+    @Test
+    fun importFile_storesTheBytesAsTheyAre_underANewName_andLeavesTheStreamOpen() = runTest { // #19: an archive's own file
+        var closed = false
+        val bytes = byteArrayOf(1, 2, 3, 4)
+        val from = object : java.io.FilterInputStream(bytes.inputStream()) {
+            override fun close() { closed = true }
+        }
+
+        val name = photos.importFile(from)
+
+        assertThat(photos.file(name).readBytes()).isEqualTo(bytes)
+        assertThat(directory.listFiles().orEmpty().map { it.name }).containsExactly(name)
+        assertThat(closed).isFalse()
+    }
+
+    @Test
+    fun importFile_thatFailsPartway_throws_andLeavesNoFile() = runTest { // #19
+        val failing = object : InputStream() {
+            private var sent = false
+
+            override fun read(): Int = if (sent) throw IOException("damaged archive") else 1.also { sent = true }
+        }
+
+        assertThrows(IOException::class.java) { runBlocking { photos.importFile(failing) } }
+
+        assertThat(directory.listFiles().orEmpty()).isEmpty()
+    }
+
+    @Test
+    fun importFile_cancelledWhileCopying_leavesNoFile() = runBlocking { // #19
+        val reading = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val slow = object : InputStream() {
+            private var sent = false
+
+            override fun read(): Int {
+                if (sent) return release.await().let { -1 }
+                sent = true
+                reading.countDown()
+                return 1
+            }
+        }
+        val job = launch(Dispatchers.Default) { photos.importFile(slow) }
+        val reached = reading.await(10, TimeUnit.SECONDS)
+
+        job.cancel()
+        release.countDown()
+        job.join()
+
+        assertThat(reached).isTrue()
+
+        assertThat(directory.listFiles().orEmpty()).isEmpty()
+    }
+
+    @Test
+    fun exportFile_writesTheStoredBytes() = runTest { // #19
+        val name = photos.importFile(byteArrayOf(9, 8, 7).inputStream())
+        val to = ByteArrayOutputStream()
+
+        photos.exportFile(name, to)
+
+        assertThat(to.toByteArray()).isEqualTo(byteArrayOf(9, 8, 7))
+    }
+
+    @Test
+    fun exportFile_ofAMissingPhoto_throws() = runTest { // #19
+        assertThrows(FileNotFoundException::class.java) { runBlocking { photos.exportFile("missing", ByteArrayOutputStream()) } }
     }
 
     @Test

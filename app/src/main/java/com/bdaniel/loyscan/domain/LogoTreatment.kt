@@ -1,6 +1,12 @@
 package com.bdaniel.loyscan.domain
 
-/** How a store's logo is drawn on its brand colour (#240), when As is would blend into it. */
+import kotlinx.serialization.Serializable
+
+/**
+ * How a store's logo is drawn on its brand colour (#240), when As is would blend into it. The names are in backup archives
+ * (#19), so renaming one breaks them.
+ */
+@Serializable
 enum class LogoStyle {
     /** The whole logo in [LogoTreatment.tint], its shape and inner detail kept by each pixel's brightness. */
     SINGLE_COLOUR,
