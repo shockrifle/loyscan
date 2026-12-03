@@ -83,9 +83,8 @@ class RoomBackup @Inject constructor(
             if (version < 1 || read.foreignEntries) return@withContext ImportResult.NotAnArchive
             val manifest = parse(read.manifest)?.takeIf { it.isWhole(copied.keys) } ?: return@withContext ImportResult.NotAnArchive
             ensureActive()
-            val (result, named) = db.withTransaction { write(manifest, copied) }
-            kept = named
-            result
+            // Kept inside the transaction: a cancel as it commits throws on its return, with the rows already in.
+            db.withTransaction { write(manifest, copied).also { (_, named) -> kept = named } }.first
         } catch (e: ZipException) {
             ImportResult.NotAnArchive
         } finally {

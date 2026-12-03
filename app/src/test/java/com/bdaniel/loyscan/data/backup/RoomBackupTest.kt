@@ -396,6 +396,41 @@ class RoomBackupTest {
     }
 
     @Test
+    fun anImportCancelledAsItsTransactionEnds_keepsTheFilesItsRowsName() = runBlocking { // review of #19
+        a.storeDao().insert(CUSTOM_STORE.copy(logo = fileInA("logo")))
+        a.loyaltyCardDao().insert(aLoyaltyCardEntity(id = cardId(1), storeId = CUSTOM_STORE.id, frontPhotoPath = fileInA("front")))
+        val archive = exported()
+        lateinit var job: kotlinx.coroutines.Job
+        var depth = 0
+        var committing = false
+        fun onStatement(sql: String) {
+            if (sql.startsWith("BEGIN")) depth++
+            if (sql == "TRANSACTION SUCCESSFUL" && depth == 1 && !committing) {
+                committing = true // the import's own transaction, the first outer one, is about to commit
+                job.cancel()
+            }
+            if (sql.startsWith("END TRANSACTION")) depth--
+        }
+        // A cancel as the import's transaction commits: the rows are in, and the transaction's return is cancelled.
+        val cancelling = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
+            .setQueryCallback({ sql, _ -> onStatement(sql) }, Runnable::run)
+            .build()
+        try {
+            job = launch(Dispatchers.Default, start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                RoomBackup(cancelling, photosB).import(archive.inputStream())
+            }
+            job.start()
+            job.join()
+
+            val cards = RoomLoyaltyCardRepository(cancelling.loyaltyCardDao(), Clock.systemUTC(), photosB).getAllWithStore().first()
+            val named = cards.flatMap { listOfNotNull(it.frontPhotoPath, it.store.logo) }.toSet()
+            assertThat(dirB.list().orEmpty().toSet()).isEqualTo(named) // all or nothing, never rows without their files
+        } finally {
+            cancelling.close()
+        }
+    }
+
+    @Test
     fun aCancelledImport_importsNothing_andLeavesNoFiles() = runBlocking {
         val archive = zip(
             "$PHOTOS_FOLDER$HAND_FRONT" to ByteArray(64 * 1024) { it.toByte() },
