@@ -5,28 +5,33 @@ import java.io.File
 import org.junit.Test
 
 /**
- * A failing test prints its exception's message in Gradle's console, without a stack trace (#262), so an agent reads
- * why a test failed from the build output instead of opening the XML report. Gradle's own output would be the real
- * seam, but a JVM test inside the gate can't run Gradle; this reads the Test configuration in `app/build.gradle.kts`
- * instead, with comments taken out so a comment naming a setting doesn't pass. The settings' output was checked by
- * hand on a throwaway failing test (wiki/workflows/tdd.md, "Running and reading coverage").
+ * A failing test prints its exception's class and message in Gradle's console, without a stack trace (#262), and the
+ * message on one line, its line breaks shown as ` ⏎ ` (#280): an agent shell's output filter keeps only the first
+ * indented line under a `FAILED` line, and a Compose assertion's `Reason:` is on its second line. Gradle's own output
+ * would be the real seam, but a JVM test inside the gate can't run Gradle; this reads the Test configuration in
+ * `app/build.gradle.kts` instead, with comments taken out so a comment naming a setting doesn't pass. It checks that
+ * the settings are there, not what the listener prints: the printed lines were checked by hand on throwaway failing
+ * tests (wiki/workflows/tdd.md, "Running and reading coverage").
  */
 class TestLoggingTest {
 
     @Test
-    fun failingTests_printTheirMessage_withoutAStackTrace() {
-        val testLogging = block(block(buildScript(), "unitTests.all {"), "testLogging {")
+    fun gradlesOwnFailureLines_areOff() {
+        assertWithMessage("unitTests.all { … } in app/build.gradle.kts turns Gradle's own test events off")
+            .that(unitTestsAll().lines().map { it.trim() })
+            .contains("it.testLogging.events = emptySet()")
+    }
 
-        listOf(
-            "events(TestLogEvent.FAILED)",
-            "exceptionFormat = TestExceptionFormat.FULL",
-            "showStackTraces = false",
-            "showCauses = false",
-        ).forEach { setting ->
-            assertWithMessage("unitTests.all { testLogging { … } } in app/build.gradle.kts sets $setting")
-                .that(testLogging.lines().map { it.trim() })
-                .contains(setting)
-        }
+    @Test
+    fun aTestListener_printsEachFailure_withItsMessageOnOneLine() {
+        val unitTestsAll = unitTestsAll()
+
+        listOf("it.addTestListener(", "override fun afterTest(", "override fun afterSuite(", ".joinToString(\" ⏎ \")")
+            .forEach { code ->
+                assertWithMessage("unitTests.all { … } in app/build.gradle.kts has $code")
+                    .that(unitTestsAll)
+                    .contains(code)
+            }
     }
 
     @Test
@@ -46,6 +51,9 @@ class TestLoggingTest {
             .that(withoutComments(text))
             .isEqualTo("x {\n  \n  y = 1 \n}\n")
     }
+
+    /** The `unitTests.all { … }` block of [buildScript]. */
+    private fun unitTestsAll(): String = block(buildScript(), "unitTests.all {")
 
     /** `app/build.gradle.kts` with line endings as LF and `//` comments removed. Tests run with `app/` as their directory. */
     private fun buildScript(): String = withoutComments(File("build.gradle.kts").readText())

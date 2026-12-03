@@ -18,7 +18,8 @@ also put Gradle's output into an agent's context: an agent spent tokens on it, a
 Two findings on the same day (#262):
 - Gradle's console showed a failing test only as `FAILED` and the exception's class with its file and line, never
   the message, so an agent opened the XML report or ran the class again. `testLogging` in `app/build.gradle.kts` now
-  prints the message, with no stack trace (`TestLoggingTest`, [[tdd]]).
+  prints the message, with no stack trace (`TestLoggingTest`, [[tdd]]). Since #280 a test listener prints it on one
+  line, its line breaks shown as ` ⏎ `, since the filter below keeps only the first indented line under `FAILED`.
 - Some agent shells rewrite `./gradlew …` to an output filter that prints only the result and the failures, and
   `rtk` is one of them. Such a hook skips a command with an inline env prefix (`JAVA_HOME=… ./gradlew`), a pipe
   (`| tail`), or several commands and a heredoc in one call. The habits the docs taught (set `JAVA_HOME` inline, pipe
