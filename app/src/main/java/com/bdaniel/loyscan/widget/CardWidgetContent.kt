@@ -33,9 +33,11 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.bdaniel.loyscan.R
+import com.bdaniel.loyscan.openAppIntent
 import com.bdaniel.loyscan.openCardIntent
 import com.bdaniel.loyscan.ui.theme.Spacing
 
@@ -48,7 +50,8 @@ import com.bdaniel.loyscan.ui.theme.Spacing
  * ([widgetTileShape], #216); it fills its cell, and its height comes from that real width (`res/layout/widget_tile.xml`),
  * so a layout shown wider or narrower than it was made for keeps its tiles' shape.
  * From Android 12 the tiles' corners nest in the widget background's rounded corners ([widgetTileCornerRadius], #182);
- * before it, the widget and its tiles are square. Empty until the first card is added.
+ * before it, the widget and its tiles are square. With no cards it says so instead, and a tap opens LoyScan ([NoCards],
+ * #103).
  */
 @Composable
 fun CardWidgetContent(tiles: List<WidgetTile>, pictures: Map<String, Bitmap> = emptyMap()) {
@@ -60,14 +63,18 @@ fun CardWidgetContent(tiles: List<WidgetTile>, pictures: Map<String, Bitmap> = e
     }
     val backgroundRadius = widgetBackgroundRadius()
     val cornerRadius = widgetTileCornerRadius(backgroundRadius)
+    val background = GlanceModifier
+        .fillMaxSize()
+        .appWidgetBackground()
+        .cornerRadius(backgroundRadius ?: 0.dp)
+        .background(GlanceTheme.colors.widgetBackground)
+    if (tiles.isEmpty()) {
+        NoCards(background.clickable(actionStartActivity(openAppIntent(context))))
+        return
+    }
     LazyVerticalGrid(
         gridCells = GridCells.Fixed(widgetColumns(width)),
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .appWidgetBackground()
-            .cornerRadius(backgroundRadius ?: 0.dp)
-            .background(GlanceTheme.colors.widgetBackground)
-            .padding(WIDGET_HALF_SPACING),
+        modifier = background.padding(WIDGET_HALF_SPACING),
     ) {
         items(tiles, itemId = { it.cardId.hashCode().toLong() }) { tile ->
             Box(modifier = GlanceModifier.fillMaxWidth().padding(WIDGET_HALF_SPACING)) {
@@ -148,6 +155,21 @@ private fun LabelOnScrim(label: String) {
         ) {
             Text(text = label, style = TextStyle(color = ColorProvider(Color.White)), maxLines = 1)
         }
+    }
+}
+
+/**
+ * "No cards yet", centred on the widget's background, which opens LoyScan when tapped (#103). Only the short line, not
+ * My cards' hint under it, so it fits the narrowest widget.
+ */
+@Composable
+private fun NoCards(modifier: GlanceModifier) {
+    Box(modifier = modifier.padding(Spacing.s), contentAlignment = Alignment.Center) {
+        Text(
+            text = LocalContext.current.getString(R.string.no_cards_yet),
+            style = TextStyle(color = GlanceTheme.colors.onSurface, textAlign = TextAlign.Center),
+            maxLines = 2,
+        )
     }
 }
 

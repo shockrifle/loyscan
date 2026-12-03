@@ -103,7 +103,12 @@ All paths are under `app/src/main/java/com/bdaniel/loyscan/` unless written in f
   nothing is cut or stretched, but such a widget can show two columns where one fits, or the other shape. A card-ratio Glance `Image` that
   fills the cell was tried for the height before #216 and failed: Glance's `Image` doesn't set `adjustViewBounds`, so it
   kept its intrinsic height. Each
-  tile's `clickable` is `actionStartActivity(openCardIntent(…))`. At its narrowest (110dp) the widget can't be resized
+  tile's `clickable` is `actionStartActivity(openCardIntent(…))`. **With no cards** (#103) the widget shows "No cards
+  yet" (`R.string.no_cards_yet`, My cards' empty-state title, so it is in Hungarian too) centred on the same rounded
+  background, in `GlanceTheme.colors.onSurface`, at most two lines, and a tap anywhere on it opens LoyScan
+  (`actionStartActivity(openAppIntent(…))`). The owner chose both while planning #103 (2026-12-03): the short line only,
+  not My cards' hint under it, so it fits the narrowest widget, and a tap that opens the app, where a card is added. Not
+  checked on a device yet: how the line reads in light and dark mode, with dynamic colour, at 110dp and in Hungarian. At its narrowest (110dp) the widget can't be resized
   below one square tile's height: `minResizeHeight` is 110dp, a 102dp tile and its 4dp edges (`res/xml/card_widget_info.xml`,
   #216; 90dp for a card tile since #108, 40dp before, a thin strip). A wider one-column widget has taller tiles, so
   resized to 110dp it cuts its tile (a 127dp one has a 119dp square tile and needs 127dp); the launcher has no per-width
@@ -163,6 +168,8 @@ navigation (the share flow, [[add-card]], #77). The widget follows that pattern 
 - `openCardIntent(context, cardId, color)` (`MainActivity.kt`) builds an explicit `Intent` to `MainActivity`
   with the card id and its store colour as extras (`EXTRA_OPEN_CARD_ID`, `EXTRA_OPEN_CARD_COLOR`) and
   `FLAG_ACTIVITY_SINGLE_TOP`. The widget wraps it in `actionStartActivity`.
+- `openAppIntent(context)` (`MainActivity.kt`, #103) is the empty widget's tap: the same explicit `SINGLE_TOP` intent
+  with no extras, so it brings LoyScan forward as it is and opens no card.
 - `Intent.openCard()` reads them back, returning `null` for a non-widget intent or one reopened from recents
   (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`, as `sharedPicture()` does). The colour may be empty; the [[card-detail]]
   route tolerates an empty or malformed one.
@@ -238,7 +245,9 @@ Glance's `@layout/glance_default_loading_layout` as the initial layout). Glance 
   read through `ColorProvider.getColor`); no initials and no store name; its label white on a dark and a light
   brand colour alike, in a box whose only background is the scrim drawable, aligned to the bottom; the drawable runs
   top to bottom from clear to `PHOTO_LABEL_SCRIM`; a labelled tile without a logo has no scrim; a tile
-  whose logo didn't decode shows the initials. Since #185: a tile with a photo shows that bitmap cropped
+  whose logo didn't decode shows the initials. Since #103: with no cards, "No cards yet" at 110 × 110 and 300 × 200dp, with
+  one clickable node, the start of `MainActivity` (`theNoCardsMessage_opensLoyScan`; the matcher compares the activity,
+  not the extras), the 12dp background at API 32 and a square one at API 29; with cards, no message. Since #185: a tile with a photo shows that bitmap cropped
   (`ContentScale.Crop`), filling the tile with no padding, and no logo, initials or store name; its label white on the
   scrim on a dark and a light brand colour; a tile without a photo, or whose photo didn't decode, shows its logo, else its
   initials.
@@ -263,7 +272,8 @@ Glance's `@layout/glance_default_loading_layout` as the initial layout). Glance 
   card flow emits then (the `@Transaction` query observes the stores table). Since #185 it fires when "Show photo on
   widget" is turned on or off on a card with a front photo (`refresh_runsWhenACardsShowPhotoOnWidgetIsToggled`), and
   not when it changes on a card without one or only My cards' switch changes.
-- `OpenCardIntentTest` — the intent round-trips, and is `null` for a bare intent or one from recents.
+- `OpenCardIntentTest` — the intent round-trips, and is `null` for a bare intent or one from recents; `openAppIntent`
+  targets `MainActivity`, is `SINGLE_TOP` and opens no card (#103).
 - `WidgetTapOpensCardTest` — end to end: `MainActivity` launched **cold** by `openCardIntent` opens that card's
   detail (the dead-process case), a **warm** `onNewIntent` opens it while the app runs, and one for card B over card
   A's screen shows B (#213). Mirrors `ShareToLoyScanTest`.
@@ -279,7 +289,6 @@ the logic it drives is tested above ([[2026-10-09-coverage-gate-kover]]).
 
 ## Not done yet (this slice)
 
-- No empty-state message: a widget with no cards shows nothing.
 - The live-update trigger only observes while the app process is alive. Cards change only through the running app,
   so that covers every real change; a widget added while the app is dead renders current cards when it is next shown.
 - The on-device checks above (live refresh, warm/repeat tap, a tile opening its own card) were the open part of
