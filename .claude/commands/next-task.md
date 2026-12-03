@@ -1,13 +1,13 @@
 ---
-description: Pick the next GitHub issue, plan it with a plan critic, implement it test-first on a branch, get the PR reviewed by an independent Sonnet subagent, fix the findings, merge after green CI and update the issue
+description: Pick the next GitHub issue, settle its open decisions, plan it with a plan critic, implement it test-first on a branch, get the PR reviewed by an independent Sonnet subagent, fix the findings, merge after green CI and update the issue
 argument-hint: "[issue #n] [notes]"
 ---
 
 Take the next LoyScan task from GitHub Issues all the way to a merged, reviewed pull request. Target / notes:
 `$ARGUMENTS`
 
-The loop is: **pick → refine (assessor, my decisions) → plan (critic, my confirmation) → implement on a branch → PR → independent review → fix with
-the reviewer → merge after green CI → update the issue.** Running this command authorizes, for this task only:
+The loop is: **pick → refine (assessor, my decisions) → plan (critic, my confirmation) → implement on a branch → PR
+→ independent review → fix with the reviewer → merge after green CI → update the issue.** Running this command authorizes, for this task only:
 creating the branch, pushing it (including `--force-with-lease` after a rebase onto `master`), opening the PR,
 merging it when every gate in step 7 is green, and the issue comment at the end. Anything else that is
 outward-facing (new issues, editing an issue's scope or labels, touching other PRs) needs my go-ahead. Why the flow
@@ -49,7 +49,8 @@ them with AskUserQuestion: the recommended one first, each with a one-line reaso
 
 - **Readiness.** Follow `.claude/skills/refine/SKILL.md` (`/refine`) for the issue: an assessor subagent checks it,
   and I settle its open decisions before you plan. Plan from the issue as it stands afterwards.
-- `gh issue view <n> --comments`. Read the root `CLAUDE.md`, `wiki/CLAUDE.md`, `wiki/architecture.md` (the
+- `gh issue view <n>` and `gh issue view <n> --comments` (outside a terminal it prints only the comments). Read the
+  root `CLAUDE.md`, `wiki/CLAUDE.md`, `wiki/architecture.md` (the
   worked example is the template for new features), `wiki/workflows/tdd.md`, and the wiki pages for the area
   (from `wiki/index.md`), including the Open items in `wiki/hacks/_index.md` and `wiki/tech-debt/_index.md`.
 - List the acceptance criteria. A question that still comes up while planning is mine: ask me before writing code.

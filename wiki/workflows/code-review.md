@@ -85,6 +85,10 @@ Why it is set up this way:
   same "verified, not obeyed" rule as `/review-fix`, plus a way for the reviewer to answer back.
 - **Running the command authorizes the branch, its push, the PR, the merge and the issue comment**, for that
   task only. Creating new issues or touching other PRs still needs confirmation.
+- **The issue assessor** is `.claude/agents/issue-assessor.md`, run by `/refine` before the plan exists: Sonnet at
+  high effort, Read, Glob and Grep only, and the issue as its whole prompt, so it reads the issue as written rather
+  than as the planning session would fill it in. Its model isn't checked; the plan critic backs it up
+  ([[2026-12-03-assess-issue-readiness-on-pick]]).
 - **The plan critic** is `.claude/agents/plan-critic.md`: its definition asks for Sonnet at high effort, and gives
   it only Read, Glob and Grep, so it can't change anything. `/next-task` checks the model it really ran on with
   [[reviewer-model]] and reports a mismatch, without blocking on it (not yet checked on a real run, 2026-11-09). Its prompt is the issue and the plan, nothing else, for the same reason as the
@@ -93,7 +97,7 @@ Why it is set up this way:
   session revises the plan, then shows the user the seams and the findings it rejected. A wrong seam costs a
   rewrite once the code exists, which is why the user confirms the plan before implementation and isn't only
   told about it.
-- **`/next-task` stops both subagents when their work is over** (TaskStop): the plan critic once its model is
+- **`/next-task` stops its subagents when their work is over** (TaskStop): the assessor once it reports, the plan critic once its model is
   checked, the reviewer once every merge gate has passed, before the merge. A subagent that starts a background task
   of its own (a gate run, a CI watch) otherwise stays alive after handing back its report; on #181 the reviewer kept
   running after the merge until the user asked for it to be stopped (#207).
