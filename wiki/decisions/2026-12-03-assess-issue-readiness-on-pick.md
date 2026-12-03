@@ -10,8 +10,8 @@ How it runs: [[agent-skills]], [[code-review]].
 ## Context
 
 Ideas are filed as issues before they are thought through: #19–#23 are one-line stubs with no criteria, and a shaped
-issue can still leave a decision inside a criterion (#236: "the shape between 120dp and the card ratio is agreed
-before coding"). `/next-task` step 2 said only "ask me" when a criterion wasn't testable or a decision was open; the
+issue can still leave a decision inside a criterion (#236, before `/refine` rewrote it on 2026-12-03: "the shape
+between 120dp and the card ratio is agreed before coding"). `/next-task` step 2 said only "ask me" when a criterion wasn't testable or a decision was open; the
 agent about to implement the issue is the one least inclined to notice, and the plan critic sees the issue only next
 to a plan already built on it. `grilling` and `/to-tickets` existed but nothing decided when an issue needed them.
 `/next-task` was 186 lines and growing.
@@ -19,7 +19,7 @@ to a plan already built on it. `grilling` and `/to-tickets` existed but nothing 
 ## Options considered
 
 - **An inline readiness step in `/next-task`.** One flow, about 30 more lines in a command that was already long.
-- **A separate `/refine` skill that `/next-task` points at** (chosen). `/next-task` grows by three lines; `/refine`
+- **A separate `/refine` skill that `/next-task` points at** (chosen). `/next-task` grows by one bullet; `/refine`
   also runs alone on an issue just filed.
 - **Refine only when tickets are filed** (`/to-tickets`). Leaves the open stubs as they are, and `/next-task` would
   trust a backlog it can't check.

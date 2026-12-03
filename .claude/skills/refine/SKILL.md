@@ -23,9 +23,11 @@ with planning when step 4 ends.
 ## 2. Act on the verdict
 
 - **READY**: say so in one line, with any note worth keeping. Done; skip to step 4.
-- **BLOCKED**: name the blocker and stop. Under `/next-task`, offer the next candidate instead.
+- **BLOCKED**: name the blocker and stop. Under `/next-task` with an issue it picked, offer the next candidate
+  instead; with an issue you were given, stop and report.
 - **TOO BIG**: offer (AskUserQuestion) the assessor's first slice, refined in this run, or splitting it with
-  `/to-tickets <n>`, which the user starts. A slice carries on to step 3 with only its own findings.
+  `/to-tickets <n>`, which the user starts. A slice carries on to step 3 with only its own findings; the rest of
+  the scope stays in the body, under a heading of its own, for a later run or `/to-tickets`.
 - **NEEDS DECISIONS**: step 3.
 
 ## 3. Grill
@@ -33,6 +35,7 @@ with planning when step 4 ends.
 Invoke the `grilling` skill on the issue. Its first frontier is the verified findings: each open decision as a
 question with the assessor's alternatives, each untestable criterion with its proposed rewrite to accept or change.
 The grill is done when every finding is decided or the user dismissed it, and nothing it opened is left unasked.
+Skip grilling's "Writing it down": step 4 writes the outcome.
 
 ## 4. Write it back
 
