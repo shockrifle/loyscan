@@ -57,4 +57,8 @@ merge without clashes. The owner settled the open points in a grilling session o
 - The archive leaves the app's private storage ([[2026-11-03-card-photos-as-private-files]]) by the user's choice. It
   doesn't change [[2026-11-05-no-cloud-backup-in-v1]]: nothing goes to a cloud unless the user saves the file there. The
   privacy policy says so ([[google-play]]).
+- The files an import keeps are recorded inside its transaction: a cancel as it commits throws on the transaction's
+  return with the rows already in, and deleting their files then left cards without photos (found in review, test
+  `RoomBackupTest.anImportCancelledAsItsTransactionEnds_keepsTheFilesItsRowsName`). The other way round, a commit
+  that fails after that leaves copies no row names, for the photo sweep to delete a day later ([[card-photos]]).
 - Importing other apps' formats is #291; CSV and encryption are not planned.

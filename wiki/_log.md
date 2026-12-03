@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-03 · an import keeps the files its committed rows name even when cancelled as it commits (review of #295) · [[2026-12-03-card-backup-archive]] · #19
 - 2026-12-03 · export and import of the cards on Settings; privacy policy gains the export bullet; new fakes and picker seams · [[backup-and-restore]], [[settings]], [[google-play]], [[tdd]], [[architecture]], [[glossary]], [[index]], [[features/_index|features]] · #19
 - 2026-12-03 · backup archive format and import rules decided; `RoomBackup` export/import and `CardPhotos.importFile`/`exportFile` described · [[2026-12-03-card-backup-archive]], [[decisions/_index|decisions]], [[architecture]], [[card-photos]] · #19
 - 2026-12-03 · the list's Settings gear opens a new Settings screen; About moves from the list's top bar into it · [[settings]], [[about]], [[card-list]], [[google-play]], [[index]], [[features/_index|features]] · #19
