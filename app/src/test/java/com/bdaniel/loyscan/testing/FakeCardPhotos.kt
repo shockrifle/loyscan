@@ -1,6 +1,8 @@
 package com.bdaniel.loyscan.testing
 
 import android.net.Uri
+import java.io.InputStream
+import java.io.OutputStream
 import com.bdaniel.loyscan.data.photos.CardPhotos
 import com.bdaniel.loyscan.data.photos.PhotoCapture
 import com.bdaniel.loyscan.data.photos.PhotoCrop
@@ -105,6 +107,24 @@ class FakeCardPhotos(vararg stored: String) : CardPhotos {
         existsCalls += name
         existsGate?.await()
         return name in stored
+    }
+
+    /** The files imported from a backup archive so far, in order, as read; an import is named `imported-1`, `imported-2`… */
+    val imported = mutableListOf<ByteArray>()
+
+    override suspend fun importFile(from: InputStream): String {
+        importGate?.await()
+        importFailure?.let { throw it }
+        imported += from.readBytes()
+        return "imported-${imported.size}".also { stored += it }
+    }
+
+    /** What [exportFile] writes for a stored name: these bytes, else the name's own bytes. */
+    val contents = mutableMapOf<String, ByteArray>()
+
+    override suspend fun exportFile(name: String, to: OutputStream) {
+        if (name !in stored) throw java.io.FileNotFoundException(name)
+        to.write(contents[name] ?: name.toByteArray())
     }
 
     /** The captures made so far, in order. */

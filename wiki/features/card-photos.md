@@ -165,7 +165,9 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   - deleting a card from its screen ([[card-detail]]);
   - deleting cards by multi-select ([[card-list]]);
   - deleting a custom store with its cards ([[edit-store]]), its logo too;
-  - replacing or removing a store's logo (`StoreRepository.setLogo`).
+  - replacing or removing a store's logo (`StoreRepository.setLogo`);
+  - an import that refuses the archive, fails or is cancelled, or skips the card or logo a copied file belongs to
+    (`RoomBackup.import`, [[2026-12-03-card-backup-archive]]).
 
   A catalogue store can't be deleted, so its cards' photos stay.
 
@@ -219,6 +221,9 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   `CardPhotoSweepCallbackTest.reopen_keepsAnOldLogoAStoreNames`.
 - `CardPhotoSweepCallbackTest` (on-disk database, closed and reopened), `DatabaseModuleTest.opening_sweepsAnOldPhotoNoCardNames`,
   `FileCardPhotosTest.deleteUnnamed_…`, `exists_…` (a name that isn't a photo name is `false`, not a throw, #87), `delete_skipsANameThatIsntAPhotoName_…`; `CardFormViewModelTest.aPickedPhotoWhoseFileIsGone_isNotSaved`.
+- A backup archive (#19): `CardPhotos.importFile` copies an archive's file in as it is, under a new name, and
+  `exportFile` writes one out (`FileCardPhotosTest.importFile_…`, `exportFile_…`: a failure or cancel leaves no file).
+  `RoomBackupTest` checks the files an import leaves: one per added photo and applied logo, none after a refusal.
 - `BackupRulesTest`: cloud backup excludes every domain and includes nothing (Android 12+); the 10–11 rules are
   include-only with every include gated to device-to-device transfer, which carries every domain, the photos included.
 - `data/photos/FileCardPhotosTest` (native graphics, real pixels, #88). A stored photo goes through `stage` then `crop`
