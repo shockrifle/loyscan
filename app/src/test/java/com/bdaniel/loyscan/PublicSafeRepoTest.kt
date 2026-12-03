@@ -161,7 +161,7 @@ class PublicSafeRepoTest {
         /** SHA-256 of https://www.gnu.org/licenses/gpl-3.0.txt with LF line ends. */
         const val GPL_3_0_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
 
-        /** Files under .claude/skills written here, not adapted: none yet. */
-        val OWN_WORK = emptySet<String>()
+        /** Files under .claude/skills written here, not adapted. */
+        val OWN_WORK = setOf(".claude/skills/refine/SKILL.md")
     }
 }
