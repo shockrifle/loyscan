@@ -238,6 +238,14 @@ fun SharedTransitionScope.DetailScreen(
                                     modifier = Modifier.padding(top = Spacing.xs),
                                 )
                             }
+                        } else if (card.barcodeContent.isNotEmpty()) {
+                            // Too long for every format the card screen can draw readably (#285); the number is below.
+                            // Empty content is a card not loaded yet.
+                            Text(
+                                text = stringResource(R.string.barcode_too_long),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = Spacing.xl),
+                            )
                         }
                         CopyableNumber(
                             number = card.displayNumber,

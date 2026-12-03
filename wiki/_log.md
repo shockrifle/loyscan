@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-03 · the card screen says a number too long for any barcode can't be shown as one, instead of drawing nothing without a word · [[card-detail]], [[zxing-core]] · #285
 - 2026-12-03 · the card form says a valid number too long for a readable 1D barcode is too long (`NumberCheck.TooLongForFormat`), not invalid · [[add-card]], [[2026-10-22-custom-stores]], [[2026-12-03-linear-barcode-width-limit]] · #285
 - 2026-12-03 · a 1D barcode wider than 592 modules falls back like content its format can't hold; `encode` is `null` for content too long for QR too · [[zxing-core]], [[2026-12-03-linear-barcode-width-limit]], [[decisions/_index|decisions]] · #285
 - 2026-12-03 · zxing-core: GS1-128 and Codabar's lack of a length limit now cite a test; a Code 128 drawn from very long content is noted as unreadable (review of #284) · [[zxing-core]] · #36

@@ -20,7 +20,7 @@ Java, no Android or network code. Only its writers are used, in `BarcodeEncoder`
   holds 2953 bytes or 7089 digits, so 7090 digits are drawn in nothing (`contentTooLongForQr_encodesNothing`), and
   2953 Latin-1 letters are drawn as QR from every format (as GS1 QR on a GS1 QR card, its own format) and 2954 are not
   drawn at all (`contentAtQrByteCapacity_fallsBackToQr`, `contentNoFormatCanHold_encodesNothing`); text beyond
-  Latin-1 goes in as UTF-8 bytes, so it holds fewer letters. The detail screen then draws no barcode ([[card-detail]]). It tries the
+  Latin-1 goes in as UTF-8 bytes, so it holds fewer letters. The card screen then draws no barcode and says the number is too long to show as one ([[card-detail]]). It tries the
   card's format, then `CODE_128`, then `QR_CODE` (#4); for a GS1 format
   (`BarcodeFormat.isGs1`) whose content is a GS1 element string (`Gs1.humanReadable`) `GS1_128`, then `GS1_QR_CODE`,
   so GS1 data keeps its mark (#45). Other content, e.g. a number typed for a DataBar store, falls back without an

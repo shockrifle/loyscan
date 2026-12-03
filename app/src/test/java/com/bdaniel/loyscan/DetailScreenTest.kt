@@ -680,6 +680,27 @@ class DetailScreenTest {
         setScreen(card = aLoyaltyCard(number = ""))
 
         composeRule.onNodeWithContentDescription("Barcode").assertDoesNotExist()
+        // Guard only: a card not yet loaded has empty content too, and says nothing about its barcode.
+        composeRule.onNodeWithText("This number is too long to show as a barcode.").assertDoesNotExist()
+    }
+
+    @Test
+    fun contentTooLongForAnyBarcode_showsTheNumberAndSaysTheBarcodeCantBeShown() { // #285
+        // QR 40-L holds 7089 digits; every 1D barcode of 7090 is far wider than the card screen draws readably.
+        val number = "1".repeat(7090)
+        setScreen(card = aLoyaltyCard(store = aStore(defaultBarcodeFormat = BarcodeFormat.QR_CODE), number = number))
+
+        composeRule.onNodeWithContentDescription("Barcode").assertDoesNotExist()
+        composeRule.onNodeWithText("This number is too long to show as a barcode.").assertIsDisplayed()
+        composeRule.onNodeWithText(number).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_contentTooLongForAnyBarcode_saysSoInHungarian() { // #285
+        setScreen(card = aLoyaltyCard(store = aStore(defaultBarcodeFormat = BarcodeFormat.QR_CODE), number = "1".repeat(7090)))
+
+        composeRule.onNodeWithText("Ez a szám túl hosszú ahhoz, hogy vonalkódként megjelenjen.").assertIsDisplayed()
     }
 
     @Test
