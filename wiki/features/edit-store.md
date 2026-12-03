@@ -22,7 +22,10 @@ Catalogue stores have no Edit button and can't be renamed, recoloured or deleted
   Until it has loaded, the form shows nothing (`CustomStoreState.ready`). The saved-state keys for the name and colour
   stay `null` until the user changes them, so a change survives process death and the store's own values aren't
   copied into them, as for [[edit-card]].
-- **Saving writes only what the form edits:** the name (trimmed, required), colour and `updatedAt` (now); the store's
+- **Saving writes only what the form edits:** the name (trimmed, required), colour and `updatedAt` (now, only when
+  the name or colour written differs from the store as stored; an edit that changes nothing keeps it, #57:
+  `CustomStoreViewModelTest.savingAnEditThatChangesNothing_keepsTheStoresUpdatedAt_andSaysItIsSaved`,
+  `aColourChangedAndChangedBack_keepsTheStoresUpdatedAt`, `aColourOnlyChange_movesUpdatedAt`); the store's
   `defaultBarcodeFormat` is written back as it was (`CustomStoreViewModelTest.savingAnEdit_writesTheNewNameAndColour_keepsTheStoresType_andSaysItIsSaved`,
   `CustomStoreScreenTest.theEditStoreForm_asksForNoBarcodeType`). `StoreDao.updateCustom` is an `UPDATE … WHERE id = :id AND isCustom = 1`, so a catalogue store
   is never changed through it, whatever the caller passes; the catalogue loader owns those rows ([[store-catalogue]]).

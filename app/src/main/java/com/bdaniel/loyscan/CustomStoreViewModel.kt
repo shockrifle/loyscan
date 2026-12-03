@@ -285,9 +285,12 @@ class CustomStoreViewModel @Inject constructor(
         val store = when (edited) {
             // Where its typed cards start (#187); an edited store keeps its own.
             Edited.New -> Store.EMPTY.copy(id = UUID.randomUUID().toString(), isCustom = true, defaultBarcodeFormat = BarcodeFormat.CODE_128)
-            is Edited.Found -> edited.store
+                .copy(name = name, color = inputs.color, updatedAt = clock.instant())
+            // An edit that writes the store as it is keeps its updatedAt (#57).
+            is Edited.Found -> edited.store.copy(name = name, color = inputs.color)
+                .let { if (it == edited.store) it else it.copy(updatedAt = clock.instant()) }
             Edited.Loading, Edited.Gone -> return
-        }.copy(name = name, color = inputs.color, updatedAt = clock.instant())
+        }
         progress.value = Progress(saving = true)
         // Named before the save starts, so a form restored while it runs doesn't delete it on Discard (#188, as #141).
         val logo = if (edited is Edited.New) savedStateHandle.get<String>(NEW_LOGO) else null
