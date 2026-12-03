@@ -483,6 +483,41 @@ class DetailScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring: line heights as on a device
+    fun onAPhoneInLandscape_theLabelAndStoresName_shareOneLine_labelFirst_16dpAboveTheBarcode() { // #234
+        setScreen()
+
+        val label = composeRule.onNodeWithText("Gold card").getUnclippedBoundsInRoot()
+        val store = composeRule.onNodeWithText("Test Store").getUnclippedBoundsInRoot()
+        val surface = composeRule.onNodeWithTag(BARCODE_SURFACE_TAG).getUnclippedBoundsInRoot()
+
+        assertThat(store.top.value).isLessThan(label.bottom.value)
+        assertThat(label.top.value).isLessThan(store.bottom.value)
+        assertThat(label.right.value).isAtMost(store.left.value + 0.5f)
+        assertThat((surface.top - maxOf(label.bottom, store.bottom)).value).isWithin(1f).of(16f)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring: line heights as on a device
+    fun onAShortPhoneInLandscape_a1dBarcodeAndTheNumber_areAboveTheNavigationBar() { // #234
+        var view: android.view.View? = null
+        setScreen(
+            card = cardIn(BarcodeFormat.EAN_13, number = "5901234123457").copy(label = "Gold card"),
+            wrap = { content -> view = LocalView.current; content() },
+        )
+        sendSystemBars(view)
+
+        val screen = composeRule.onRoot().getUnclippedBoundsInRoot()
+        val surface = composeRule.onNodeWithTag(BARCODE_SURFACE_TAG).getUnclippedBoundsInRoot()
+        val number = composeRule.onNodeWithText("5901234123457").getUnclippedBoundsInRoot()
+
+        assertThat(surface.bottom.value).isAtMost(number.top.value)
+        assertThat(number.bottom.value).isAtMost(screen.bottom.value - 24f + 0.5f)
+    }
+
+    @Test
     @Config(qualifiers = "w320dp-h470dp-port")
     fun aShortPortraitWindow_keepsTheFullBand() { // #234: only a phone in landscape gets the slim band
         assertTheBandsLayout(statusBar = 24.dp)

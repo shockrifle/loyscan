@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -159,6 +160,9 @@ fun SharedTransitionScope.DetailScreen(
     val barcode = remember(card.barcodeContent, card.barcodeFormat) {
         BarcodeEncoder.encode(card.barcodeContent, card.barcodeFormat)
     }
+    // A phone in landscape: the band is one slim row and the sheet's top is tighter, so the barcode and the number
+    // fit the short screen (#234).
+    val landscape = isPhoneInLandscape()
     var scanMode by rememberSaveable { mutableStateOf(false) }
     /** The side whose photo is shown full screen (#10), kept through a rotation. */
     var openPhoto by rememberSaveable { mutableStateOf<CardPhotoSide?>(null) }
@@ -181,7 +185,7 @@ fun SharedTransitionScope.DetailScreen(
             topBar = {
                 StoreBand(
                     store = card.store,
-                    slim = isPhoneInLandscape(),
+                    slim = landscape,
                     brandColor = brandColor,
                     onBack = { directions.toBack() },
                     // Edit needs the card's id, which is empty until Room emits.
@@ -217,13 +221,34 @@ fun SharedTransitionScope.DetailScreen(
                             .padding(Spacing.l),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        card.label?.let { Text(text = it, style = MaterialTheme.typography.titleMedium) }
-                        Text(text = card.store.name)
+                        if (landscape) {
+                            // Side by side on one line, each cut short rather than wrapped (#234).
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                                card.label?.let {
+                                    Text(
+                                        text = it,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                                    )
+                                }
+                                Text(
+                                    text = card.store.name,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                                )
+                            }
+                        } else {
+                            card.label?.let { Text(text = it, style = MaterialTheme.typography.titleMedium) }
+                            Text(text = card.store.name)
+                        }
                         if (barcode != null) {
                             val showFullScreen = stringResource(R.string.show_full_screen)
                             Box(
                                 modifier = Modifier
-                                    .padding(top = Spacing.xl)
+                                    .padding(top = if (landscape) Spacing.l else Spacing.xl)
                                     .fillMaxWidth()
                                     // White whatever the theme, with a margin for the quiet zone: scanners need it.
                                     .background(Color.White, MaterialTheme.shapes.medium)
