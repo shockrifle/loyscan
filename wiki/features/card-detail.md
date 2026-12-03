@@ -27,8 +27,9 @@ UUID string.
   phone. On a phone in landscape (#234, [[2026-12-03-landscape-card-band]]) the band is only the 48dp row: the box is
   `SLIM_BAND_LOGO_HEIGHT` (40dp) tall, centred in the row (`isPhoneInLandscape()`, `ui/ScreenEffects.kt`; a short
   portrait window keeps the full band). Tests: `onAPhoneInLandscape_theBandIsOneSlimRow_withA40dpLogoCentredBetweenTheButtons`,
-  `onAPhoneInLandscape_aStoreWithoutALogo_showsItsInitialsInTheSlimBand`, `aShortPortraitWindow_keepsTheFullBand`. There the sheet's label and store name share one line, label first, each
-  cut short with "…" rather than wrapped, and the barcode's surface sits 16dp (`Spacing.l`) below them, not 24dp: on a
+  `onAPhoneInLandscape_aStoreWithoutALogo_showsItsInitialsInTheSlimBand`, `aShortPortraitWindow_keepsTheFullBand`, `aTabletInLandscape_keepsTheFullBand_andTheTitleOnTwoLines`. There the sheet's label and store name share one line, label first, each
+  cut short with "…" rather than wrapped (`OneLine`: neither is cut below half the line while the other leaves it room;
+  `onAPhoneInLandscape_aLongStoreName_takesTheRoomAShortLabelLeaves_onOneLine`), and the barcode's surface sits 16dp (`Spacing.l`) below them, not 24dp: on a
   360dp-tall phone with its status and navigation bars, a 1D barcode and the number are on screen without a scroll
   (`onAPhoneInLandscape_theLabelAndStoresName_shareOneLine_labelFirst_16dpAboveTheBarcode`,
   `onAShortPhoneInLandscape_a1dBarcodeAndTheNumber_areAboveTheNavigationBar`, both with real text measuring: Robolectric's
@@ -83,7 +84,7 @@ UUID string.
   adds 1 to `useCount` and sets `lastUsedAt` to now in one `UPDATE` (`LoyaltyCardDao.recordUse`). Once per
   ViewModel, so a rotation doesn't count again (a restore after process death does). `updatedAt` is left alone: a
   use isn't an edit of the card. These fields feed the list's "most / recently used" sort (#7).
-- **Barcode:** below the label and store name, a group of its own 24dp below them ([[design-system]], #108), on a white
+- **Barcode:** below the label and store name, a group of its own 24dp below them (16dp on a phone in landscape, #234) ([[design-system]], #108), on a white
   surface with the theme's medium corners and 16dp padding in both themes (`DetailScreenTest.theBarcode_isAGroupOfItsOwn_insetFromTheSheet`). The number
   follows 12dp under it, and the note and photos form the next group; the barcode
   carries its own quiet zone ([[zxing-core]]). `BarcodeEncoder` encodes `barcodeContent` in `barcodeFormat`, falling back to `CODE_128`, then QR (GS1 data: `GS1_128`, then GS1 QR)
@@ -100,13 +101,16 @@ UUID string.
   smallest Data Matrix symbol, rectangular ones included, so a Data Matrix can be wider than high: the cap is on its
   width. The 160dp hasn't been tried at a till yet, nor with a long QR code (more modules, so smaller ones): #212.
   On a phone in landscape (#234, [[2026-12-03-landscape-card-band]]) a matrix code is smaller where 160dp wouldn't
-  leave the number on screen: `landscapeMatrixMaxWidth` takes the sheet's visible height (a `BoxWithConstraints` around
+  leave the number on screen: `landscapeCodeMaxSize` takes the sheet's visible height (a `BoxWithConstraints` around
   the sheet) less the rest of the landscape layout, line heights from the type scale, and keeps the result between
   `LANDSCAPE_MATRIX_CODE_MIN_WIDTH` (96dp, about 15 mm) and 160dp. On a 360dp-tall phone that is about 128dp; at a
   large font or on a shorter screen it stops at 96dp and the number scrolls. No size under 160dp has been tried at a
   till, so a landscape QR code on a short phone is a device check. Tests:
   `onAShortPhoneInLandscape_aQrCodeShrinksToFit_andTheNumberIsAboveTheNavigationBar`,
   `onATallerPhoneInLandscape_aQrCodeKeepsItsFull160dp`, `onAVeryShortScreenInLandscape_aQrCodeStopsShrinkingAt96dp`.
+  The same size caps a PDF417's height there (it keeps its proportions, so it is narrower than the surface), as at full
+  width it would be far taller: `onAShortPhoneInLandscape_aPdf417IsKeptLowEnough_forTheNumberToBeAboveTheNavigationBar`.
+  The sheet's 16dp bottom padding isn't counted, so on a 360dp-tall phone the number ends right above the navigation bar.
   Tests: `DetailScreenTest.aQrCode_isAtMost160dpWide_centredOnItsWhiteSurface`, `aDataMatrix_isAtMost160dpWide`,
   `onAScreenNarrowerThanTheCap_aQrCodeFitsTheWidth`, `aLinearBarcode_keepsTheSurfacesFullWidth`,
   `aPdf417_keepsTheSurfacesFullWidth`; `BarcodeEncoderTest.matrixCodes_areQrDataMatrixAndAztec_withTheirGs1Variants`,

@@ -566,6 +566,53 @@ class DetailScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring: line heights as on a device
+    fun onAShortPhoneInLandscape_aPdf417IsKeptLowEnough_forTheNumberToBeAboveTheNavigationBar() { // review of #288
+        var view: android.view.View? = null
+        setScreen(
+            card = cardIn(BarcodeFormat.PDF_417).copy(label = "Gold card"),
+            wrap = { content -> view = LocalView.current; content() },
+        )
+        sendSystemBars(view)
+
+        val (barcode, _) = barcodeAndSurface()
+        val screen = composeRule.onRoot().getUnclippedBoundsInRoot()
+        val number = composeRule.onNodeWithText("LoyScan 0042").getUnclippedBoundsInRoot()
+
+        assertThat(barcode.height.value).isAtLeast(96f - 0.5f)
+        assertThat(number.bottom.value).isAtMost(screen.bottom.value - 24f + 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun onAPhoneInLandscape_aLongStoreName_takesTheRoomAShortLabelLeaves_onOneLine() { // review of #288
+        val name = "A store whose name is long enough to need more than the whole width of a landscape phone, " +
+            "so that it has to be cut short at the end of the line"
+        setScreen(card = card.copy(label = "Gold", store = card.store.copy(name = name)))
+
+        val label = composeRule.onNodeWithText("Gold").getUnclippedBoundsInRoot()
+        val store = composeRule.onNodeWithText(name).getUnclippedBoundsInRoot()
+        val surface = composeRule.onNodeWithTag(BARCODE_SURFACE_TAG).getUnclippedBoundsInRoot()
+
+        // The line is the surface's width; the label keeps its few letters and the name has the rest, cut, not wrapped.
+        assertThat(label.right.value).isAtMost(store.left.value + 0.5f)
+        assertThat(store.width.value).isGreaterThan(surface.width.value * 0.7f)
+        assertThat(store.right.value).isAtMost(surface.right.value + 0.5f)
+        assertThat(store.height.value).isLessThan(label.height.value * 1.5f)
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land")
+    fun aTabletInLandscape_keepsTheFullBand_andTheTitleOnTwoLines() { // #234: only a phone gets the landscape layout
+        assertTheBandsLayout(statusBar = 24.dp)
+        val label = composeRule.onNodeWithText("Gold card").getUnclippedBoundsInRoot()
+        val store = composeRule.onNodeWithText("Test Store").getUnclippedBoundsInRoot()
+        assertThat(label.bottom.value).isAtMost(store.top.value + 0.5f)
+    }
+
+    @Test
     @Config(qualifiers = "w320dp-h470dp-port")
     fun aShortPortraitWindow_keepsTheFullBand() { // #234: only a phone in landscape gets the slim band
         assertTheBandsLayout(statusBar = 24.dp)
