@@ -31,7 +31,7 @@ wrapped, so the line stays one line; a short one leaves the other the rest of th
 
 A QR, Data Matrix or Aztec code would still push the number off a short phone at its 160dp (#212), so in landscape it
 takes what the sheet's height leaves (`landscapeCodeMaxSize`), never more than 160dp and never less than 96dp
-(`LANDSCAPE_MATRIX_CODE_MIN_WIDTH`), the owner's choice while planning. A PDF417 at the surface's full width would be
+(`LANDSCAPE_CODE_MIN_SIZE`), the owner's choice while planning. A PDF417 at the surface's full width would be
 150dp or more tall, so the same size caps its height (found in review of #288). The sheet's 16dp padding below the
 number isn't counted: counting it would cost the code 16dp for a margin, and the number is still wholly on screen. Below 96dp the code would be about 15 mm, and
 the number scrolls instead; double-tap still opens scan mode with the code as large as the screen allows.

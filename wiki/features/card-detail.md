@@ -103,7 +103,7 @@ UUID string.
   On a phone in landscape (#234, [[2026-12-03-landscape-card-band]]) a matrix code is smaller where 160dp wouldn't
   leave the number on screen: `landscapeCodeMaxSize` takes the sheet's visible height (a `BoxWithConstraints` around
   the sheet) less the rest of the landscape layout, line heights from the type scale, and keeps the result between
-  `LANDSCAPE_MATRIX_CODE_MIN_WIDTH` (96dp, about 15 mm) and 160dp. On a 360dp-tall phone that is about 128dp; at a
+  `LANDSCAPE_CODE_MIN_SIZE` (96dp, about 15 mm) and 160dp. On a 360dp-tall phone that is about 128dp; at a
   large font or on a shorter screen it stops at 96dp and the number scrolls. No size under 160dp has been tried at a
   till, so a landscape QR code on a short phone is a device check. Tests:
   `onAShortPhoneInLandscape_aQrCodeShrinksToFit_andTheNumberIsAboveTheNavigationBar`,

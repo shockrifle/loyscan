@@ -130,8 +130,11 @@ private val BAND_ICON_TOP = 12.dp
 /** The logo's inset on both sides: the end corner's two buttons and the row's padding, so it is centred and clear. */
 private val BAND_LOGO_SIDE_INSET = BAND_BUTTON_SIZE * 2 + Spacing.xs
 
-/** The smallest a QR, Data Matrix or Aztec code gets on a phone in landscape; below it, the number scrolls (#234). */
-private val LANDSCAPE_MATRIX_CODE_MIN_WIDTH = 96.dp
+/**
+ * The smallest a QR, Data Matrix or Aztec code's width, or a PDF417's height, gets on a phone in landscape; below it, the
+ * number scrolls (#234).
+ */
+private val LANDSCAPE_CODE_MIN_SIZE = 96.dp
 
 /**
  * A QR, Data Matrix or Aztec code's largest width, and a PDF417's largest height, on a phone in landscape (#234): what is left of the sheet's visible
@@ -139,7 +142,7 @@ private val LANDSCAPE_MATRIX_CODE_MIN_WIDTH = 96.dp
  * padding, the one-line title, the 16dp gap, the surface's 16dp padding above and below, the 12dp gap and the number).
  * The lines' heights come from the type scale, so a larger font leaves the code less room. The sheet's 16dp padding
  * below the number isn't counted: the number may end at the sheet's edge, just above the navigation bar. Never above the card
- * sheet's [CARD_MATRIX_CODE_WIDTH], never below [LANDSCAPE_MATRIX_CODE_MIN_WIDTH].
+ * sheet's [CARD_MATRIX_CODE_WIDTH], never below [LANDSCAPE_CODE_MIN_SIZE].
  */
 @Composable
 private fun landscapeCodeMaxSize(sheetHeight: Dp): Dp {
@@ -149,7 +152,7 @@ private fun landscapeCodeMaxSize(sheetHeight: Dp): Dp {
             typography.headlineMedium.lineHeight.toDp()
     }
     val rest = lines + Spacing.l * 4 + Spacing.m
-    return (sheetHeight - rest).coerceIn(LANDSCAPE_MATRIX_CODE_MIN_WIDTH, CARD_MATRIX_CODE_WIDTH)
+    return (sheetHeight - rest).coerceIn(LANDSCAPE_CODE_MIN_SIZE, CARD_MATRIX_CODE_WIDTH)
 }
 
 /** A 1D barcode's height in scan mode, when it runs across the screen (landscape). */
@@ -245,8 +248,8 @@ fun SharedTransitionScope.DetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                 ) {
-                    // The sheet's visible height, inside the band and the navigation bar: in landscape a QR, Data
-                    // Matrix or Aztec code is capped so it and the number fit it (#234).
+                    // The sheet's visible height, inside the band and the navigation bar: in landscape a matrix code's
+                    // width and a PDF417's height are capped so the code and the number fit it (#234).
                     BoxWithConstraints {
                         val landscapeCodeSize = if (landscape) landscapeCodeMaxSize(maxHeight) else null
                         Column(
