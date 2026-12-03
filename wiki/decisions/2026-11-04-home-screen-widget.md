@@ -61,4 +61,5 @@ intent `MainActivity` reads, not through URI deep links (the share flow, [[add-c
 - `glance-testing`'s unit API matches a tile's click by component, not by intent extras, so the "right card is
   opened" guarantee rests on `CardWidgetTilesTest` (cardId↔tile) plus the intent/navigation tests, not on the
   content test — another on-device check.
-- **Follow-ups (not built):** an empty-state message when there are no cards. Front-photo tiles came in #185.
+- **Follow-ups:** none left from this slice. Front-photo tiles came in #185, and the empty-state message ("No cards
+  yet", a tap opens LoyScan) in #103 (2026-12-03, [[card-widget]]).

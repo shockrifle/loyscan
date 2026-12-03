@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-03 · the widget decisions no longer list the empty-state message as a follow-up (review of #287) · [[2026-11-04-home-screen-widget]], [[2026-11-12-design-tokens-and-card-shape]] · #103
 - 2026-12-03 · the widget with no cards says "No cards yet" and a tap opens LoyScan (`openAppIntent`); the owner chose the short line and the tap while planning · [[card-widget]] · #103
 - 2026-12-03 · the width-limit decision says what 592 modules come to in mm on the card screen and in scan mode, and why a stricter limit wasn't taken (review of #286) · [[2026-12-03-linear-barcode-width-limit]] · #285
 - 2026-12-03 · the card screen says a number too long for any barcode can't be shown as one, instead of drawing nothing without a word · [[card-detail]], [[zxing-core]] · #285

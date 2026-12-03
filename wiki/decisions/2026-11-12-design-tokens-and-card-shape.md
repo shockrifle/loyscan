@@ -92,8 +92,8 @@ For the widget, the choices were **square tiles** or **card-ratio tiles**.
 - New screens use `Spacing`, `MaterialTheme.shapes` and `CardShape`, not `.dp` literals, apart from named one-off
   constants. [[design-system]] says which step to use where.
 - The widget's tiles are no longer full-width label strips, so the "brand-colour tiles" part of
-  [[2026-11-04-home-screen-widget]] now reads as card-ratio tiles. Photo tiles and an empty-state message are still
-  follow-ups.
+  [[2026-11-04-home-screen-widget]] now reads as card-ratio tiles. Photo tiles and an empty-state message were
+  follow-ups then; they came in #185 and #103.
 - There is no screenshot testing. The before/after screenshots for #108 are manual and go in the PR, with made-up
   cards only. Tests pin the theme values and the geometry the criteria name: grid side padding, barcode inset, no
   clipping at fontScale 2 on a 320dp-wide screen, card-ratio cut-out, crop frame and widget tiles, and the widget's
