@@ -187,16 +187,20 @@ class AppNavigationTest {
     }
 
     @Test
-    fun about_opensFromTheList_saysLoyScanIsNotAffiliated_andBackReturnsToTheList() { // #150
+    fun about_opensFromSettings_saysLoyScanIsNotAffiliated_andBackReturnsToSettings_thenTheList() { // #150, #19
         waitForText("Gold card")
-        composeRule.onNodeWithContentDescription("About").performClick()
+        composeRule.onNodeWithContentDescription("Settings").performClick()
+        waitForText("About")
+        composeRule.onNodeWithText("About").performClick()
         waitForText("Version ${BuildConfig.VERSION_NAME}")
 
         composeRule.onNodeWithText("not affiliated with or endorsed by the retailers", substring = true).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Back").performClick()
         waitForTextToGo("Version ${BuildConfig.VERSION_NAME}")
-        composeRule.onNodeWithText("Gold card").assertIsDisplayed()
+        composeRule.onNodeWithText("Settings").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForText("Gold card")
     }
 
     @Test

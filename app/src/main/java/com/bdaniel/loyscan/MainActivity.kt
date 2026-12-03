@@ -157,6 +157,9 @@ fun SharedTransitionScope.AppNavigation(
         composable<SharedLogo> {
             SharedLogoScreen(directions = navController.sharedLogoDirections(it))
         }
+        composable<Settings> {
+            SettingsScreen(directions = navController.settingsDirections(it))
+        }
         composable<About> {
             AboutScreen(directions = navController.aboutDirections(it))
         }

@@ -66,7 +66,7 @@ set: the store icon, the listing texts and the privacy policy. Where the screens
   | No account, no ads, no analytics; the short description's "no account and no ads"; LoyScan never goes online, cards, notes and photos stay on the phone | `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`: no `INTERNET` permission, and an account, ads and analytics all need the network. "Find a logo online" opens the browser, another app ([[store-logo]]) |
   | Not in Google's cloud backup; copied only by a transfer to a new phone | `BackupRulesTest.cloudBackup_includesNothing`, `BackupRulesTest.cloudBackup_excludesEveryDataDomain`, `BackupRulesTest.deviceTransfer_carriesDatabasePrefsAndPhotos` (#71; the device check is #104) |
   | In English and Hungarian | `StringResourcesTest.theAppsHungarianStrings_translateEveryDefaultString` |
-  | Not affiliated with or endorsed by the retailers | `StoreListingTest.everyLocale_followsTheListingRules`, `AppNavigationTest.about_opensFromTheList_saysLoyScanIsNotAffiliated_andBackReturnsToTheList` ([[about]]) |
+  | Not affiliated with or endorsed by the retailers | `StoreListingTest.everyLocale_followsTheListingRules`, `AppNavigationTest.about_opensFromSettings_saysLoyScanIsNotAffiliated_andBackReturnsToSettings_thenTheList` ([[about]]) |
 - **Store icon** `play/store-icon.png`: 512×512, 32-bit PNG (RGBA), at most 1024 KB, a full opaque square. Play draws
   the rounded corners and the shadow itself, so none are drawn in (Play Console help, "Graphic assets"). It is the
   launcher icon's background and foreground layers, the visible 72dp centre of the 108dp layer scaled to 512px. That

@@ -19,8 +19,8 @@ data class ListDirections(
     val toAddCard: () -> Unit,
     /** Edits the card [id] of the store [storeId] (#7: one card selected). */
     val toEditCard: (id: String, storeId: String) -> Unit,
-    /** The About screen (#150). */
-    val toAbout: () -> Unit,
+    /** The Settings screen (#19): backup and restore, and About. */
+    val toSettings: () -> Unit,
 )
 
 /**
@@ -33,7 +33,20 @@ fun NavController.listDirections(list: NavBackStackEntry) = ListDirections(
     },
     toAddCard = { whileCurrent(list) { navigate(StorePicker()) } },
     toEditCard = { id, storeId -> whileCurrent(list) { navigate(CardForm(storeId, cardId = id)) } },
-    toAbout = { whileCurrent(list) { navigate(About) } },
+    toSettings = { whileCurrent(list) { navigate(Settings) } },
+)
+
+/** Backup and restore of the cards, and About (#19). */
+@Serializable
+object Settings
+
+@Immutable
+data class SettingsDirections(val toBack: () -> Unit, val toAbout: () -> Unit)
+
+/** Only while [settings], its own entry, is current: a second tap opens one About screen, and Back leaves once (#69). */
+fun NavController.settingsDirections(settings: NavBackStackEntry) = SettingsDirections(
+    toBack = { whileCurrent(settings) { navigateUp() } },
+    toAbout = { whileCurrent(settings) { navigate(About) } },
 )
 
 /** The app's name and version, and that it isn't affiliated with the retailers whose cards it stores (#150). */
@@ -43,7 +56,7 @@ object About
 @Immutable
 data class AboutDirections(val toBack: () -> Unit)
 
-/** Only while [about], its own entry, is current: a second tap on Back leaves the list in place (#69). */
+/** Only while [about], its own entry, is current: a second tap on Back leaves Settings in place (#69). */
 fun NavController.aboutDirections(about: NavBackStackEntry) = AboutDirections(
     toBack = { whileCurrent(about) { navigateUp() } },
 )

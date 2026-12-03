@@ -415,7 +415,7 @@ class StoreListingTest {
             ListingClaim(
                 "LoyScan is not affiliated with or endorsed by the retailers whose cards it stores.",
                 StoreListingTest::class.tests(StoreListingTest::everyLocale_followsTheListingRules) +
-                    AppNavigationTest::class.tests(AppNavigationTest::about_opensFromTheList_saysLoyScanIsNotAffiliated_andBackReturnsToTheList),
+                    AppNavigationTest::class.tests(AppNavigationTest::about_opensFromSettings_saysLoyScanIsNotAffiliated_andBackReturnsToSettings_thenTheList),
             ),
         )
 
