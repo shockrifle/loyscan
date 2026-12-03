@@ -26,12 +26,14 @@ orientation. Then the band is the status bar plus the 48dp row, and the logo or 
 (40dp) tall, centred in the row between the same insets as in portrait.
 
 The sheet below gives up height too: the label and the store's name share one line (each cut short with "…", never
-wrapped, so the line stays one line), and the barcode's surface is 16dp below them instead of 24dp. With a 1D barcode
+wrapped, so the line stays one line; a short one leaves the other the rest of the line, `OneLine`), and the barcode's surface is 16dp below them instead of 24dp. With a 1D barcode
 (120dp high) the number then ends above the navigation bar on a 360dp-tall phone.
 
 A QR, Data Matrix or Aztec code would still push the number off a short phone at its 160dp (#212), so in landscape it
-takes what the sheet's height leaves (`landscapeMatrixMaxWidth`), never more than 160dp and never less than 96dp
-(`LANDSCAPE_MATRIX_CODE_MIN_WIDTH`), the owner's choice while planning. Below 96dp the code would be about 15 mm, and
+takes what the sheet's height leaves (`landscapeCodeMaxSize`), never more than 160dp and never less than 96dp
+(`LANDSCAPE_MATRIX_CODE_MIN_WIDTH`), the owner's choice while planning. A PDF417 at the surface's full width would be
+150dp or more tall, so the same size caps its height (found in review of #288). The sheet's 16dp padding below the
+number isn't counted: counting it would cost the code 16dp for a margin, and the number is still wholly on screen. Below 96dp the code would be about 15 mm, and
 the number scrolls instead; double-tap still opens scan mode with the code as large as the screen allows.
 
 ## Why
@@ -48,5 +50,6 @@ the number scrolls instead; double-tap still opens scan mode with the code as la
 - Only 160dp has been tried at a till (#212). A smaller QR code in landscape (about 128dp on a 360dp-tall phone, down
   to 96dp) and a long QR code with small modules are device and till checks.
 - At twice the font size the number can scroll in landscape: the code stops at 96dp, and the one-line title is cut.
-- Portrait and tablets are unchanged; `aShortPortraitWindow_keepsTheFullBand` pins a short portrait window.
+- Portrait and tablets are unchanged; `aShortPortraitWindow_keepsTheFullBand` and
+  `aTabletInLandscape_keepsTheFullBand_andTheTitleOnTwoLines` pin a short portrait window and a tablet in landscape.
 - The shared-element transition ([[card-transition]]) is unaffected: the `Scaffold` is still the shared element.

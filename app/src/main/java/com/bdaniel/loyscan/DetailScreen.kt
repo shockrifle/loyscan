@@ -71,6 +71,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
@@ -129,14 +134,15 @@ private val BAND_LOGO_SIDE_INSET = BAND_BUTTON_SIZE * 2 + Spacing.xs
 private val LANDSCAPE_MATRIX_CODE_MIN_WIDTH = 96.dp
 
 /**
- * A QR, Data Matrix or Aztec code's largest width on a phone in landscape (#234): what is left of the sheet's visible
+ * A QR, Data Matrix or Aztec code's largest width, and a PDF417's largest height, on a phone in landscape (#234): what is left of the sheet's visible
  * [sheetHeight] once the rest above and below the code is laid out, as the sheet lays it out in landscape (its 16dp
  * padding, the one-line title, the 16dp gap, the surface's 16dp padding above and below, the 12dp gap and the number).
- * The lines' heights come from the type scale, so a larger font leaves the code less room. Never above the card
+ * The lines' heights come from the type scale, so a larger font leaves the code less room. The sheet's 16dp padding
+ * below the number isn't counted: the number may end at the sheet's edge, just above the navigation bar. Never above the card
  * sheet's [CARD_MATRIX_CODE_WIDTH], never below [LANDSCAPE_MATRIX_CODE_MIN_WIDTH].
  */
 @Composable
-private fun landscapeMatrixMaxWidth(sheetHeight: Dp): Dp {
+private fun landscapeCodeMaxSize(sheetHeight: Dp): Dp {
     val typography = MaterialTheme.typography
     val lines = with(LocalDensity.current) {
         maxOf(typography.titleMedium.lineHeight.toDp(), typography.bodyLarge.lineHeight.toDp()) +
@@ -242,7 +248,7 @@ fun SharedTransitionScope.DetailScreen(
                     // The sheet's visible height, inside the band and the navigation bar: in landscape a QR, Data
                     // Matrix or Aztec code is capped so it and the number fit it (#234).
                     BoxWithConstraints {
-                        val matrixMaxWidth = if (landscape) landscapeMatrixMaxWidth(maxHeight) else CARD_MATRIX_CODE_WIDTH
+                        val landscapeCodeSize = if (landscape) landscapeCodeMaxSize(maxHeight) else null
                         Column(
                             modifier = Modifier
                                 .verticalScroll(rememberScrollState())
@@ -251,23 +257,19 @@ fun SharedTransitionScope.DetailScreen(
                         ) {
                             if (landscape) {
                                 // Side by side on one line, each cut short rather than wrapped (#234).
-                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                                    card.label?.let {
-                                        Text(
-                                            text = it,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
-                                        )
-                                    }
-                                    Text(
-                                        text = card.store.name,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
-                                    )
-                                }
+                                OneLine(
+                                    first = {
+                                        card.label?.let {
+                                            Text(
+                                                text = it,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    },
+                                    second = { Text(text = card.store.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                )
                             } else {
                                 card.label?.let { Text(text = it, style = MaterialTheme.typography.titleMedium) }
                                 Text(text = card.store.name)
@@ -286,7 +288,15 @@ fun SharedTransitionScope.DetailScreen(
                                         .padding(Spacing.l),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Barcode(barcode, Modifier.barcodeSize(barcode, matrixMaxWidth = matrixMaxWidth))
+                                    // In landscape a matrix code's width and a stacked code's (PDF417) height are capped, so
+                                    // the number stays on screen (#234); a 1D code is 120dp high either way.
+                                    val stackedCap = if (landscapeCodeSize != null && !barcode.isLinear && !barcode.isMatrixCode) {
+                                        Modifier.heightIn(max = landscapeCodeSize)
+                                    } else Modifier
+                                    Barcode(
+                                        barcode,
+                                        stackedCap.barcodeSize(barcode, matrixMaxWidth = landscapeCodeSize ?: CARD_MATRIX_CODE_WIDTH),
+                                    )
                                 }
                                 // The card's own format couldn't be drawn (no writer, or content it can't hold).
                                 if (barcode.format != card.barcodeFormat) {
@@ -453,6 +463,38 @@ private fun StoreBand(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * [first] and [second] side by side on one line, [first] first, 8dp apart (#234). Each takes its whole width when both
+ * fit; when they don't, neither is cut below half the line while the other leaves it room, so a short label leaves a long
+ * store name the rest. Each child is one line and cuts itself short. Their baselines line up.
+ */
+@Composable
+private fun OneLine(first: @Composable () -> Unit, second: @Composable () -> Unit) {
+    Layout(contents = listOf(first, second)) { (firsts, seconds), constraints ->
+        val gap = Spacing.s.roundToPx()
+        val a = firsts.firstOrNull()
+        val b = seconds.firstOrNull()
+        val room = (constraints.maxWidth - if (a != null && b != null) gap else 0).coerceAtLeast(0)
+        val wantA = a?.maxIntrinsicWidth(constraints.maxHeight) ?: 0
+        val wantB = b?.maxIntrinsicWidth(constraints.maxHeight) ?: 0
+        val widthA = minOf(wantA, maxOf(room / 2, room - wantB))
+        val widthB = minOf(wantB, room - widthA)
+        val placeA = a?.measure(Constraints(maxWidth = widthA))
+        val placeB = b?.measure(Constraints(maxWidth = widthB))
+        val baselineA = placeA?.get(FirstBaseline)?.takeIf { it != AlignmentLine.Unspecified } ?: 0
+        val baselineB = placeB?.get(FirstBaseline)?.takeIf { it != AlignmentLine.Unspecified } ?: 0
+        val baseline = maxOf(baselineA, baselineB)
+        val topA = baseline - baselineA
+        val topB = baseline - baselineB
+        val height = maxOf(topA + (placeA?.height ?: 0), topB + (placeB?.height ?: 0))
+        val width = (placeA?.width ?: 0) + (placeB?.width ?: 0) + if (placeA != null && placeB != null) gap else 0
+        layout(width, height) {
+            placeA?.placeRelative(0, topA)
+            placeB?.placeRelative(width - placeB.width, topB)
         }
     }
 }
