@@ -138,6 +138,7 @@
     <string name="discard">Discard</string>
     <string name="keep_editing">Keep editing</string>
     <string name="number_does_not_fit_format">This isn\'t a valid %1$s number.</string>
+    <string name="number_too_long_for_format">Too long for a %1$s barcode a till can read.</string>
     <string name="scan_does_not_match_store">This barcode doesn\'t look like a %1$s card.</string>
     <string name="number_has_invalid_characters">It has characters %1$s card numbers don\'t use.</string>
     <string name="number_too_short">Too short for a %1$s card number.</string>

@@ -168,7 +168,12 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
     use, wrong start, check digit). An empty field can't be saved. A store without a rule accepts any number its
     barcode format can hold as it is; one it can't (`BarcodeEncoder.holdsAsIs`: it would fall back, or an EAN/UPC
     number one digit short would get a computed check digit) gets "This isn't a valid <format>
-    number." (`NumberCheck.DoesNotFitFormat`; found in review of the custom-store slice).
+    number." (`NumberCheck.DoesNotFitFormat`; found in review of the custom-store slice). A number the format holds
+    but in a 1D barcode wider than the card screen can draw readably (`BarcodeEncoder.tooWideToRead`, e.g. 49 letters
+    in Code 128, [[2026-12-03-linear-barcode-width-limit]]) gets "Too long for a <format> barcode a till can read."
+    instead (`NumberCheck.TooLongForFormat`, #285). Tests:
+    `CardFormViewModelTest.aTypedNumberTooLongForAReadableBarcodeOfAStoreWithoutARule_saysSo_andCanStillBeSavedAnyway`,
+    `CardFormScreenTest.aNumberTooLongForAReadableBarcode_saysSo_andOffersSaveAnyway`.
   - untouched scan: `CardNumberEngine.match`; if the rule can't have produced the content, "This barcode doesn't
     look like a <store> card." `RuleMatch.formatMatches` is ignored, so a scan whose symbology differs from the
     rule's isn't flagged; a GS1 scan and a plain rule of the same symbology agree anyway (#47). A store without a rule

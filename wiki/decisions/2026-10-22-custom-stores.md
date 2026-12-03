@@ -51,6 +51,7 @@ would get a check digit ZXing computes, i.e. become another number.
   saved in, and the store's format is only where a new typed card starts ([[2026-11-20-barcode-type-per-card]]).
 - A typed number the picked format can't hold as it is (a wrong EAN-13 check digit, or one digit short) would be
   drawn in Code 128 or QR, or completed with a computed check digit ([[zxing-core]], `BarcodeEncoder.holdsAsIs`). The card form says "This isn't a valid <format> number." and offers "Save anyway", for any
-  store without a rule (also `hu-libri`, EAN-13). Found in review; `CardFormViewModelTest.aTypedNumberTheFormatOf…`.
+  store without a rule. Since #285 a number its 1D format holds only in a barcode too wide to read falls back too, and
+  the form says "Too long for a <format> barcode a till can read." instead ([[2026-12-03-linear-barcode-width-limit]]) (also `hu-libri`, EAN-13). Found in review; `CardFormViewModelTest.aTypedNumberTheFormatOf…`.
 - Tests: `CustomStoreViewModelTest`, `CustomStoreScreenTest`, `AddCardDirectionsTest`, `BarcodeFormatTest`,
   `BarcodeEncoderTest`, `RoomStoreRepositoryTest`, and `AppNavigationTest.addingACardForANewCustomStore_…`.

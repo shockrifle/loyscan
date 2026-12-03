@@ -136,6 +136,7 @@
     <string name="discard">Elvetés</string>
     <string name="keep_editing">Szerkesztés folytatása</string>
     <string name="number_does_not_fit_format">Ez a szám nem érvényes ebben a formátumban: %1$s.</string>
+    <string name="number_too_long_for_format">Túl hosszú egy olyan %1$s vonalkódhoz, amelyet a pénztár be tud olvasni.</string>
     <string name="scan_does_not_match_store">Ez a vonalkód nem tűnik %1$s kártyának.</string>
     <string name="number_has_invalid_characters">%1$s kártyaszámban nem lehet ilyen karakter.</string>
     <string name="number_too_short">Túl rövid %1$s kártyaszámnak.</string>
