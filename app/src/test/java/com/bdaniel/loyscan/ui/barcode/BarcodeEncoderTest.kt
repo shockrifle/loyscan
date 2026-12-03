@@ -446,18 +446,63 @@ class BarcodeEncoderTest {
         }
     }
 
-    /** ZXing's Code 128 writer has no length limit, so ASCII content too long for QR (7089 digits at 40-L) is never `null`. */
+    /**
+     * A 1D barcode at most [BarcodeEncoder.MAX_LINEAR_MODULES] (592) modules wide, quiet zones included, keeps its
+     * format; one module wider is content the format can't hold, and the chain moves on (#285). Widths worked out by
+     * hand from each symbology's module counts, plus 11 quiet modules a side: Code 128 start 11 + 11 a character +
+     * check 11 + stop 13; Code 39 13 a character with its gap, start and stop included, less the last gap; Code 93 9 a
+     * character, start, 2 check characters and stop, + a 1-module termination bar; ITF 9 a digit + start 4 + end 5;
+     * Codabar 9 a digit, 10 for start and stop A, + a 1-module gap between characters.
+     */
     @Test
-    fun asciiContentTooLongForQr_isDrawnInCode128() {
-        assertThat(BarcodeEncoder.encode("1".repeat(7090), BarcodeFormat.QR_CODE)?.format).isEqualTo(BarcodeFormat.CODE_128)
+    fun linearBarcodeAtMostTheCardScreensWidth_keepsItsFormat_andOneWiderFallsBack() {
+        listOf(
+            Triple(BarcodeFormat.CODE_128, "A".repeat(48) to "A".repeat(49), 585), // 49 letters: 596
+            Triple(BarcodeFormat.CODE_39, "1".repeat(41) to "1".repeat(42), 580), // 42: 593
+            Triple(BarcodeFormat.CODE_93, "1".repeat(59) to "1".repeat(60), 590), // 60: 599
+            Triple(BarcodeFormat.ITF, "1".repeat(62) to "1".repeat(64), 589), // 64: 607
+            Triple(BarcodeFormat.CODABAR, "1".repeat(54) to "1".repeat(55), 583), // 55: 593
+        ).forEach { (format, contents, width) ->
+            val (fits, tooWide) = contents
+            val kept = BarcodeEncoder.encode(fits, format)!!
+            expect.withMessage("$format, ${fits.length}").that(kept.format).isEqualTo(format)
+            expect.withMessage("$format, ${fits.length}").that(kept.width).isEqualTo(width)
+            expect.withMessage("$format, ${tooWide.length}").that(BarcodeEncoder.encode(tooWide, format)?.format)
+                .isNotEqualTo(format)
+        }
     }
 
-    /** GS1-128 and Codabar have no length limit either: GS1 data and a Codabar card's digits are never `null` for length. */
+    /** Digits too wide for Code 39, Code 93, ITF or Codabar are short enough for Code 128's paired digits. */
     @Test
-    fun gs1AndCodabarContentTooLongForQr_isStillDrawn() {
+    fun linearBarcodeTooWideForTheCardScreen_fallsBackToCode128_thenQr() {
+        assertThat(BarcodeEncoder.encode("1".repeat(42), BarcodeFormat.CODE_39)?.format).isEqualTo(BarcodeFormat.CODE_128)
+        assertThat(BarcodeEncoder.encode("1".repeat(55), BarcodeFormat.CODABAR)?.format).isEqualTo(BarcodeFormat.CODE_128)
+        assertThat(BarcodeEncoder.encode("A".repeat(49), BarcodeFormat.CODE_128)?.format).isEqualTo(BarcodeFormat.QR_CODE)
+        assertThat(decode(BarcodeEncoder.encode("A".repeat(49), BarcodeFormat.CODE_128)!!)).isEqualTo("A".repeat(49))
+    }
+
+    @Test
+    fun gs1ContentTooWideForGs1_128_fallsBackToGs1Qr() { // #285
+        val gs1 = "0109012345678901".repeat(8) // 128 digits: GS1-128 is wider than the card screen holds
+        assertThat(BarcodeEncoder.encode(gs1, BarcodeFormat.GS1_128)?.format).isEqualTo(BarcodeFormat.GS1_QR_CODE)
+    }
+
+    @Test
+    fun holdsAsIs_isFalseForALinearBarcodeTooWideForTheCardScreen() { // #285
+        assertThat(BarcodeEncoder.holdsAsIs("A".repeat(48), BarcodeFormat.CODE_128)).isTrue()
+        assertThat(BarcodeEncoder.holdsAsIs("A".repeat(49), BarcodeFormat.CODE_128)).isFalse()
+    }
+
+    /**
+     * QR 40-L holds 7089 digits, and every 1D format drawing 7090 would be far wider than the card screen holds, so
+     * nothing draws them (#285; before it, Code 128 did, with modules far narrower than a pixel).
+     */
+    @Test
+    fun contentTooLongForQr_encodesNothing() {
         val gs1 = "0109012345678901".repeat(444) // 7104 digits, a GS1 element string
-        assertThat(BarcodeEncoder.encode(gs1, BarcodeFormat.GS1_QR_CODE)?.format).isEqualTo(BarcodeFormat.GS1_128)
-        assertThat(BarcodeEncoder.encode("1".repeat(7090), BarcodeFormat.CODABAR)?.format).isEqualTo(BarcodeFormat.CODABAR)
+        assertThat(BarcodeEncoder.encode("1".repeat(7090), BarcodeFormat.QR_CODE)).isNull()
+        assertThat(BarcodeEncoder.encode("1".repeat(7090), BarcodeFormat.CODABAR)).isNull()
+        assertThat(BarcodeEncoder.encode(gs1, BarcodeFormat.GS1_QR_CODE)).isNull()
     }
 
     @Test

@@ -8,16 +8,19 @@ Java, no Android or network code. Only its writers are used, in `BarcodeEncoder`
 ## Contract
 
 - `BarcodeEncoder.encode(content, format)` returns an `EncodedBarcode` (module grid + the format actually used) or
-  `null` in two cases (#36): empty content, and content no format in the chain can hold. ZXing's Code 128 writer has
-  no length limit, so ASCII content of any length is drawn, in Code 128 if nothing before it holds it (7090 digits on a
-  QR card: `BarcodeEncoderTest.asciiContentTooLongForQr_isDrawnInCode128`), and GS1 data likewise in GS1-128
-  (`gs1AndCodabarContentTooLongForQr_isStillDrawn`). Drawn is not readable: a Code 128 that long has modules far
-  narrower than a pixel, and nothing tells the user (inferred from the module count; not tried on a till). Only
-  content Code 128 rejects (a non-ASCII character) and too long for QR is `null`: QR version 40-L holds 2953 bytes, so
-  2953 Latin-1 letters are drawn as QR from every format (as GS1 QR on a GS1 QR card, its own format) and 2954
-  are not drawn at all
-  (`contentAtQrByteCapacity_fallsBackToQr`, `contentNoFormatCanHold_encodesNothing`); text beyond Latin-1 goes in as
-  UTF-8 bytes, so it holds fewer letters. The detail screen then draws no barcode ([[card-detail]]). It tries the
+  `null` in two cases (#36, #285): empty content, and content no format in the chain can draw. **A 1D barcode wider
+  than `BarcodeEncoder.MAX_LINEAR_MODULES` (592 modules, quiet zones included) counts as content its format can't
+  hold**, so the chain moves on ([[2026-12-03-linear-barcode-width-limit]]). ZXing's Code 128 and Codabar writers have
+  no length limit, so before #285 ASCII content of any length was drawn, in Code 128 if nothing before it held it (7090
+  digits on a QR card), with modules far narrower than a pixel. Now 48 letters keep Code 128 (585 modules) and 49 go to
+  QR (596); digits too wide for Code 39, Code 93, ITF or Codabar go to Code 128, which pairs them; GS1 data too wide
+  for GS1-128 goes to GS1 QR. Tests: `BarcodeEncoderTest.linearBarcodeAtMostTheCardScreensWidth_keepsItsFormat_andOneWiderFallsBack`
+  (each 1D format's width at the limit, worked out by hand), `linearBarcodeTooWideForTheCardScreen_fallsBackToCode128_thenQr`,
+  `gs1ContentTooWideForGs1_128_fallsBackToGs1Qr`. So `null` is content too long for QR as well: QR version 40-L
+  holds 2953 bytes or 7089 digits, so 7090 digits are drawn in nothing (`contentTooLongForQr_encodesNothing`), and
+  2953 Latin-1 letters are drawn as QR from every format (as GS1 QR on a GS1 QR card, its own format) and 2954 are not
+  drawn at all (`contentAtQrByteCapacity_fallsBackToQr`, `contentNoFormatCanHold_encodesNothing`); text beyond
+  Latin-1 goes in as UTF-8 bytes, so it holds fewer letters. The detail screen then draws no barcode ([[card-detail]]). It tries the
   card's format, then `CODE_128`, then `QR_CODE` (#4); for a GS1 format
   (`BarcodeFormat.isGs1`) whose content is a GS1 element string (`Gs1.humanReadable`) `GS1_128`, then `GS1_QR_CODE`,
   so GS1 data keeps its mark (#45). Other content, e.g. a number typed for a DataBar store, falls back without an
@@ -92,8 +95,8 @@ Java, no Android or network code. Only its writers are used, in `BarcodeEncoder`
   the wrong length or check digit, a non-ASCII character in Code 128, an odd-length ITF). For content too long, QR
   ("Data too big") and PDF417 throw `WriterException`, Aztec and Data Matrix `IllegalArgumentException` (3.5.4, checked
   2026-12-03, #36). `BarcodeEncoder` catches both and moves to the next format. The Code 128 and Codabar writers have no
-  length limit: 7090 digits encode in either (`BarcodeEncoderTest.asciiContentTooLongForQr_isDrawnInCode128`,
-  `gs1AndCodabarContentTooLongForQr_isStillDrawn`).
+  length limit: 7090 digits encode in either; `BarcodeEncoder` drops a 1D result wider than `MAX_LINEAR_MODULES`
+  itself (#285, see Contract).
 - **ZXing's quiet zones are too narrow or missing.** At size 0 the 1D writers split a 9–10-module margin over both
   sides (4–5 each; EAN-13 needs 11 on the left, Code 128 10 a side), QR gets 4, Aztec and Data Matrix none. A fixed
   screen padding doesn't fix it: a 2D code drawn at full width (scan mode; PDF417 on the card too) has modules wider
