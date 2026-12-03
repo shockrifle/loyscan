@@ -461,6 +461,53 @@ class CustomStoreViewModelTest {
     }
 
     @Test
+    fun savingAnEditThatChangesNothing_keepsTheStoresUpdatedAt_andSaysItIsSaved() = runTest { // #57
+        stores.stores.value += custom
+        val viewModel = editViewModel()
+
+        viewModel.state.test {
+            skipItems(1)
+            viewModel.onNameChange(" ${custom.name} ") // trimmed on save, so the stored name again
+            viewModel.save()
+
+            assertThat(expectMostRecentItem().saved).isTrue()
+            assertThat(stores.stores.value.single { it.id == custom.id }).isEqualTo(custom)
+        }
+    }
+
+    @Test
+    fun aColourChangedAndChangedBack_keepsTheStoresUpdatedAt() = runTest { // #57
+        stores.stores.value += custom
+        val viewModel = editViewModel()
+
+        viewModel.state.test {
+            skipItems(1)
+            viewModel.onColorChange(CustomStoreViewModel.COLORS[1].hex)
+            viewModel.onColorChange(custom.color)
+            viewModel.save()
+
+            assertThat(expectMostRecentItem().saved).isTrue()
+            assertThat(stores.stores.value.single { it.id == custom.id }.updatedAt).isEqualTo(custom.updatedAt)
+        }
+    }
+
+    @Test
+    fun aColourOnlyChange_movesUpdatedAt() = runTest { // #57
+        stores.stores.value += custom
+        val viewModel = editViewModel()
+
+        viewModel.state.test {
+            skipItems(1)
+            viewModel.onColorChange(CustomStoreViewModel.COLORS[1].hex)
+            viewModel.save()
+
+            assertThat(expectMostRecentItem().saved).isTrue()
+            assertThat(stores.stores.value.single { it.id == custom.id })
+                .isEqualTo(custom.copy(color = CustomStoreViewModel.COLORS[1].hex, updatedAt = now))
+        }
+    }
+
+    @Test
     fun aFailedEdit_saysSo_andCanBeTriedAgain() = runTest { // #53
         stores.stores.value += custom
         stores.updateFailure = IllegalStateException("update failed")
