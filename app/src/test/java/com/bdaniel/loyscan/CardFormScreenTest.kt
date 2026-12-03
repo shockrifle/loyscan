@@ -146,6 +146,16 @@ class CardFormScreenTest {
     }
 
     @Test
+    fun aNumberTooLongForAReadableBarcode_saysSo_andOffersSaveAnyway() { // #285: not "isn't a valid" for a valid number
+        setScreen(CardForm("plain")) // Code 128, no rule
+
+        composeRule.onNodeWithTag(CARD_NUMBER_TAG).performTextInput("A".repeat(49))
+
+        composeRule.onNodeWithText("Too long for a Code 128 barcode a till can read.").assertIsDisplayed()
+        composeRule.onNodeWithText("Save anyway").assertIsEnabled()
+    }
+
+    @Test
     fun aNumberOneDigitShortOfTheStoresBarcode_isNotCalledUndrawable() { // #47 review, round 3: ZXing would draw it
         setScreen(CardForm("ean"))
 

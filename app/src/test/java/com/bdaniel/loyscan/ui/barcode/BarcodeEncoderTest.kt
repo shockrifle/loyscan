@@ -493,6 +493,16 @@ class BarcodeEncoderTest {
         assertThat(BarcodeEncoder.holdsAsIs("A".repeat(49), BarcodeFormat.CODE_128)).isFalse()
     }
 
+    @Test
+    fun tooWideToRead_isTrueOnlyForContentTheFormatHoldsInABarcodeTooWide() { // #285: the card form names the reason
+        assertThat(BarcodeEncoder.tooWideToRead("A".repeat(49), BarcodeFormat.CODE_128)).isTrue()
+        assertThat(BarcodeEncoder.tooWideToRead("1".repeat(42), BarcodeFormat.CODE_39)).isTrue()
+        assertThat(BarcodeEncoder.tooWideToRead("A".repeat(48), BarcodeFormat.CODE_128)).isFalse()
+        assertThat(BarcodeEncoder.tooWideToRead("5901234123458", BarcodeFormat.EAN_13)).isFalse() // bad check digit
+        assertThat(BarcodeEncoder.tooWideToRead("Café", BarcodeFormat.CODE_128)).isFalse() // Code 128 can't hold é
+        assertThat(BarcodeEncoder.tooWideToRead("A".repeat(49), BarcodeFormat.QR_CODE)).isFalse()
+    }
+
     /**
      * QR 40-L holds 7089 digits, and every 1D format drawing 7090 would be far wider than the card screen holds, so
      * nothing draws them (#285; before it, Code 128 did, with modules far narrower than a pixel).

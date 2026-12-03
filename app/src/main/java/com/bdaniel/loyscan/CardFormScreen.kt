@@ -403,6 +403,7 @@ private fun PhotoSlot(
 private fun problemText(check: NumberCheck, storeName: String): String? = when (check) {
     NumberCheck.Empty, NumberCheck.Valid -> null
     is NumberCheck.DoesNotFitFormat -> stringResource(R.string.number_does_not_fit_format, barcodeFormatName(check.format))
+    is NumberCheck.TooLongForFormat -> stringResource(R.string.number_too_long_for_format, barcodeFormatName(check.format))
     NumberCheck.ScanDoesNotMatchStore -> stringResource(R.string.scan_does_not_match_store, storeName)
     // `map` is inline, so it can read resources; `joinToString`'s transform isn't composable.
     is NumberCheck.Invalid -> check.errors.sorted().map { error ->

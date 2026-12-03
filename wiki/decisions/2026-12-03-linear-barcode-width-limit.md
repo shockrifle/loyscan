@@ -43,7 +43,8 @@ The limit is global: scan mode, which has more room, draws the same code as the 
   code" on the card screen and no note in scan mode. Digits too wide for Code 39, Code 93, ITF or Codabar are drawn as
   Code 128, and GS1 data too wide for GS1-128 as GS1 QR.
 - Content too long for QR as well (over 7089 digits or 2953 bytes) is drawn as nothing (`encode` returns `null`).
-- `BarcodeEncoder.holdsAsIs` is false for a too-wide number, so the card form flags it for a store without a rule
-  ([[add-card]]).
+- `BarcodeEncoder.holdsAsIs` is false for a too-wide number, so the card form flags it for a store without a rule,
+  as "Too long for a <format> barcode a till can read.", not "isn't a valid", since the number is valid
+  (`BarcodeEncoder.tooWideToRead`; the user's choice, 2026-12-03; [[add-card]]).
 - Tests: `BarcodeEncoderTest.linearBarcodeAtMostTheCardScreensWidth_keepsItsFormat_andOneWiderFallsBack`,
   `linearBarcodeTooWideForTheCardScreen_fallsBackToCode128_thenQr`, `contentTooLongForQr_encodesNothing`.

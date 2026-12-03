@@ -129,6 +129,12 @@ data class CardFormState(
          */
         data class DoesNotFitFormat(val format: BarcodeFormat) : NumberCheck
 
+        /**
+         * A typed number for a store without a rule that the store's 1D format holds, but in a barcode too wide for the
+         * card screen to draw readably: the card would be drawn in a fallback format (#285).
+         */
+        data class TooLongForFormat(val format: BarcodeFormat) : NumberCheck
+
         /** The store's rule can't have produced the scanned content (the barcode format isn't compared, #47). */
         data object ScanDoesNotMatchStore : NumberCheck
     }
@@ -594,7 +600,11 @@ class CardFormViewModel @Inject constructor(
                 is Validation.Valid ->
                     // Without a rule that applies nothing else checks the number against the card's type.
                     if (typedRule == null && !BarcodeEncoder.holdsAsIs(draft.barcodeContent, draft.barcodeFormat)) {
-                        NumberCheck.DoesNotFitFormat(draft.barcodeFormat)
+                        if (BarcodeEncoder.tooWideToRead(draft.barcodeContent, draft.barcodeFormat)) {
+                            NumberCheck.TooLongForFormat(draft.barcodeFormat)
+                        } else {
+                            NumberCheck.DoesNotFitFormat(draft.barcodeFormat)
+                        }
                     } else {
                         NumberCheck.Valid
                     }

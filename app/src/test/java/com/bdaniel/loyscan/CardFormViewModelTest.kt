@@ -108,6 +108,23 @@ class CardFormViewModelTest {
     }
 
     @Test
+    fun aTypedNumberTooLongForAReadableBarcodeOfAStoreWithoutARule_saysSo_andCanStillBeSavedAnyway() = runTest { // #285
+        stores.add(aStore(id = "code128", name = "Code Store", defaultBarcodeFormat = BarcodeFormat.CODE_128))
+        val viewModel = viewModel(CardForm("code128"))
+
+        viewModel.state.test {
+            awaitLoaded()
+            viewModel.onNumberChange("A".repeat(48)) // 585 modules: fits the card screen
+            assertThat(awaitItem().check).isEqualTo(NumberCheck.Valid)
+            viewModel.onNumberChange("A".repeat(49)) // 596 modules: drawn as a QR code instead
+
+            val state = awaitItem()
+            assertThat(state.check).isEqualTo(NumberCheck.TooLongForFormat(BarcodeFormat.CODE_128))
+            assertThat(state.canSave).isTrue()
+        }
+    }
+
+    @Test
     fun aTypedNumberOneDigitShortOfAnEan13_isFlagged_notCompletedWithACheckDigit() = runTest { // #47 review, round 2
         val viewModel = viewModel(CardForm("ean"))
 
