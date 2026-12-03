@@ -79,8 +79,12 @@ UUID string.
   surface with the theme's medium corners and 16dp padding in both themes (`DetailScreenTest.theBarcode_isAGroupOfItsOwn_insetFromTheSheet`). The number
   follows 12dp under it, and the note and photos form the next group; the barcode
   carries its own quiet zone ([[zxing-core]]). `BarcodeEncoder` encodes `barcodeContent` in `barcodeFormat`, falling back to `CODE_128`, then QR (GS1 data: `GS1_128`, then GS1 QR)
-  ([[zxing-core]]); nothing is drawn when `encode` returns `null`: empty content, or content with a non-ASCII
-  character too long even for QR (#36). 1D barcodes are 120dp high across the card; 2D ones keep
+  ([[zxing-core]]), and a 1D barcode wider than 592 modules counts as one the format can't hold
+  ([[2026-12-03-linear-barcode-width-limit]]). When `encode` returns `null`, content too long even for QR (over 7089
+  digits or 2953 bytes, #36, #285), the card shows "This number is too long to show as a barcode." where the barcode
+  would be, and the number under it as usual; scan mode can't be opened. Empty content (a card not loaded yet) shows
+  neither. Tests: `DetailScreenTest.contentTooLongForAnyBarcode_showsTheNumberAndSaysTheBarcodeCantBeShown`,
+  `inHungarian_contentTooLongForAnyBarcode_saysSoInHungarian`, `cardWithNothingToEncode_showsNoBarcode`. 1D barcodes are 120dp high across the card; 2D ones keep
   their aspect ratio. A matrix code (`EncodedBarcode.isMatrixCode`: QR, Data Matrix, Aztec and their GS1 forms, of the
   format drawn, so a fallback to QR counts) is at most 160dp wide (`CARD_MATRIX_CODE_WIDTH`, about 25 mm), centred on
   the surface, or the available width on a narrower screen; PDF417, a stacked code, keeps the full width (#212). At
