@@ -15,7 +15,8 @@ interface Backup {
 
     /**
      * Adds the cards of the archive read from [from] (#19). Never overwrites: a card or store already on the phone stays as
-     * it is. All or nothing: a file it refuses, a failure or a cancel adds no row and leaves no file behind.
+     * it is. All or nothing: a file it refuses, a failure or a cancel adds no row, and the files it copied in are deleted
+     * (after a failure as it commits, the photo sweep deletes them later).
      */
     suspend fun import(from: InputStream): ImportResult
 }
