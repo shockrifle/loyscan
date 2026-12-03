@@ -37,7 +37,9 @@ Dependabot's PRs have no issue and go through `/dependency-pr` instead ([[ci]] â
 ## The end-to-end loop: `/next-task`
 
 `/next-task [issue #n]` runs the whole cycle for one issue: it picks the next open issue (milestone order, then
-dependencies and size; offers a choice when several are close; skips one an open PR works on) and plans it. A
+dependencies and size; offers a choice when several are close; skips one an open PR works on), brings it to
+ready with `/refine` ([[agent-skills]]: an assessor subagent finds the open decisions, the user settles them) and
+plans it. A
 **plan critic** checks the plan before any code exists (below), and the user confirms the plan with the seam of
 each test. Then it implements it test-first on a branch, opens the PR, and has `/review-changes` run by an
 **independent reviewer**. That reviewer is a fresh subagent on a different

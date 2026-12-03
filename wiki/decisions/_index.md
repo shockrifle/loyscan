@@ -57,6 +57,7 @@ inferred whys as inferred.
 - [[2026-11-18-launcher-icon]] — launcher icon: two fanned cards, the front card's barcode a heart, on plum; chosen against 154 Play icons, away from Google Wallet's and the Hearts card games' look (#75)
 - [[2026-12-03-landscape-card-band]] — on a phone in landscape the card screen's band is one slim 48dp row with a 40dp logo, so the barcode and number fit (#234)
 - [[2026-12-03-linear-barcode-width-limit]] — a 1D barcode wider than 592 modules (one pixel a module on a small phone's card screen) counts as one its format can't hold, so the encoder falls back to Code 128, then QR (#285)
+- [[2026-12-03-assess-issue-readiness-on-pick]] — `/next-task` runs `/refine` on the issue it picks: an assessor subagent finds open decisions, the user settles them before planning; no readiness label (#289)
 
 ## Superseded
 
