@@ -182,6 +182,13 @@ internal fun openCardIntent(context: Context, cardId: String, color: String): In
         .putExtra(EXTRA_OPEN_CARD_COLOR, color)
 
 /**
+ * The intent the home-screen widget fires when it has no cards (#103): it opens LoyScan and no card, and like
+ * [openCardIntent] it is `SINGLE_TOP`, so a running LoyScan is brought forward as it is.
+ */
+internal fun openAppIntent(context: Context): Intent =
+    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+/**
  * The card this intent asks to open (#11), or `null` when it is not a widget tap. Not one reopened from recents, which
  * was handled when it arrived. The colour may be empty; the [Detail] route tolerates an empty or malformed one.
  */

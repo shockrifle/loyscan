@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-03 · the widget with no cards says "No cards yet" and a tap opens LoyScan (`openAppIntent`); the owner chose the short line and the tap while planning · [[card-widget]] · #103
 - 2026-12-03 · the width-limit decision says what 592 modules come to in mm on the card screen and in scan mode, and why a stricter limit wasn't taken (review of #286) · [[2026-12-03-linear-barcode-width-limit]] · #285
 - 2026-12-03 · the card screen says a number too long for any barcode can't be shown as one, instead of drawing nothing without a word · [[card-detail]], [[zxing-core]] · #285
 - 2026-12-03 · the card form says a valid number too long for a readable 1D barcode is too long (`NumberCheck.TooLongForFormat`), not invalid · [[add-card]], [[2026-10-22-custom-stores]], [[2026-12-03-linear-barcode-width-limit]] · #285

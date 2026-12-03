@@ -30,6 +30,15 @@ class OpenCardIntentTest {
     }
 
     @Test
+    fun theAppIntent_targetsLoyScan_singleTop_andOpensNoCard() { // #103: the empty widget's tap
+        val intent = openAppIntent(context)
+
+        assertThat(intent.component?.className).isEqualTo(MainActivity::class.java.name)
+        assertThat(intent.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP).isEqualTo(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        assertThat(intent.openCard()).isNull()
+    }
+
+    @Test
     fun anIntentWithoutACardId_isNoOpenCard() {
         assertThat(Intent(context, MainActivity::class.java).openCard()).isNull()
     }

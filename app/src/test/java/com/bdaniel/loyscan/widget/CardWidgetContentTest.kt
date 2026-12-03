@@ -26,7 +26,10 @@ import androidx.glance.layout.WidthModifier
 import androidx.glance.testing.GlanceNodeMatcher
 import androidx.glance.testing.unit.MappedNode
 import androidx.glance.unit.Dimension
+import android.content.Intent
+import androidx.glance.appwidget.testing.unit.hasStartActivityClickAction
 import androidx.glance.testing.unit.hasClickAction
+import com.bdaniel.loyscan.MainActivity
 import androidx.glance.testing.unit.hasContentDescriptionEqualTo
 import androidx.glance.testing.unit.hasTestTag
 import androidx.glance.testing.unit.hasText
@@ -236,11 +239,64 @@ class CardWidgetContentTest {
     }
 
     @Test
-    fun content_withNoCards_showsNoTiles() = runGlanceAppWidgetUnitTest {
+    fun content_withNoCards_showsTheNoCardsMessage_inTheNarrowestWidget() = runGlanceAppWidgetUnitTest { // #103
+        setAppWidgetSize(DpSize(110.dp, 110.dp))
         setContext(context)
         provideComposable { CardWidgetContent(emptyList()) }
 
-        onAllNodes(hasClickAction()).assertCountEquals(0)
+        onNode(hasText("No cards yet")).assertExists()
+        onAllNodes(hasClickAction()).assertCountEquals(1) // the message, not a tile
+    }
+
+    @Test
+    fun content_withNoCards_showsTheNoCardsMessage_inAWideWidget() = runGlanceAppWidgetUnitTest { // #103
+        setAppWidgetSize(DpSize(300.dp, 200.dp))
+        setContext(context)
+        provideComposable { CardWidgetContent(emptyList()) }
+
+        onNode(hasText("No cards yet")).assertExists()
+        onAllNodes(hasClickAction()).assertCountEquals(1)
+    }
+
+    @Test
+    fun content_withCards_showsTheTiles_andNoNoCardsMessage() = runGlanceAppWidgetUnitTest { // #103
+        setAppWidgetSize(DpSize(300.dp, 200.dp))
+        setContext(context)
+        provideComposable { CardWidgetContent(tiles) }
+
+        onAllNodes(hasText("No cards yet")).assertCountEquals(0)
+        onAllNodes(hasClickAction()).assertCountEquals(2)
+    }
+
+    @Test
+    fun theNoCardsMessage_opensLoyScan() = runGlanceAppWidgetUnitTest { // #103
+        setAppWidgetSize(DpSize(300.dp, 200.dp))
+        setContext(context)
+        provideComposable { CardWidgetContent(emptyList()) }
+
+        // The matcher compares the activity, not the extras: that the intent opens no card is OpenCardIntentTest's.
+        onNode(hasStartActivityClickAction(Intent(context, MainActivity::class.java))).assertExists()
+    }
+
+    @Test
+    @Config(sdk = [32]) // #103, as #182: the empty widget rounds its background too
+    fun theNoCardsMessage_sitsOnTheRoundedBackground() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(300.dp, 200.dp))
+        setContext(context)
+        provideComposable { CardWidgetContent(emptyList()) }
+
+        onAllNodes(hasCornerRadius(12.dp)).assertCountEquals(1)
+    }
+
+    @Test
+    @Config(sdk = [29]) // #103, as #182: square before Android 12
+    fun theNoCardsMessage_beforeAndroid12_sitsOnASquareBackground() = runGlanceAppWidgetUnitTest {
+        setAppWidgetSize(DpSize(300.dp, 200.dp))
+        setContext(context)
+        provideComposable { CardWidgetContent(emptyList()) }
+
+        onNode(hasText("No cards yet")).assertExists()
+        onAllNodes(hasCornerRadius(12.dp)).assertCountEquals(0)
     }
 
     @Test
