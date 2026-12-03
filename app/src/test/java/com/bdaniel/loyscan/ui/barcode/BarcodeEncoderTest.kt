@@ -452,6 +452,14 @@ class BarcodeEncoderTest {
         assertThat(BarcodeEncoder.encode("1".repeat(7090), BarcodeFormat.QR_CODE)?.format).isEqualTo(BarcodeFormat.CODE_128)
     }
 
+    /** GS1-128 and Codabar have no length limit either: GS1 data and a Codabar card's digits are never `null` for length. */
+    @Test
+    fun gs1AndCodabarContentTooLongForQr_isStillDrawn() {
+        val gs1 = "0109012345678901".repeat(444) // 7104 digits, a GS1 element string
+        assertThat(BarcodeEncoder.encode(gs1, BarcodeFormat.GS1_QR_CODE)?.format).isEqualTo(BarcodeFormat.GS1_128)
+        assertThat(BarcodeEncoder.encode("1".repeat(7090), BarcodeFormat.CODABAR)?.format).isEqualTo(BarcodeFormat.CODABAR)
+    }
+
     @Test
     fun linearFormats_areOneRowHigh_and2dFormatsAreNot() {
         val linear = BarcodeEncoder.encode("5901234123457", BarcodeFormat.EAN_13)!!
