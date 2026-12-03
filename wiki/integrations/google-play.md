@@ -114,6 +114,7 @@ address), whether the app links to it too, and the data safety form, which must 
 | "Find a logo online" is a Google image search in the browser | `LogoSearchTest.logoSearchUri_isAGoogleImageSearchForTheStoresLogo`, `LogoSearchTest.aLogoSearch_opensTheSearchInTheBrowser` ([[store-logo]]) |
 | Nothing goes to Google's cloud backup | `BackupRulesTest.theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles`, `BackupRulesTest.cloudBackup_includesNothing`, `BackupRulesTest.cloudBackup_excludesEveryDataDomain`, `BackupRulesTest.legacyRules_areIncludeOnlyAndEveryIncludeIsDeviceToDeviceOnly` |
 | A transfer to a new phone copies cards, photos and settings | `BackupRulesTest.deviceTransfer_carriesDatabasePrefsAndPhotos`, `BackupRulesTest.legacyRules_transferEveryDomainToANewPhone` (the device check is #104) |
+| Cards, photos and logos can be exported to a file the user chooses, unencrypted; an import only adds cards (#19) | `RoomBackupTest.exportThenImport_intoAnEmptyDatabase_givesBackEveryCardAndStore`, `RoomBackupTest.anExistingCard_isKept_andCountedAsAlreadyHere`, `RoomBackupTest.importingTwice_addsNothingTheSecondTime`, `SettingsScreenTest.export_saysTheFileIsUnencrypted` ([[backup-and-restore]]) |
 | The widget shows the cards' names on the home screen | `CardWidgetContentTest.content_showsOneClickableTilePerCard_withItsInitialsAndLabel` ([[card-widget]]) |
 
 ## Quirks

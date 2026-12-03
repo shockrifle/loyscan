@@ -1,6 +1,6 @@
 # LoyScan privacy policy
 
-Last updated: 19 November 2026
+Last updated: 3 December 2026
 
 LoyScan is an Android app that keeps your loyalty cards on your phone. This policy says what it does with your data.
 
@@ -30,6 +30,7 @@ Android and Google Play may collect their own diagnostics, such as crash reports
 
 - Nothing from LoyScan goes to Google's cloud backup.
 - When you transfer your data to a new phone, your cards, photos and settings are copied to it.
+- You can export your cards, photos and logos to a file you choose; the file isn't encrypted, and importing one only adds cards.
 
 ## Who sees your cards
 

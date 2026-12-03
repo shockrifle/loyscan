@@ -8,6 +8,10 @@ required by `Modifier.sharedElement`. See [[card-transition]].
 
 **AppNavigation** — The `NavHost` composable, defined in `app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`, that maps routes to screens.
 
+**Backup archive** — The zip the Settings screen exports and imports (#19): `cards.json` (`ArchiveManifest`, versioned) and
+the photo and logo files. Its format and import rules: [[2026-12-03-card-backup-archive]]; the feature:
+[[backup-and-restore]].
+
 **Barcode content** — The exact string a card's barcode encodes. Derived from the core number by the store's
 card-number rule (`CardNumberEngine.barcodeContent`); equals the raw number when there is no rule.
 See [[2026-10-09-card-number-rule-engine]].

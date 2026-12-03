@@ -26,7 +26,8 @@ the way they are, what's fragile, and how to work on it.
 - [[card-photos]] — photos of the physical card, in private storage, deleted with the card
 - [[edit-store]] — editing or deleting a custom store from the store picker
 - [[store-logo]] — the user's own logo for a store, on every card of it (#151, in slices)
-- [[settings]] — the Settings screen from the list's gear, with the About entry (#19)
+- [[settings]] — the Settings screen from the list's gear: backup and restore, and About (#19)
+- [[backup-and-restore]] — export every card to one archive file, and import one without overwriting (#19)
 - [[about]] — the About screen from Settings: name, version, and the non-affiliation note (#150)
 - [[barcode-scanner]] — reads a card's barcode with the camera (offline, no Play Services)
 - [[store-catalogue]] — curated store list, synced into the database on every open

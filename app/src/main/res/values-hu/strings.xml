@@ -12,6 +12,27 @@
     <string name="card_list_title">Kártyáim</string>
     <string name="settings">Beállítások</string>
     <string name="about">Névjegy</string>
+    <string name="backup_and_restore">Biztonsági mentés és visszaállítás</string>
+    <string name="export_cards">Kártyák exportálása</string>
+    <string name="export_cards_note">A kártyáidat, a fotókat és a logókat egy általad választott fájlba menti. A fájl nincs titkosítva: aki megnyitja, látja a kártyaszámaidat és a fotóidat.</string>
+    <string name="import_cards">Kártyák importálása</string>
+    <string name="import_cards_note">Hozzáadja a kártyákat egy mentésfájlból. A telefonon már meglévő kártyák nem változnak.</string>
+    <string name="exporting">Exportálás…</string>
+    <string name="importing">Importálás…</string>
+    <string name="exported">A kártyáid exportálva.</string>
+    <string name="import_result">%1$s, %2$s</string>
+    <plurals name="cards_added">
+        <item quantity="one">%d kártya hozzáadva</item>
+        <item quantity="other">%d kártya hozzáadva</item>
+    </plurals>
+    <plurals name="cards_already_here">
+        <item quantity="one">%d már a telefonon volt</item>
+        <item quantity="other">%d már a telefonon volt</item>
+    </plurals>
+    <string name="import_newer_version">Ezt a mentést a LoyScan egy újabb verziója készítette. Frissítsd az alkalmazást az importáláshoz.</string>
+    <string name="import_not_a_backup">Ez a fájl nem LoyScan-mentés, vagy sérült. Semmi sem lett importálva.</string>
+    <string name="export_failed">Nem sikerült menteni a fájlt. Próbáld újra, vagy válassz másik helyet.</string>
+    <string name="import_failed">Nem sikerült beolvasni a fájlt. Semmi sem lett importálva.</string>
     <!-- The About screen it opens (#150) -->
     <string name="about_version">Verzió: %1$s</string>
     <string name="about_not_affiliated">A LoyScan nem áll kapcsolatban az általa tárolt kártyák kereskedőivel, és azok nem támogatják az alkalmazást. A nevük és a védjegyeik a tulajdonosaikat illetik.</string>

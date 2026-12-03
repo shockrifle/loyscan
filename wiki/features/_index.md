@@ -11,7 +11,8 @@ One page per non-trivial user-visible feature or flow. Lead with what the user e
 - [[card-photos]] — photos of the physical card, front and back, kept in private storage (#10)
 - [[edit-store]] — editing or deleting a custom store from the picker (#53)
 - [[store-logo]] — the user's own logo for a store, shown on its cards; a catalogue store's logo screen from the picker (#151)
-- [[settings]] — the Settings screen from the list's gear, with the About entry (#19)
+- [[settings]] — the Settings screen from the list's gear: backup and restore, and About (#19)
+- [[backup-and-restore]] — export every card to one archive file, and import one without overwriting (#19)
 - [[about]] — the About screen: name, version, and the note that LoyScan isn't affiliated with the retailers (#150)
 - [[barcode-scanner]] — camera scanner (CameraX + zxing-cpp), permission flow, torch, hint
 - [[store-catalogue]] — the shipped store list, synced into the database on every open
