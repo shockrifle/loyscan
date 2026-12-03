@@ -432,6 +432,62 @@ class DetailScreenTest {
         assertThat(((logo.left + logo.right) / 2).value).isWithin(1f).of(((band.left + band.right) / 2).value)
     }
 
+    /** Sends the [view] a status bar and a navigation bar, as a phone's edge-to-edge window has (#234). */
+    private fun sendSystemBars(view: android.view.View?, statusBar: Dp = 24.dp, navigationBar: Dp = 24.dp) {
+        composeRule.runOnUiThread {
+            val (top, bottom) = with(composeRule.density) { statusBar.roundToPx() to navigationBar.roundToPx() }
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, top, 0, 0))
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bottom))
+                .build()
+            ViewCompat.dispatchApplyWindowInsets(view!!, insets)
+        }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land")
+    fun onAPhoneInLandscape_theBandIsOneSlimRow_withA40dpLogoCentredBetweenTheButtons() { // #234
+        var view: android.view.View? = null
+        setScreenWithALogo(wrap = { content -> view = LocalView.current; content() })
+        sendSystemBars(view)
+        val band = composeRule.onNodeWithTag(STORE_HEADER_TAG).getBoundsInRoot()
+        val back = composeRule.onNodeWithContentDescription("Back").getBoundsInRoot()
+        val edit = composeRule.onNodeWithContentDescription("Edit").getBoundsInRoot()
+        val delete = composeRule.onNodeWithContentDescription("Delete").getBoundsInRoot()
+        val logo = composeRule.onNodeWithTag(STORE_LOGO_TAG, useUnmergedTree = true).getBoundsInRoot()
+
+        // The status bar's area and one 48dp row: the buttons' row.
+        assertThat(band.top.value).isWithin(0.5f).of(0f)
+        assertThat(band.height.value).isWithin(0.5f).of(24f + 48f)
+        listOf(back, edit, delete).forEach {
+            assertThat(it.top.value).isAtLeast(24f - 0.5f)
+            assertThat(it.bottom.value).isAtMost(band.bottom.value + 0.5f)
+        }
+        assertThat(logo.height.value).isWithin(0.5f).of(40f)
+        assertThat(((logo.top + logo.bottom) / 2).value).isWithin(1f).of(24f + 24f)
+        assertThat(logo.left.value).isAtLeast(back.right.value - 0.5f)
+        assertThat(logo.right.value).isAtMost(edit.left.value + 0.5f)
+        assertThat(((logo.left + logo.right) / 2).value).isWithin(1f).of(((band.left + band.right) / 2).value)
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land")
+    fun onAPhoneInLandscape_aStoreWithoutALogo_showsItsInitialsInTheSlimBand() { // #234
+        setScreen()
+
+        val band = composeRule.onNodeWithTag(STORE_HEADER_TAG).getBoundsInRoot()
+        val initials = composeRule.onNode(initialsInTheBand, useUnmergedTree = true).assertIsDisplayed().getBoundsInRoot()
+        assertThat(band.height.value).isWithin(0.5f).of(48f) // Robolectric draws no status bar here
+        assertThat(initials.bottom.value).isAtMost(band.bottom.value + 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h470dp-port")
+    fun aShortPortraitWindow_keepsTheFullBand() { // #234: only a phone in landscape gets the slim band
+        assertTheBandsLayout(statusBar = 24.dp)
+    }
+
     @Test
     fun talkBack_readsTheBand_asAHeadingWithTheStoresName_overItsInitials() { // #210
         setScreen()

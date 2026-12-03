@@ -81,6 +81,7 @@ import com.bdaniel.loyscan.ui.CardPhoto
 import com.bdaniel.loyscan.ui.FullBrightness
 import com.bdaniel.loyscan.ui.KeepScreenOn
 import com.bdaniel.loyscan.ui.StatusBarIcons
+import com.bdaniel.loyscan.ui.isPhoneInLandscape
 import com.bdaniel.loyscan.ui.StoreInitials
 import com.bdaniel.loyscan.ui.StoreLogoImage
 import com.bdaniel.loyscan.ui.barcode.Barcode
@@ -107,6 +108,9 @@ const val STORE_BAND_INITIALS_TAG = "storeBandInitials"
 
 /** The band's logo or initials: their height, from the top of the icons to 16dp above the band's bottom (#210). */
 private val BAND_LOGO_HEIGHT = 128.dp
+
+/** The band's logo or initials on a phone in landscape, where the band is only the buttons' row (#234). */
+private val SLIM_BAND_LOGO_HEIGHT = 40.dp
 
 /** A button's touch target in the band, its 24dp icon centred in it: the row of Back, Edit and Delete is this tall. */
 private val BAND_BUTTON_SIZE = 48.dp
@@ -177,6 +181,7 @@ fun SharedTransitionScope.DetailScreen(
             topBar = {
                 StoreBand(
                     store = card.store,
+                    slim = isPhoneInLandscape(),
                     brandColor = brandColor,
                     onBack = { directions.toBack() },
                     // Edit needs the card's id, which is empty until Room emits.
@@ -318,10 +323,19 @@ fun SharedTransitionScope.DetailScreen(
  * the icons, with 16dp of band below; else its initials as its tile draws them ([StoreInitials]), never its name: the
  * sheet shows the name.
  * TalkBack reads the logo or initials as a heading with the store's name. [onEdit] is null while Edit can't open yet.
- * Why one band: `wiki/decisions/2026-11-24-detail-header-band.md`.
+ * When [slim] (a phone in landscape, #234), the band is only the buttons' row, the logo [SLIM_BAND_LOGO_HEIGHT] tall
+ * and centred in it, so the barcode keeps its room.
+ * Why one band: `wiki/decisions/2026-11-24-detail-header-band.md`; why slim: `wiki/decisions/2026-12-03-landscape-card-band.md`.
  */
 @Composable
-private fun StoreBand(store: Store, brandColor: Color, onBack: () -> Unit, onEdit: (() -> Unit)?, onDelete: () -> Unit) {
+private fun StoreBand(
+    store: Store,
+    brandColor: Color,
+    slim: Boolean,
+    onBack: () -> Unit,
+    onEdit: (() -> Unit)?,
+    onDelete: () -> Unit,
+) {
     // The store's logo (#151) when it loads; one that can't be loaded shows the initials, as a missing one does.
     var logoFailed by remember(store.logo) { mutableStateOf(false) }
     val logo = store.logo?.takeUnless { logoFailed }
@@ -355,9 +369,12 @@ private fun StoreBand(store: Store, brandColor: Color, onBack: () -> Unit, onEdi
             // Beside the buttons rather than below them, so the logo can be large (#210).
             Box(
                 modifier = Modifier
-                    .padding(start = BAND_LOGO_SIDE_INSET, top = BAND_ICON_TOP, end = BAND_LOGO_SIDE_INSET, bottom = Spacing.l)
+                    .then(
+                        if (slim) Modifier.align(Alignment.CenterStart).padding(horizontal = BAND_LOGO_SIDE_INSET)
+                        else Modifier.padding(start = BAND_LOGO_SIDE_INSET, top = BAND_ICON_TOP, end = BAND_LOGO_SIDE_INSET, bottom = Spacing.l)
+                    )
                     .fillMaxWidth()
-                    .height(BAND_LOGO_HEIGHT)
+                    .height(if (slim) SLIM_BAND_LOGO_HEIGHT else BAND_LOGO_HEIGHT)
                     // No empty heading while the card loads (the transition's first frames).
                     .then(
                         if (store.name.isEmpty()) Modifier

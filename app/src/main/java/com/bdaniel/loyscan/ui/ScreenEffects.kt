@@ -1,5 +1,6 @@
 package com.bdaniel.loyscan.ui
 
+import android.content.res.Configuration
 import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 import android.view.Window
@@ -8,6 +9,7 @@ import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
@@ -57,6 +59,18 @@ fun ScreenOrientation(rotates: Boolean?) {
     val phone = LocalConfiguration.current.smallestScreenWidthDp < LARGE_SCREEN_MIN_WIDTH_DP
     val orientation = if (phone && !rotates) SCREEN_ORIENTATION_PORTRAIT else SCREEN_ORIENTATION_UNSPECIFIED
     SideEffect { activity.requestedOrientation = orientation }
+}
+
+/**
+ * A phone turned to landscape (#234): too short for the card screen's full band. Not a tablet, and not a short portrait
+ * window (split screen, a large display size), which keep the portrait layout.
+ */
+@Composable
+@ReadOnlyComposable
+fun isPhoneInLandscape(): Boolean {
+    val configuration = LocalConfiguration.current
+    return configuration.smallestScreenWidthDp < LARGE_SCREEN_MIN_WIDTH_DP &&
+        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 }
 
 /** The smallest width from which Android 16 ignores an app's orientation request. */
