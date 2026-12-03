@@ -1,5 +1,6 @@
 package com.bdaniel.loyscan
 
+import com.bdaniel.loyscan.data.backup.RoomBackupTest
 import com.bdaniel.loyscan.data.photos.FileCardPhotosTest
 import com.bdaniel.loyscan.data.repository.RoomLoyaltyCardRepositoryTest
 import com.bdaniel.loyscan.data.repository.RoomStoreRepositoryTest
@@ -147,14 +148,14 @@ class PrivacyPolicyTest {
         val OTHER_LINES = mapOf(
             "en-US" to listOf(
                 "# LoyScan privacy policy",
-                "Last updated: 19 November 2026",
+                "Last updated: 3 December 2026",
                 "LoyScan is an Android app that keeps your loyalty cards on your phone. This policy says what it does with your data.",
                 "Android and Google Play may collect their own diagnostics, such as crash reports, as your phone's settings allow; LoyScan adds nothing to them.",
                 "If LoyScan starts handling your data differently, this policy is updated first, with a new date at the top.",
             ),
             "hu-HU" to listOf(
                 "# A LoyScan adatvédelmi tájékoztatója",
-                "Frissítve: 2026. november 19.",
+                "Frissítve: 2026. december 3.",
                 "A LoyScan egy Android-alkalmazás, amely a telefonodon tárolja a hűségkártyáidat. Ez a tájékoztató leírja, mit kezd az adataiddal.",
                 "Az Android és a Google Play a telefonod beállításai szerint gyűjthet saját diagnosztikai adatokat, például hibajelentéseket; a LoyScan ezekhez semmit sem tesz hozzá.",
                 "Ha a LoyScan másképp kezdi kezelni az adataidat, előbb ez a tájékoztató frissül, új dátummal az elején.",
@@ -251,6 +252,14 @@ class PrivacyPolicyTest {
                     BackupRulesTest::deviceTransfer_carriesDatabasePrefsAndPhotos,
                     BackupRulesTest::legacyRules_transferEveryDomainToANewPhone,
                 ),
+            ),
+            ListingClaim(
+                "You can export your cards, photos and logos to a file you choose; the file isn't encrypted, and importing one only adds cards.",
+                RoomBackupTest::class.tests(
+                    RoomBackupTest::exportThenImport_intoAnEmptyDatabase_givesBackEveryCardAndStore,
+                    RoomBackupTest::anExistingCard_isKept_andCountedAsAlreadyHere,
+                    RoomBackupTest::importingTwice_addsNothingTheSecondTime,
+                ) + SettingsScreenTest::class.tests(SettingsScreenTest::export_saysTheFileIsUnencrypted),
             ),
             ListingClaim(
                 "LoyScan doesn't send your cards to anyone: there is no LoyScan server, and no company gets them.",

@@ -85,6 +85,9 @@ outputs ([[tdd]] → the layer table).
   `CardPhotos` (`FakeCardPhotos`, [[card-photos]]). The camera app that takes a card photo is a `photoCamera` factory
   returning a `PhotoCamera` (`FakePhotoCamera`); the real `rememberPhotoCamera` is tested over a test
   `ActivityResultRegistry` (`PhotoCameraTest`).
+- **A document the user picks** (a backup archive, #19) is read and written through `Documents` (`data/device/Documents.kt`),
+  so a ViewModel test passes `FakeDocuments`; the system pickers are `ExportPicker` / `ImportPicker` parameters of
+  `SettingsScreen` ([[backup-and-restore]]).
 - **Another app opened for the user** (the browser for "Find a logo online", #151) is a `fun interface LogoSearch`
   parameter, so a screen test passes a recording lambda; the real `rememberLogoSearch` (`ui/LogoSearch.kt`) is tested on
   Robolectric through the started intent, and with `checkActivities(true)` for no browser (`LogoSearchTest`).
