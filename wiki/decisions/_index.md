@@ -55,6 +55,7 @@ inferred whys as inferred.
 - [[2026-11-24-detail-header-band]] — the card screen's top bar and logo header become one brand-colour band, a 128dp logo or the initials between the buttons; no title (#210)
 - [[2026-11-20-other-card-scan-first]] — "Other card": scan → new-store form with a logo slot, scan and duplicate-name suggestions → card form, each step replacing the last (#188)
 - [[2026-11-18-launcher-icon]] — launcher icon: two fanned cards, the front card's barcode a heart, on plum; chosen against 154 Play icons, away from Google Wallet's and the Hearts card games' look (#75)
+- [[2026-12-03-linear-barcode-width-limit]] — a 1D barcode wider than 592 modules (one pixel a module on a small phone's card screen) counts as one its format can't hold, so the encoder falls back to Code 128, then QR (#285)
 
 ## Superseded
 

@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-03 · a 1D barcode wider than 592 modules falls back like content its format can't hold; `encode` is `null` for content too long for QR too · [[zxing-core]], [[2026-12-03-linear-barcode-width-limit]], [[decisions/_index|decisions]] · #285
 - 2026-12-03 · zxing-core: GS1-128 and Codabar's lack of a length limit now cite a test; a Code 128 drawn from very long content is noted as unreadable (review of #284) · [[zxing-core]] · #36
 - 2026-12-03 · `BarcodeEncoder.encode`'s contract lists both `null` cases (empty; non-ASCII content too long for QR, over 2953 bytes) and that ASCII/GS1 content of any length is drawn in Code 128/GS1-128; the "rejection is an exception" quirk corrected (Aztec and Data Matrix throw `IllegalArgumentException`) · [[zxing-core]], [[card-detail]] · #36
 - 2026-12-03 · saving a custom-store edit that changes nothing keeps its `updatedAt` · [[edit-store]] · #57

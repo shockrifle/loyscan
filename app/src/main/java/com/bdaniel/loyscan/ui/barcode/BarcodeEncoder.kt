@@ -59,12 +59,22 @@ class EncodedBarcode(
 object BarcodeEncoder {
 
     /**
+     * The widest 1D barcode drawn, in modules, quiet zones included: one whole pixel a module on the card screen of a
+     * small phone, 296dp wide (360dp less the card's and the white surface's 16dp padding) at 2× density (#285).
+     * Wider, its modules would be thinner than a pixel and no scanner could read it, so the format counts as one that
+     * can't hold the content and the next one in the chain is tried. 2D codes need no limit: QR version 40 is 185
+     * modules wide, inside the card screen's 160dp cap at 2×.
+     */
+    const val MAX_LINEAR_MODULES = 592
+
+    /**
      * Encodes [content] in [format]; if that format can't hold it (no ZXing writer, as for DataBar, or content the
      * format rejects), in CODE_128, then in QR. GS1 data on a GS1 card falls back to GS1-128, then GS1 QR, so it keeps
      * its GS1 mark (#45). Other content, e.g. a number typed for a DataBar store, gets no FNC1: a GS1 till would
      * reject it.
-     * `null` for empty content, or content Code 128 rejects (a non-ASCII character) that is too long even for QR
-     * (#36). ASCII content of any length falls back to Code 128, GS1 data to GS1-128: their writers have no length limit.
+     * A 1D barcode wider than [MAX_LINEAR_MODULES] counts as one the format can't hold (#285).
+     * `null` for empty content, or content too long for every format in the chain: QR holds at most 2953 bytes or 7089
+     * digits, and the 1D formats are capped by width (#36, #285).
      */
     fun encode(content: String, format: BarcodeFormat): EncodedBarcode? {
         if (content.isEmpty()) return null
@@ -98,7 +108,7 @@ object BarcodeEncoder {
             // Size 0: the smallest matrix, one pixel per module (and one row for 1D); the screen scales it.
             val matrix = MultiFormatWriter()
                 .encode(content.withFnc1For(format).asBytesFor(zxingFormat), zxingFormat, 0, 0, hintsFor(format))
-            EncodedBarcode(format, matrix)
+            EncodedBarcode(format, matrix).takeUnless { it.isLinear && it.width > MAX_LINEAR_MODULES }
         } catch (e: WriterException) {
             null
         } catch (e: IllegalArgumentException) {
