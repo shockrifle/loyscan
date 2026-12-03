@@ -25,6 +25,10 @@ takes `slim = isPhoneInLandscape()` (`ui/ScreenEffects.kt`): a screen under 600d
 orientation. Then the band is the status bar plus the 48dp row, and the logo or initials are `SLIM_BAND_LOGO_HEIGHT`
 (40dp) tall, centred in the row between the same insets as in portrait.
 
+The sheet below gives up height too: the label and the store's name share one line (each cut short with "…", never
+wrapped, so the line stays one line), and the barcode's surface is 16dp below them instead of 24dp. With a 1D barcode
+(120dp high) the number then ends above the navigation bar on a 360dp-tall phone.
+
 ## Why
 
 - At a till the barcode and the number are what matter; in landscape a large logo costs them their place on screen.

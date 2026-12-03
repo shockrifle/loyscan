@@ -27,7 +27,12 @@ UUID string.
   phone. On a phone in landscape (#234, [[2026-12-03-landscape-card-band]]) the band is only the 48dp row: the box is
   `SLIM_BAND_LOGO_HEIGHT` (40dp) tall, centred in the row (`isPhoneInLandscape()`, `ui/ScreenEffects.kt`; a short
   portrait window keeps the full band). Tests: `onAPhoneInLandscape_theBandIsOneSlimRow_withA40dpLogoCentredBetweenTheButtons`,
-  `onAPhoneInLandscape_aStoreWithoutALogo_showsItsInitialsInTheSlimBand`, `aShortPortraitWindow_keepsTheFullBand`. The box holds the store's logo when the user gave it one (#151,
+  `onAPhoneInLandscape_aStoreWithoutALogo_showsItsInitialsInTheSlimBand`, `aShortPortraitWindow_keepsTheFullBand`. There the sheet's label and store name share one line, label first, each
+  cut short with "…" rather than wrapped, and the barcode's surface sits 16dp (`Spacing.l`) below them, not 24dp: on a
+  360dp-tall phone with its status and navigation bars, a 1D barcode and the number are on screen without a scroll
+  (`onAPhoneInLandscape_theLabelAndStoresName_shareOneLine_labelFirst_16dpAboveTheBarcode`,
+  `onAShortPhoneInLandscape_a1dBarcodeAndTheNumber_areAboveTheNavigationBar`, both with real text measuring: Robolectric's
+  default fonts make each line about 12dp taller than a device's). The box holds the store's logo when the user gave it one (#151,
   [[2026-11-13-user-supplied-store-logos]]): a `CardPhoto` file through `hiltImageLoader()` ([[coil-image-loading]]),
   `STORE_LOGO_TAG`, drawn the way the user chose for the store (`StoreLogoImage`, #240, [[store-logo]]; test:
   `DetailScreenTest.aLogoInSingleColour_isDrawnInItsColour_inTheBand`, `aRecolouredLogo_isDrawnInItsColour_inTheBand`,

@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-03 · on a phone in landscape the card sheet puts the label and store name on one line and the barcode 16dp below them, so a 1D barcode and the number fit a 360dp-tall phone · [[card-detail]], [[2026-12-03-landscape-card-band]] · #234
 - 2026-12-03 · on a phone in landscape the card screen's band is one slim 48dp row with a 40dp logo or initials; the owner chose it over a 100dp band and a side rail · [[2026-12-03-landscape-card-band]], [[card-detail]], [[2026-11-24-detail-header-band]], [[decisions/_index|decisions]] · #234
 - 2026-12-03 · the widget decisions no longer list the empty-state message as a follow-up (review of #287) · [[2026-11-04-home-screen-widget]], [[2026-11-12-design-tokens-and-card-shape]] · #103
 - 2026-12-03 · the widget with no cards says "No cards yet" and a tap opens LoyScan (`openAppIntent`); the owner chose the short line and the tap while planning · [[card-widget]] · #103
