@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-03 · the list's Settings gear opens a new Settings screen; About moves from the list's top bar into it · [[settings]], [[about]], [[card-list]], [[google-play]], [[index]], [[features/_index|features]] · #19
 - 2026-12-03 · the issue assessor described beside the plan critic; workflow index lists `/refine` (review of #290) · [[code-review]], [[workflows/_index|workflows]], [[2026-12-03-assess-issue-readiness-on-pick]] · #289
 - 2026-12-03 · `/refine` skill and `issue-assessor` subagent: `/next-task` assesses an issue's readiness on pick and grills the open decisions before planning · [[2026-12-03-assess-issue-readiness-on-pick]], [[agent-skills]], [[code-review]] · #289
 - 2026-12-03 · the landscape code size's floor is `LANDSCAPE_CODE_MIN_SIZE`, as it caps a PDF417's height too (review of #288) · [[card-detail]], [[2026-12-03-landscape-card-band]] · #234

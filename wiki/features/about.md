@@ -7,8 +7,9 @@ and brand colours to say whose card a card is, so the note is required before th
 listing's own note is #75.
 
 **Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
-- `ListScreen.kt` (`ListScreen`'s top bar): the Info (i) icon in the card list's top bar, "About", → `ListDirections.toAbout` →
-  `navigate(About)` while the list is current (`listDirections` in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`).
+- `SettingsScreen.kt`: the "About" row on [[settings]], → `SettingsDirections.toAbout` → `navigate(About)` while Settings is
+  current (`settingsDirections` in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`). Until #19 (2026-12-03) it was
+  an Info (i) button in the card list's top bar.
 - `AboutScreen.kt`: the screen; route `About`, `AboutDirections.toBack` → `navigateUp()` while About is current
   (`About` and `aboutDirections` in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`); registered in `AppNavigation`
   (`app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`).
@@ -25,14 +26,15 @@ listing's own note is #75.
   [[add-a-string]]). Hungarian note: "A LoyScan nem áll kapcsolatban az általa tárolt kártyák kereskedőivel, és azok nem
   támogatják az alkalmazást. A nevük és a védjegyeik a tulajdonosaikat illetik." The owner chose this wording on
   2026-11-17.
-- **The entry sits beside the Settings gear**, which is still a no-op ([[card-list]]). The owner chose this on
-  2026-11-17, over replacing the gear or adding an overflow menu, so the gear stays for a settings screen later.
+- **The entry is a row on [[settings]].** On 2026-11-17 the owner put it beside the then no-op Settings gear on
+  [[card-list]], keeping the gear for a settings screen later; when #19 built that screen (2026-12-03), the owner moved
+  About into it.
 
 ## Tests
 
 - `AboutScreenTest`: the name, version and note are shown; Back calls `toBack`; nothing clips at 2× font on a 320dp
   screen; at 2× font on a 240dp-tall screen the note scrolls fully into view; in Hungarian every text is translated.
-- `ListScreenTest.theAboutButton_opensAbout`, and "Névjegy" in `inHungarian_everyTextOnTheList_isTranslated`.
-- `AboutDirectionsTest`: About opens over the list and Back returns to it; a second tap on the list's button opens one
-  About screen (#69).
-- End to end: `AppNavigationTest.about_opensFromTheList_saysLoyScanIsNotAffiliated_andBackReturnsToTheList`.
+- `SettingsScreenTest.about_opensAbout`; `ListScreenTest.theTopBar_hasNoAboutButton_aboutIsInSettings`.
+- `SettingsDirectionsTest`: About opens over Settings and Back returns to it; a second tap on the row opens one About
+  screen (#69).
+- End to end: `AppNavigationTest.about_opensFromSettings_saysLoyScanIsNotAffiliated_andBackReturnsToSettings_thenTheList`.
