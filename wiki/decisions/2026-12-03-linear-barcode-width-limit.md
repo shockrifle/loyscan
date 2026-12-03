@@ -34,7 +34,7 @@ The limit is global: scan mode, which has more room, draws the same code as the 
   till scanners typically need for Code 128 (review of #286). A cashier scans in scan mode, which runs a 1D barcode
   along the phone's long side (about 95 mm or more, [[card-detail]]), where 592 modules come to about 0.16 mm. Neither
   is tried on a till. A stricter limit (about 360 modules at 0.13 mm on the card screen, or 296 at 2 px) was weighed
-  and not taken (the user's choice, 2026-12-03): it would turn Code 128 cards of about 22–31 or more letters into QR
+  and not taken (the user's choice, 2026-12-03): it would turn Code 128 cards of 28 or more letters (at 360) or 22 or more (at 296) into QR
   codes, which a till that reads only 1D barcodes can't scan.
 - Falling back is what the chain already does for content a format can't hold, so a too-wide barcode is one more
   case of it, and the card screen's fallback note names the format drawn ([[card-detail]]).
