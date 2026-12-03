@@ -1,5 +1,6 @@
-import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.api.tasks.testing.logging.TestLogEvent
+import org.gradle.api.tasks.testing.TestDescriptor
+import org.gradle.api.tasks.testing.TestListener
+import org.gradle.api.tasks.testing.TestResult
 
 plugins {
     alias(libs.plugins.android.application)
@@ -123,13 +124,31 @@ android {
         unitTests.all {
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
             // A failing test prints its exception and message in the console, not just "FAILED" and a file and line,
-            // and no stack trace: the failure reads from the build output, not the XML report (#262, TestLoggingTest).
-            it.testLogging {
-                events(TestLogEvent.FAILED)
-                exceptionFormat = TestExceptionFormat.FULL
-                showStackTraces = false
-                showCauses = false
-            }
+            // and no stack trace: the failure reads from the build output, not the XML report (#262). The message is
+            // printed on one line, its line breaks shown as " ⏎ ": an agent shell's output filter keeps only the first
+            // indented line under "FAILED", and a Compose assertion's "Reason:" is on its second line (#280). Gradle's
+            // own failure lines are off, or both would print. TestLoggingTest; wiki/workflows/tdd.md.
+            it.testLogging.events = emptySet()
+            it.addTestListener(object : TestListener {
+                override fun beforeSuite(suite: TestDescriptor) {}
+                override fun beforeTest(testDescriptor: TestDescriptor) {}
+
+                override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) =
+                    printFailures(testDescriptor, result)
+
+                // A failure outside any test (a crashed test worker, say) is reported on its suite.
+                override fun afterSuite(suite: TestDescriptor, result: TestResult) = printFailures(suite, result)
+
+                private fun printFailures(descriptor: TestDescriptor, result: TestResult) {
+                    if (result.resultType != TestResult.ResultType.FAILURE || result.exceptions.isEmpty()) return
+                    val name = listOfNotNull(descriptor.className?.substringAfterLast('.'), descriptor.name)
+                        .distinct().joinToString(" > ")
+                    println("\n$name FAILED")
+                    result.exceptions.forEach { failure ->
+                        println("    " + failure.toString().lines().filter { line -> line.isNotBlank() }.joinToString(" ⏎ "))
+                    }
+                }
+            })
             // FrozenSchemaTest and DatabaseMigrationTest read the exported Room schemas from disk (#12): an edited
             // schema JSON must rerun the tests, not leave them UP-TO-DATE.
             it.inputs.dir("$projectDir/schemas").withPropertyName("roomSchemas").withPathSensitivity(PathSensitivity.RELATIVE)
