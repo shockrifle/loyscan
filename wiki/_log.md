@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-04 · a trip LoyScan starts itself (camera app, pickers, browser) isn't time away for the app lock · [[app-lock]], [[2026-12-04-app-lock]] · #20
 - 2026-12-04 · the app lock locks LoyScan on a fresh start and after the chosen time away, with the app not composed while locked; widget unchanged · [[app-lock]], [[2026-12-04-app-lock]], [[card-widget]], [[android-app]], [[architecture]], [[tdd]], [[index]], [[features/_index|features]] · #20
 - 2026-12-04 · app lock decision page (credentials, no-lock fallback, stable biometric library, `FragmentActivity`); `BiometricAuthenticator` excluded from Kover; `FakeAuthenticator` fixture · [[2026-12-04-app-lock]], [[2026-10-09-coverage-gate-kover]], [[android-app]], [[tdd]], [[decisions/_index|decisions]] · #20
 - 2026-12-04 · the fakes' `cardLoadGate` described; an own delete that fails after the row went away shows the card as gone (review of #298) · [[tdd]], [[card-detail]] · #67
