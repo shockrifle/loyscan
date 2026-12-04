@@ -6,16 +6,22 @@ import androidx.lifecycle.viewModelScope
 import com.bdaniel.loyscan.data.backup.Backup
 import com.bdaniel.loyscan.data.backup.ImportResult
 import com.bdaniel.loyscan.data.device.Documents
+import com.bdaniel.loyscan.data.repository.UserPreferencesRepository
+import com.bdaniel.loyscan.domain.RelockDelay
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.IOException
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
@@ -33,16 +39,43 @@ sealed interface BackupState {
     data object ImportFailed : BackupState
 }
 
+/** The app lock's setting as Settings shows it (#20). */
+data class AppLockSetting(val on: Boolean, val relockAfter: RelockDelay)
+
 /**
  * Backup and restore on the Settings screen (#19): writes the [Backup] archive to the document the user picked, or
- * imports one, and says how it went. One at a time.
+ * imports one, and says how it went. One at a time. And the app lock's setting (#20).
  */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val backup: Backup,
     private val documents: Documents,
     private val clock: Clock,
+    private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
+
+    /** The app lock's setting (#20); `null` until it has been read. */
+    val appLock: StateFlow<AppLockSetting?> = combine(preferences.appLock, preferences.relockAfter, ::AppLockSetting)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /**
+     * Turns the app lock on or off. The screen asks the phone first (only a recognised user changes it), except to turn
+     * off a lock the phone can no longer open. A setting that can't be saved stays as it was.
+     */
+    fun setAppLock(on: Boolean) = save("the app lock") { preferences.setAppLock(on) }
+
+    /** How long LoyScan may be away before the app lock asks again. */
+    fun setRelockAfter(delay: RelockDelay) = save("the app lock's time") { preferences.setRelockAfter(delay) }
+
+    private fun save(what: String, write: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                write()
+            } catch (exception: IOException) {
+                Timber.e(exception, "Couldn't save %s", what)
+            }
+        }
+    }
 
     private val _state = MutableStateFlow<BackupState>(BackupState.Idle)
     val state: StateFlow<BackupState> = _state.asStateFlow()

@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
@@ -239,6 +240,20 @@ class AppLockFlowTest {
         awayFor(Duration.ZERO) // Home, and back
 
         waitForText("LoyScan is locked")
+    }
+
+    @Test
+    fun theAppLockSwitchInSettings_asksThePhone_thenTurnsTheLockOn() {
+        open()
+        waitForText("My loyalty card")
+        composeRule.onNodeWithContentDescription("Settings").performClick()
+        waitForText("App lock")
+
+        composeRule.onNodeWithText("App lock").performClick()
+        recognise()
+
+        waitForText("Lock after") // shown once the stored setting reads back as on
+        assertThat(authenticator.requests.map { it.title }).containsExactly("Confirm it's you")
     }
 
     @Test

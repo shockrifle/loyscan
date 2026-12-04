@@ -221,4 +221,14 @@
     <string name="app_lock_locked">A LoyScan zárolva van</string>
     <string name="app_lock_unlock">Feloldás</string>
     <string name="app_lock_prompt_title">A LoyScan feloldása</string>
+    <string name="app_lock">Alkalmazászár</string>
+    <string name="app_lock_note">Ujjlenyomat, arc vagy képernyőzár kérése a LoyScan megnyitásához</string>
+    <string name="app_lock_unavailable">Ehhez állíts be képernyőzárat a telefonodon</string>
+    <string name="app_lock_not_working">A telefonodon nincs képernyőzár, ezért a LoyScan zár nélkül nyílik meg</string>
+    <string name="app_lock_confirm_title">Erősítsd meg, hogy te vagy az</string>
+    <string name="lock_after">Zárolás ennyi idő után</string>
+    <string name="relock_immediately">Azonnal</string>
+    <string name="relock_30_seconds">30 másodperc</string>
+    <string name="relock_1_minute">1 perc</string>
+    <string name="relock_5_minutes">5 perc</string>
 </resources>

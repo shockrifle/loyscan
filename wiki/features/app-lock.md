@@ -15,10 +15,18 @@ fresh start and on a return after the chosen time away, never on a rotation. Iss
 - `lock/AppLockGate.kt`: the app, the lock screen, or nothing.
 - `lock/Authenticator.kt`: the phone's prompt behind an interface; `lock/BiometricAuthenticator.kt` is the real one.
 - `lock/ElapsedTime.kt`: time away, on the phone's boot clock.
-- The setting: `UserPreferencesRepository.appLock` and `relockAfter` (`RelockDelay`, `domain/RelockDelay.kt`).
+- The setting: `UserPreferencesRepository.appLock` and `relockAfter` (`RelockDelay`, `domain/RelockDelay.kt`), shown
+  and changed on [[settings]] (`SettingsScreen.kt`, `AppLockRows`; `SettingsViewModel.appLock`, `setAppLock`,
+  `setRelockAfter`). `MainActivity` provides its `Authenticator` to the app as `LocalAuthenticator`.
 
 ## Behavior
 
+- **On Settings**, the "App lock" switch asks the phone first ("Confirm it's you") and changes only for a recognised
+  user, on or off; a cancel leaves it. While it is on, "Lock after" shows the time and opens a dialog of the four. On a
+  phone that can't authenticate the switch is off and disabled, saying "Set a screen lock on your phone to use this";
+  if the lock is on there, it says "Your phone has no screen lock, so LoyScan opens unlocked" and turns off without
+  asking. Whether the phone can authenticate is read again each time Settings resumes. A setting that fails to save
+  stays as it was.
 - **Nothing shows until the setting is read** (`UNDECIDED`), so a cold start with the lock on never flashes a card.
 - **A fresh start** (a new activity: the launcher, a widget tap with LoyScan closed, a share's own task) is locked when
   the lock is on and the phone can authenticate. A phone that can't opens unlocked.
@@ -35,7 +43,8 @@ fresh start and on a return after the chosen time away, never on a rotation. Iss
   is composed again.
 - **The home-screen widget** isn't affected: it still shows the cards' names ([[card-widget]]).
 - Texts are string resources in English and Hungarian (`app_lock_locked`, `app_lock_unlock`, `app_lock_prompt_title`;
-  [[add-a-string]]).
+  [[add-a-string]]), and on Settings `app_lock`, `app_lock_note`, `app_lock_unavailable`, `app_lock_not_working`,
+  `app_lock_confirm_title`, `lock_after` and the `relock_*` times.
 
 ## Tests
 
@@ -51,3 +60,7 @@ fresh start and on a return after the chosen time away, never on a rotation. Iss
   unlocked and locked, a widget tap and a share that arrive while locked, a trip to the browser and to a picker (not
   time away), and one that failed to start (the next time away locks).
 - `data/repository/DataStoreUserPreferencesRepositoryTest`: the defaults, the stored values, an unknown delay.
+- `SettingsScreenTest` (the app lock's rows): off with no "Lock after" until turned on; on and off each ask first, a
+  cancel changes nothing; the dialog stores the pick; a phone that can't authenticate, with the lock off and on; 2× font
+  with the dialog; Hungarian. `SettingsViewModelTest`: the setting read, stored, and a failed save. End to end:
+  `AppLockFlowTest.theAppLockSwitchInSettings_asksThePhone_thenTurnsTheLockOn`.

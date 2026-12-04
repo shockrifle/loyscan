@@ -2,17 +2,25 @@ package com.bdaniel.loyscan
 
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bdaniel.loyscan.data.backup.ImportResult
+import com.bdaniel.loyscan.domain.RelockDelay
+import com.bdaniel.loyscan.testing.FakeAuthenticator
 import com.bdaniel.loyscan.testing.FakeBackup
 import com.bdaniel.loyscan.testing.FakeDocuments
+import com.bdaniel.loyscan.testing.FakeUserPreferencesRepository
 import com.bdaniel.loyscan.testing.ShownTexts
 import com.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
 import com.bdaniel.loyscan.testing.WithFontScale
@@ -31,7 +39,10 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 
-/** The Settings screen (#19): backup and restore of the cards, and the About entry moved there from My cards. */
+/**
+ * The Settings screen (#19): backup and restore of the cards, the About entry moved there from My cards, and the app
+ * lock (#20).
+ */
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenTest {
 
@@ -43,8 +54,12 @@ class SettingsScreenTest {
     private val backup = FakeBackup()
     private val documents = FakeDocuments().apply { contents[DOCUMENT] = "AN ARCHIVE".toByteArray() }
     private val viewModel by lazy {
-        SettingsViewModel(backup, documents, Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), ZoneOffset.UTC))
+        SettingsViewModel(
+            backup, documents, Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), ZoneOffset.UTC), preferences,
+        )
     }
+    private val preferences = FakeUserPreferencesRepository()
+    private val authenticator = FakeAuthenticator()
 
     /** The names the export picker was opened with; the user picks [DOCUMENT] unless [pickNothing]. */
     private val exportNames = mutableListOf<String>()
@@ -172,7 +187,7 @@ class SettingsScreenTest {
     fun atFontScale2_onANarrowScreen_noTextIsClippedOrOverlaps() { // Robolectric's default screen is 320dp wide
         backup.importResult = ImportResult.Imported(added = 12, alreadyHere = 3)
         setScreen(fontScale = 2f)
-        composeRule.onNodeWithText("Import cards").performClick()
+        composeRule.onNodeWithText("Import cards").performScrollTo().performClick() // below the app lock's rows
         composeRule.waitUntil(WAIT_TIMEOUT_MS) { composeRule.onAllNodes(hasText("12 cards added", substring = true)).fetchSemanticsNodes().isNotEmpty() }
 
         composeRule.assertTextFitsAndDoesNotOverlap()
@@ -221,6 +236,149 @@ class SettingsScreenTest {
         shown.assertEveryTextIsTranslated()
     }
 
+    // ---- The app lock (#20) ----
+
+    @Test
+    fun theAppLock_isOffUntilTurnedOn_andOffersNoRelockTime() {
+        setScreen()
+
+        appLockSwitch().assertIsOff()
+        composeRule.onNodeWithText("Ask for your fingerprint, face or screen lock to open LoyScan").assertIsDisplayed()
+        composeRule.onNodeWithText("Lock after").assertDoesNotExist()
+    }
+
+    @Test
+    fun turningTheAppLockOn_asksFirst_andOnlyARecognisedUserTurnsItOn() {
+        setScreen()
+
+        appLockSwitch().performClick()
+
+        assertThat(authenticator.requests.map { it.title }).containsExactly("Confirm it's you")
+        appLockSwitch().assertIsOff()
+
+        composeRule.runOnIdle { authenticator.answer(recognised = true) }
+
+        appLockSwitch().assertIsOn()
+        assertThat(preferences.appLock.value).isTrue()
+    }
+
+    @Test
+    fun aCancelledPrompt_leavesTheAppLockAsItWas() {
+        setScreen()
+
+        appLockSwitch().performClick()
+        composeRule.runOnIdle { authenticator.answer(recognised = false) }
+
+        appLockSwitch().assertIsOff()
+        assertThat(preferences.appLock.value).isFalse()
+    }
+
+    @Test
+    fun turningTheAppLockOff_asksFirstToo() {
+        preferences.appLock.value = true
+        setScreen()
+
+        appLockSwitch().performClick()
+        assertThat(authenticator.requests).hasSize(1)
+        appLockSwitch().assertIsOn()
+
+        composeRule.runOnIdle { authenticator.answer(recognised = true) }
+
+        appLockSwitch().assertIsOff()
+        assertThat(preferences.appLock.value).isFalse()
+    }
+
+    @Test
+    fun withTheLockOn_lockAfterShowsTheTime_andItsDialogStoresThePick() {
+        preferences.appLock.value = true
+        setScreen()
+        composeRule.onNodeWithText("30 seconds").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Lock after").performClick()
+        listOf("Immediately", "1 minute", "5 minutes").forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+        composeRule.onNodeWithText("5 minutes").performClick()
+
+        assertThat(preferences.relockAfter.value).isEqualTo(RelockDelay.MINUTES_5)
+        composeRule.onNodeWithText("Immediately").assertDoesNotExist() // the dialog closed
+        composeRule.onNodeWithText("5 minutes").assertIsDisplayed()
+    }
+
+    @Test
+    fun onAPhoneThatCantAuthenticate_theSwitchIsOff_andSaysAScreenLockIsNeeded() {
+        authenticator.able = false
+        setScreen()
+
+        appLockSwitch().assertIsOff().assertIsNotEnabled()
+        composeRule.onNodeWithText("Set a screen lock on your phone to use this").assertIsDisplayed()
+    }
+
+    @Test
+    fun withTheLockOn_onAPhoneThatCantAuthenticate_itSaysLoyScanOpensUnlocked_andTurnsOffWithoutAsking() {
+        preferences.appLock.value = true
+        authenticator.able = false
+        setScreen()
+        composeRule.onNodeWithText("Your phone has no screen lock, so LoyScan opens unlocked").assertIsDisplayed()
+
+        appLockSwitch().performClick()
+
+        assertThat(authenticator.requests).isEmpty()
+        assertThat(preferences.appLock.value).isFalse()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_theAppLockRowsAndDialogFit() {
+        preferences.appLock.value = true
+        authenticator.able = false
+        setScreen(fontScale = 2f)
+        composeRule.assertTextFitsAndDoesNotOverlap()
+
+        composeRule.onNodeWithText("Lock after").performClick()
+
+        composeRule.assertTextFitsAndDoesNotOverlap(under = isDialog())
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theAppLockTextsAreTranslated() {
+        setScreen()
+        val shown = ShownTexts(composeRule)
+        shown.collect()
+        appLockSwitch().performClick()
+        composeRule.runOnIdle { authenticator.answer(recognised = true) }
+        shown.collect()
+        composeRule.onNodeWithText("Zárolás ennyi idő után").performClick()
+        shown.collect()
+        composeRule.onNodeWithText("Mégse").performClick()
+
+        shown.assertSeen(
+            "Alkalmazászár", "Ujjlenyomat, arc vagy képernyőzár kérése a LoyScan megnyitásához",
+            "Zárolás ennyi idő után", "30 másodperc", "Azonnal", "1 perc", "5 perc", "Mégse",
+        )
+        shown.assertEveryTextIsTranslated()
+        assertThat(authenticator.requests.map { it.title }).containsExactly("Erősítsd meg, hogy te vagy az")
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theNotesOfAPhoneThatCantAuthenticateAreTranslated() {
+        preferences.appLock.value = true
+        authenticator.able = false
+        setScreen()
+        val shown = ShownTexts(composeRule)
+        shown.collect()
+        appLockSwitch().performClick() // off, without asking
+        shown.collect()
+
+        shown.assertSeen(
+            "A telefonodon nincs képernyőzár, ezért a LoyScan zár nélkül nyílik meg",
+            "Ehhez állíts be képernyőzárat a telefonodon",
+        )
+        shown.assertEveryTextIsTranslated()
+    }
+
+    private fun appLockSwitch() = composeRule.onNode(hasText("App lock").or(hasText("Alkalmazászár")) and isToggleable())
+
     private fun waitForText(text: String) {
         composeRule.waitUntil(WAIT_TIMEOUT_MS) { composeRule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
         composeRule.onNodeWithText(text).assertIsDisplayed()
@@ -232,6 +390,7 @@ class SettingsScreenTest {
                 SettingsScreen(
                     directions = SettingsDirections(toBack = { backs++ }, toAbout = { abouts++ }),
                     viewModel = viewModel,
+                    authenticator = authenticator,
                     exportPicker = ExportPicker { name ->
                         exportNames += name
                         viewModel.export(DOCUMENT.takeUnless { pickNothing })

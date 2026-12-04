@@ -4,6 +4,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
+import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
  * The phone's own check that the user is its owner (#20): a fingerprint or face, or the screen lock's PIN, pattern or
@@ -37,3 +38,6 @@ internal fun promptInfo(title: String): BiometricPrompt.PromptInfo = BiometricPr
     .setTitle(title)
     .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
     .build()
+
+/** The activity's [Authenticator], for a screen that asks it (Settings' app lock switch, #20). */
+val LocalAuthenticator = staticCompositionLocalOf<Authenticator> { error("No Authenticator: MainActivity provides it") }
