@@ -36,7 +36,7 @@ Android and Google Play may collect their own diagnostics, such as crash reports
 
 - LoyScan doesn't send your cards to anyone: there is no LoyScan server, and no company gets them.
 - If you add the home-screen widget, it shows your cards' names on your home screen.
-- If you turn on the app lock, LoyScan shows your cards only after your fingerprint, face or screen lock; the widget still shows their names.
+- If you turn on the app lock, LoyScan asks for your fingerprint, face or screen lock when you open it, and again after the time away you choose; the widget still shows your cards' names.
 
 ## Changes to this policy
 

@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-04 · the privacy policy's app-lock bullet says when it asks, not that cards show only after it: recents still shows the last frame (review of #299) · [[google-play]] · #20
 - 2026-12-04 · the prompt's answer across a rotation (`PendingAnswer`) moved out of the Kover-excluded glue and tested (review of #299) · [[app-lock]], [[2026-12-04-app-lock]] · #20
 - 2026-12-04 · a trip LoyScan starts itself may last 5 minutes (or the chosen time) before the return locks, not however long (review of #299) · [[app-lock]], [[2026-12-04-app-lock]] · #20
 - 2026-12-04 · the privacy policy (EN, HU) says the app lock hides the cards until the phone recognises its owner, and the widget still shows their names; dated 4 December 2026 · [[google-play]] · #20

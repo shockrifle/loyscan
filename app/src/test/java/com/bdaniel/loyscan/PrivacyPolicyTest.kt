@@ -271,7 +271,7 @@ class PrivacyPolicyTest {
                 CardWidgetContentTest::class.tests(CardWidgetContentTest::content_showsOneClickableTilePerCard_withItsInitialsAndLabel),
             ),
             ListingClaim(
-                "If you turn on the app lock, LoyScan shows your cards only after your fingerprint, face or screen lock; the widget still shows their names.",
+                "If you turn on the app lock, LoyScan asks for your fingerprint, face or screen lock when you open it, and again after the time away you choose; the widget still shows your cards' names.",
                 AppLockFlowTest::class.tests(
                     AppLockFlowTest::withTheLockOn_aFreshStartShowsTheLockScreenAndNoCard_untilTheUserIsRecognised,
                     AppLockFlowTest::aReturnAfterTheChosenTimeAway_locksAgain_andTheOpenCardIsBackAfterUnlocking,
