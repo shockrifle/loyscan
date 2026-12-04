@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -38,8 +39,12 @@ class DetailViewModel @Inject constructor(
         if (route.countUse) viewModelScope.launch { loyaltyCardRepository.recordUse(cardId) }
     }
 
+    /** The card as stored; `null` when no card has the route's id. */
+    private val stored = loyaltyCardRepository.getByIdWithStore(cardId)
+
+    /** The card, or the last one shown once it is gone ([gone]): the band keeps its store. */
     val card: StateFlow<LoyaltyCard> =
-        loyaltyCardRepository.getByIdWithStore(cardId)
+        stored
             .filterNotNull()
             .map { photos.withoutMissing(it) }
             .stateIn(
@@ -49,6 +54,19 @@ class DetailViewModel @Inject constructor(
             )
 
     private val _deletion = MutableStateFlow(Deletion.NONE)
+
+    /**
+     * No card has the route's id (#67): deleted elsewhere, or never there (a stale route). Not before the repository's
+     * first answer, and not while this screen's own delete runs or once it is done: that screen goes back instead.
+     */
+    val gone: StateFlow<Boolean> =
+        combine(stored.map { it == null }, _deletion) { missing, deletion ->
+            missing && deletion != Deletion.DELETING && deletion != Deletion.DELETED
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
 
     /** Where deleting the card stands; [Deletion.DELETED] once it is gone. */
     val deletion: StateFlow<Deletion> = _deletion.asStateFlow()

@@ -96,12 +96,68 @@ class DetailViewModelTest {
     }
 
     @Test
-    fun card_keepsTheLastCard_whenItIsDeleted() = runTest {
+    fun aCardDeletedElsewhere_isGone_andKeepsItsLastCard() = runTest { // #67: the band keeps its store
+        val viewModel = DetailViewModel(SavedStateHandle(route = Detail(cardId = cardId(1), color = "#336699")), repository, photos)
+        viewModel.card.test {
+            viewModel.gone.test {
+                assertThat(awaitItem()).isFalse()
+
+                repository.cards.value = emptyList()
+
+                assertThat(awaitItem()).isTrue()
+            }
+            assertThat(awaitItem().id).isEqualTo(cardId(1))
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun aCardThatIsNeverFound_isGone() = runTest { // #67: a stale route
+        val viewModel = DetailViewModel(SavedStateHandle(route = Detail(cardId = cardId(99), color = "#336699")), repository, photos)
+
+        viewModel.gone.test {
+            assertThat(expectMostRecentItem()).isTrue()
+        }
+    }
+
+    @Test
+    fun beforeTheRepositoryAnswers_theCardIsNotGone() = runTest { // #67: no message before Room's first answer
+        repository.cardLoadGate = CompletableDeferred()
+        val viewModel = DetailViewModel(SavedStateHandle(route = Detail(cardId = cardId(99), color = "#336699")), repository, photos)
+
+        viewModel.gone.test {
+            assertThat(awaitItem()).isFalse()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun whileItsOwnDeleteRuns_orOnceDone_theCardIsNotGone() = runTest { // #67: that screen goes back instead
+        val gate = CompletableDeferred<Unit>()
+        repository.deleteGate = gate
         val viewModel = DetailViewModel(SavedStateHandle(route = Detail(cardId = cardId(1), color = "#336699")), repository, photos)
 
-        viewModel.card.test {
-            assertThat(awaitItem().id).isEqualTo(cardId(1))
+        viewModel.gone.test {
+            assertThat(awaitItem()).isFalse()
+            viewModel.delete()
+            // Room removes the row, and its query emits, before delete() returns; the fake removes it after the gate.
             repository.cards.value = emptyList()
+            expectNoEvents()
+            gate.complete(Unit)
+            assertThat(viewModel.deletion.value).isEqualTo(Deletion.DELETED)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun afterAFailedOwnDelete_theCardIsNotGone() = runTest { // #67
+        repository.deleteFailure = IllegalStateException("disk I/O error")
+        val viewModel = DetailViewModel(SavedStateHandle(route = Detail(cardId = cardId(1), color = "#336699")), repository, photos)
+
+        viewModel.gone.test {
+            assertThat(awaitItem()).isFalse()
+            viewModel.delete()
+            assertThat(viewModel.deletion.value).isEqualTo(Deletion.FAILED)
             expectNoEvents()
         }
     }
