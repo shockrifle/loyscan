@@ -150,6 +150,25 @@ class DetailViewModelTest {
     }
 
     @Test
+    fun anOwnDeleteThatFailsAfterTheRowWentAway_isGone() = runTest { // review of #67: the card isn't there to retry
+        val gate = CompletableDeferred<Unit>()
+        repository.deleteGate = gate
+        val viewModel = DetailViewModel(SavedStateHandle(route = Detail(cardId = cardId(1), color = "#336699")), repository, photos)
+
+        viewModel.gone.test {
+            assertThat(awaitItem()).isFalse()
+            viewModel.delete()
+            // Room's transaction removed the row; what follows it (the photo files) throws.
+            repository.cards.value = emptyList()
+            repository.deleteFailure = IllegalStateException("disk I/O error")
+            gate.complete(Unit)
+
+            assertThat(awaitItem()).isTrue()
+            assertThat(viewModel.deletion.value).isEqualTo(Deletion.FAILED)
+        }
+    }
+
+    @Test
     fun afterAFailedOwnDelete_theCardIsNotGone() = runTest { // #67
         repository.deleteFailure = IllegalStateException("disk I/O error")
         val viewModel = DetailViewModel(SavedStateHandle(route = Detail(cardId = cardId(1), color = "#336699")), repository, photos)
