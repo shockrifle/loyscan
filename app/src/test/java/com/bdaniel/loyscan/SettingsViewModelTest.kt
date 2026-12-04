@@ -5,8 +5,10 @@ import android.net.Uri
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bdaniel.loyscan.data.backup.ImportResult
+import com.bdaniel.loyscan.domain.RelockDelay
 import com.bdaniel.loyscan.testing.FakeBackup
 import com.bdaniel.loyscan.testing.FakeDocuments
+import com.bdaniel.loyscan.testing.FakeUserPreferencesRepository
 import com.bdaniel.loyscan.testing.MainDispatcherRule
 import com.bdaniel.loyscan.testing.keep
 import com.google.common.truth.Truth.assertThat
@@ -31,7 +33,8 @@ class SettingsViewModelTest {
     private val backup = FakeBackup()
     private val documents = FakeDocuments()
     private val clock = Clock.fixed(Instant.parse("2026-12-03T22:30:00Z"), ZoneOffset.UTC)
-    private val viewModel by lazy { SettingsViewModel(backup, documents, clock) }
+    private val preferences = FakeUserPreferencesRepository()
+    private val viewModel by lazy { SettingsViewModel(backup, documents, clock, preferences) }
 
     @Test
     fun theExportFile_isNamedForToday() {
@@ -41,7 +44,7 @@ class SettingsViewModelTest {
     @Test
     fun theExportFile_isNamedForTheDayWhereThePhoneIs() { // 23:30 UTC is already the next day in Budapest
         val lateEvening = Clock.fixed(Instant.parse("2026-12-03T23:30:00Z"), java.time.ZoneId.of("Europe/Budapest"))
-        val inBudapest = SettingsViewModel(backup, documents, lateEvening)
+        val inBudapest = SettingsViewModel(backup, documents, lateEvening, preferences)
 
         assertThat(inBudapest.exportFileName).isEqualTo("loyscan-backup-2026-12-04.zip")
     }
@@ -139,7 +142,7 @@ class SettingsViewModelTest {
         backup.gate = gate
         val closed = CompletableDeferred<Unit>().also { documents.closed[DOCUMENT] = it }
         val store = ViewModelStore()
-        val viewModel = store.keep { SettingsViewModel(backup, documents, clock) }
+        val viewModel = store.keep { SettingsViewModel(backup, documents, clock, preferences) }
         viewModel.export(DOCUMENT)
         viewModel.state.first { it == BackupState.Exporting }
 
@@ -148,6 +151,41 @@ class SettingsViewModelTest {
 
         closed.await()
         assertThat(documents.contents[DOCUMENT]).isEqualTo("ARCHIVE".toByteArray())
+    }
+
+    @Test
+    fun theAppLockSetting_isTheStoredOne() {
+        preferences.appLock.value = true
+        preferences.relockAfter.value = RelockDelay.MINUTE_1
+
+        assertThat(viewModel.appLock.value).isEqualTo(AppLockSetting(on = true, relockAfter = RelockDelay.MINUTE_1))
+    }
+
+    @Test
+    fun turningTheAppLockOnAndOff_isStored() {
+        viewModel.setAppLock(true)
+        assertThat(preferences.appLock.value).isTrue()
+
+        viewModel.setAppLock(false)
+        assertThat(preferences.appLock.value).isFalse()
+    }
+
+    @Test
+    fun aChosenRelockTime_isStored() {
+        viewModel.setRelockAfter(RelockDelay.IMMEDIATELY)
+
+        assertThat(preferences.relockAfter.value).isEqualTo(RelockDelay.IMMEDIATELY)
+        assertThat(viewModel.appLock.value?.relockAfter).isEqualTo(RelockDelay.IMMEDIATELY)
+    }
+
+    @Test
+    fun anAppLockSettingThatFailsToSave_staysAsItWas() {
+        preferences.setFailure = IOException("disk full")
+
+        viewModel.setAppLock(true)
+        viewModel.setRelockAfter(RelockDelay.MINUTES_5)
+
+        assertThat(viewModel.appLock.value).isEqualTo(AppLockSetting(on = false, relockAfter = RelockDelay.SECONDS_30))
     }
 
     private companion object {

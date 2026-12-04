@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.navigation.toRoute
 import com.bdaniel.loyscan.lock.AppLockGate
 import com.bdaniel.loyscan.lock.AppLockViewModel
 import com.bdaniel.loyscan.lock.Authenticator
+import com.bdaniel.loyscan.lock.LocalAuthenticator
 import com.bdaniel.loyscan.ui.ScreenOrientation
 import com.bdaniel.loyscan.ui.theme.LoyScanTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -89,12 +91,15 @@ open class MainActivity : FragmentActivity() {
                 ) {
                     // While locked the app isn't composed: a share or a widget tap waits in its channel (#20).
                     AppLockGate(appLock, authenticator) {
-                        SharedTransitionLayout {
-                            AppNavigation(
-                                sharedPictures = sharedPictures.receiveAsFlow(),
-                                sharedLogos = sharedLogos.receiveAsFlow(),
-                                openCards = openCards.receiveAsFlow(),
-                            )
+                        // Settings' app lock switch asks the same prompt (#20).
+                        CompositionLocalProvider(LocalAuthenticator provides authenticator) {
+                            SharedTransitionLayout {
+                                AppNavigation(
+                                    sharedPictures = sharedPictures.receiveAsFlow(),
+                                    sharedLogos = sharedLogos.receiveAsFlow(),
+                                    openCards = openCards.receiveAsFlow(),
+                                )
+                            }
                         }
                     }
                 }
