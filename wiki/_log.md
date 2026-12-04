@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-04 · the fakes' `cardLoadGate` described; an own delete that fails after the row went away shows the card as gone (review of #298) · [[tdd]], [[card-detail]] · #67
 - 2026-12-04 · the card screen says a card that is gone (deleted elsewhere, or a stale route) is no longer available, with Back only · [[card-detail]], [[architecture]], [[2026-10-09-missing-card-throws-from-room]] · #67
 - 2026-12-03 · an import keeps the files its committed rows name even when cancelled as it commits (review of #295) · [[2026-12-03-card-backup-archive]] · #19
 - 2026-12-03 · export and import of the cards on Settings; privacy policy gains the export bullet; new fakes and picker seams · [[backup-and-restore]], [[settings]], [[google-play]], [[tdd]], [[architecture]], [[glossary]], [[index]], [[features/_index|features]] · #19

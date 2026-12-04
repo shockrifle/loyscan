@@ -27,7 +27,7 @@ UUID string.
   last card it showed, with Edit and Delete. A missing card doesn't crash: [[2026-10-09-missing-card-throws-from-room]].
   Tests: `DetailViewModelTest.aCardDeletedElsewhere_isGone_andKeepsItsLastCard`, `aCardThatIsNeverFound_isGone`,
   `beforeTheRepositoryAnswers_theCardIsNotGone`, `whileItsOwnDeleteRuns_orOnceDone_theCardIsNotGone`,
-  `afterAFailedOwnDelete_theCardIsNotGone`; `DetailScreenTest.aCardDeletedElsewhere_saysItIsNoLongerAvailable_withOnlyBackInItsBand`,
+  `afterAFailedOwnDelete_theCardIsNotGone`, `anOwnDeleteThatFailsAfterTheRowWentAway_isGone` (the row is gone, so there is nothing to retry); `DetailScreenTest.aCardDeletedElsewhere_saysItIsNoLongerAvailable_withOnlyBackInItsBand`,
   `aStaleRoute_saysTheCardIsNoLongerAvailable_inTheRoutesColour`, `beforeTheCardHasLoaded_itIsNotSaidToBeGone`,
   `inHungarian_aCardThatIsGone_saysSoInHungarian`, `aCardGoneWhileTheDeleteDialogIsOpen_closesIt_forGood`,
   `aCardGoneInScanMode_closesScanMode_forGood`, `aCardGoneWhileItsPhotoIsOpen_closesThePhotoViewer_forGood`. The
