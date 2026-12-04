@@ -34,9 +34,9 @@ fresh start and on a return after the chosen time away, never on a rotation. Iss
   itself once for each time it locks; after a cancel it waits for "Unlock", so a cancel can't loop, and the app stays
   open. A rotation while locked opens no second prompt, and the prompt opened before it still unlocks.
 - **A return** after LoyScan was stopped for at least the chosen time (`RelockDelay`: Immediately, 30 seconds, 1 minute,
-  5 minutes; 30 seconds by default) locks again. A rotation's stop doesn't count, nor does a trip LoyScan starts itself
-  (the camera app, a picker, the browser: `MainActivity.startActivityForResult` / `startIntentSenderForResult` tell the
-  lock). A clock that went back counts as long enough.
+  5 minutes; 30 seconds by default) locks again. A rotation's stop doesn't count. A trip LoyScan starts itself (the
+  camera app, a picker, the browser: `MainActivity.startActivityForResult` / `startIntentSenderForResult` tell the lock)
+  may last 5 minutes, or the chosen time if longer. A clock that went back counts as long enough.
 - **While locked the app isn't composed.** No card, dialog or keyboard can show or take Back. Its state (the back stack,
   a half-filled form) is kept by a `SaveableStateHolder` and comes back on unlock, as do its screens' ViewModels.
   A widget tap or a share that arrives meanwhile waits in `MainActivity`'s channels, which `AppNavigation` reads once it
@@ -51,7 +51,8 @@ fresh start and on a return after the chosen time away, never on a rotation. Iss
 - `lock/AppLockViewModelTest`: undecided until the setting is read; off, on, and on with nothing to authenticate with;
   the prompt opens by itself once per lock; a return sooner or as long as the chosen time; Immediately; a rotation, also
   long after an early return; a clock that went back; the lock turned off meanwhile; a phone that can no longer
-  authenticate; a trip LoyScan starts itself, and that its mark is dropped once LoyScan resumes or the start fails.
+  authenticate; a trip LoyScan starts itself (under 5 minutes, 5 minutes, the chosen time when longer), and that its
+  mark is dropped once LoyScan resumes or the start fails.
 - `lock/AppLockGateTest`: the lock screen and none of the app, the prompt at once; recognised → the app; a cancel leaves
   the lock screen and Unlock asks again; the app keeps its state across a lock; 2× font; Hungarian.
 - `lock/AuthenticatorTest`: what the prompt accepts and which phone status means it can authenticate.
