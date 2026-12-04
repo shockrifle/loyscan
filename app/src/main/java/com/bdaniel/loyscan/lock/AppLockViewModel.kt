@@ -35,6 +35,7 @@ class AppLockViewModel @Inject constructor(
     private var stoppedAt: Duration? = null
     private var promptDue = false
     private var ownTrip = false
+    private var stoppedOnTrip = false
 
     init {
         viewModelScope.launch {
@@ -49,19 +50,26 @@ class AppLockViewModel @Inject constructor(
     fun onStarted(canAuthenticate: Boolean) {
         this.canAuthenticate = canAuthenticate
         val away = stoppedAt?.let { time.now() - it }
+        val trip = stoppedOnTrip
         stoppedAt = null
+        stoppedOnTrip = false
         if (_state.value == LockState.UNDECIDED) return decideColdStart()
         val settings = settings ?: return
+        val allowed = settings.relockAfter.duration.let { if (trip) maxOf(it, OWN_TRIP_ALLOWANCE) else it }
         // A clock that went back (it shouldn't, being the boot clock) counts as long enough away.
-        if (away != null && (away.isNegative || away >= settings.relockAfter.duration)) lockIf(settings.on)
+        if (away != null && (away.isNegative || away >= allowed)) lockIf(settings.on)
     }
 
     /**
-     * The activity stopped. A rotation's stop isn't time away: the same lock goes on in the new activity. Neither is a
-     * trip LoyScan started itself, however long: the camera app, a picker, the browser.
+     * The activity stopped. A rotation's stop isn't time away: the same lock goes on in the new activity. A trip LoyScan
+     * started itself (the camera app, a picker, the browser) may last [OWN_TRIP_ALLOWANCE], or the chosen time if that
+     * is longer, so a card form isn't locked while its photo is taken, but a browser left open doesn't keep LoyScan
+     * unlocked for hours.
      */
     fun onStopped(changingConfigurations: Boolean) {
-        if (!changingConfigurations && !ownTrip) stoppedAt = time.now()
+        if (changingConfigurations) return
+        stoppedAt = time.now()
+        stoppedOnTrip = ownTrip
     }
 
     /** LoyScan is starting another app's screen for the user (#20): the stop that follows isn't time away. */
@@ -100,6 +108,11 @@ class AppLockViewModel @Inject constructor(
         if (!on || canAuthenticate != true || _state.value == LockState.LOCKED) return
         _state.value = LockState.LOCKED
         promptDue = true
+    }
+
+    private companion object {
+        /** How long a trip LoyScan started itself may last before the return locks, whatever the chosen time. */
+        val OWN_TRIP_ALLOWANCE: Duration = Duration.ofMinutes(5)
     }
 
     private data class Settings(val on: Boolean, val relockAfter: RelockDelay)

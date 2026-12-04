@@ -170,9 +170,35 @@ class AppLockViewModelTest {
 
         viewModel.onOwnTripStarting() // e.g. the camera app for a card photo
         viewModel.onStopped(changingConfigurations = false)
-        time.advance(Duration.ofMinutes(10))
+        time.advance(Duration.ofMinutes(5).minusSeconds(1))
         viewModel.onStarted(canAuthenticate = true)
         viewModel.onResumed()
+
+        assertThat(viewModel.state.value).isEqualTo(LockState.UNLOCKED)
+    }
+
+    @Test
+    fun aTripLoyScanStartsItself_of5MinutesOrMore_locks() { // the browser left open, and LoyScan reopened hours later
+        lockOn(RelockDelay.IMMEDIATELY)
+        val viewModel = unlockedAfterAColdStart()
+
+        viewModel.onOwnTripStarting()
+        viewModel.onStopped(changingConfigurations = false)
+        time.advance(Duration.ofMinutes(5))
+        viewModel.onStarted(canAuthenticate = true)
+
+        assertThat(viewModel.state.value).isEqualTo(LockState.LOCKED)
+    }
+
+    @Test
+    fun aTripLoyScanStartsItself_isAllowedTheChosenTime_whenThatIsLonger() {
+        lockOn(RelockDelay.MINUTES_5)
+        val viewModel = unlockedAfterAColdStart()
+
+        viewModel.onOwnTripStarting()
+        viewModel.onStopped(changingConfigurations = false)
+        time.advance(Duration.ofMinutes(5).minusSeconds(1))
+        viewModel.onStarted(canAuthenticate = true)
 
         assertThat(viewModel.state.value).isEqualTo(LockState.UNLOCKED)
     }

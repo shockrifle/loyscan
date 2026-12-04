@@ -208,7 +208,7 @@ class AppLockFlowTest {
         unlockedWithImmediately()
 
         scenario!!.onActivity { it.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))) }
-        awayFor(Duration.ofMinutes(10))
+        awayFor(Duration.ofMinutes(4))
 
         waitForText("My loyalty card")
         composeRule.onNodeWithText("LoyScan is locked").assertDoesNotExist()
@@ -221,7 +221,7 @@ class AppLockFlowTest {
         scenario!!.onActivity {
             it.activityResultRegistry.register("test", ActivityResultContracts.OpenDocument()) {}.launch(arrayOf("*/*"))
         }
-        awayFor(Duration.ofMinutes(10))
+        awayFor(Duration.ofMinutes(4))
 
         waitForText("My loyalty card")
         composeRule.onNodeWithText("LoyScan is locked").assertDoesNotExist()
