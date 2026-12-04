@@ -191,10 +191,11 @@ here exist; read them next to the code.
    passing them as plain parameters (`app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`).
 8. **Detail ViewModel.** *Test first:* `DetailViewModelTest` with `SavedStateHandle(route = Detail(…))`. It
    checks `EMPTY` first, then the routed card. A missing card stays `EMPTY`, and a deleted card keeps the last
-   value.
+   value; either way `gone` is true (#67).
    Then `DetailViewModel` reads `savedStateHandle.toRoute<Detail>().cardId`, then
    `repository.getByIdWithStore(cardId).filterNotNull().stateIn(…, initialValue = LoyaltyCard.EMPTY)`, with
    a photo whose file is missing left off on the way (`CardPhotos.withoutMissing`, [[card-photos]]) (`DetailViewModel.card`).
+   `DetailViewModel.gone` maps the same query's `null` to "no card has this id", except during the screen's own delete.
 9. **Detail UI.** *Test first:* `DetailScreenTest`: it shows the label and the display number (formatted by the
    store's rule), the back arrow calls `toBack`, an empty or malformed route color doesn't crash, and a tile
    grows into the screen before the card has loaded.
@@ -202,6 +203,7 @@ here exist; read them next to the code.
    on), then with the loaded card's store color (#226), and fills text/logo from the **ViewModel** card
    (available once Room emits). (Corrected 2026-11-25: this said the route color was used throughout.) The whole `Scaffold` is the matching shared
    element, keyed from the **route** `cardId` (`cardTransitionKey(cardId)` in `DetailScreen`, #16). Back → `directions.toBack()` → `navigateUp()`.
+   A card that is `gone` shows a line saying so in place of the sheet, under the band with Back only (#67).
    See [[card-detail]], [[card-transition]].
 
 ### Checklist for a new screen/feature (derived from the example)

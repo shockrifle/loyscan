@@ -95,6 +95,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.CompletableDeferred
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 // A typical phone: Robolectric's default 320x470dp screen is shorter than the header, barcode and number together.
@@ -145,6 +146,104 @@ class DetailScreenTest {
             }
         }
         if (restorationTester != null) restorationTester.setContent(content) else composeRule.setContent(content)
+    }
+
+    /** A repository that hasn't answered yet, as Room before its first query returns: an empty one means the card is gone (#67). */
+    private fun notLoadedYet() = FakeLoyaltyCardRepository(listOf(card)).apply { cardLoadGate = CompletableDeferred() }
+
+    @Test
+    fun aCardDeletedElsewhere_saysItIsNoLongerAvailable_withOnlyBackInItsBand() { // #67
+        val repository = FakeLoyaltyCardRepository(listOf(card.copy(note = "Ask for the stamp", frontPhotoPath = "front")))
+        var wentBack = false
+        setScreen(card = repository.cards.value.single(), repository = repository, onBack = { wentBack = true })
+        composeRule.onNodeWithText("0042").assertIsDisplayed()
+
+        repository.cards.value = emptyList()
+
+        composeRule.onNodeWithText("This card is no longer available.").assertIsDisplayed()
+        listOf("Gold card", "0042", "Ask for the stamp").forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+        composeRule.onNodeWithTag(BARCODE_SURFACE_TAG).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Front photo").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Edit").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Delete").assertDoesNotExist()
+        // The band keeps the store it showed.
+        composeRule.onNode(initialsInTheBand, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        assertThat(wentBack).isTrue()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    fun aStaleRoute_saysTheCardIsNoLongerAvailable_inTheRoutesColour() { // #67: e.g. a widget tile for a deleted card
+        setScreen(color = "#336699", repository = FakeLoyaltyCardRepository(emptyList()))
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("This card is no longer available.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Edit").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Delete").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Back").assertIsDisplayed()
+        assertThat(headerPixel()).isEqualTo(0xFF336699.toInt())
+    }
+
+    @Test
+    fun beforeTheCardHasLoaded_itIsNotSaidToBeGone() { // #67
+        setScreen(repository = notLoadedYet())
+
+        composeRule.onNodeWithText("This card is no longer available.").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_aCardThatIsGone_saysSoInHungarian() { // #67
+        setScreen(repository = FakeLoyaltyCardRepository(emptyList()))
+
+        composeRule.onNodeWithText("Ez a kártya már nem létezik.").assertIsDisplayed()
+    }
+
+    @Test
+    fun aCardGoneWhileTheDeleteDialogIsOpen_closesIt_forGood() { // #67
+        val repository = FakeLoyaltyCardRepository(listOf(card))
+        setScreen(repository = repository)
+        composeRule.onNodeWithContentDescription("Delete").performClick()
+        composeRule.onNodeWithText("Delete this card?").assertIsDisplayed()
+
+        repository.cards.value = emptyList()
+        composeRule.onNodeWithText("Delete this card?").assertDoesNotExist()
+        repository.cards.value = listOf(card) // e.g. an import brings it back
+
+        composeRule.onNodeWithText("0042").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete this card?").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCardGoneInScanMode_closesScanMode_forGood() { // #67
+        val repository = FakeLoyaltyCardRepository(listOf(card))
+        setScreen(repository = repository)
+        composeRule.onNodeWithContentDescription("Barcode").performTouchInput { doubleClick() }
+        composeRule.onNodeWithTag("scanMode").assertIsDisplayed()
+
+        repository.cards.value = emptyList()
+        composeRule.onNodeWithTag("scanMode").assertDoesNotExist()
+        repository.cards.value = listOf(card)
+
+        composeRule.onNodeWithText("0042").assertIsDisplayed()
+        composeRule.onNodeWithTag("scanMode").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCardGoneWhileItsPhotoIsOpen_closesThePhotoViewer_forGood() { // #67
+        val withPhoto = card.copy(frontPhotoPath = "front")
+        val repository = FakeLoyaltyCardRepository(listOf(withPhoto))
+        setScreen(card = withPhoto, repository = repository)
+        composeRule.onNodeWithContentDescription("Front photo").performScrollTo().performClick()
+        composeRule.onNodeWithTag(PHOTO_VIEWER_TAG).assertIsDisplayed()
+
+        repository.cards.value = emptyList()
+        composeRule.onNodeWithTag(PHOTO_VIEWER_TAG).assertDoesNotExist()
+        repository.cards.value = listOf(withPhoto)
+
+        composeRule.onNodeWithText("0042").assertIsDisplayed()
+        composeRule.onNodeWithTag(PHOTO_VIEWER_TAG).assertDoesNotExist()
     }
 
     @Test
@@ -634,7 +733,7 @@ class DetailScreenTest {
 
     @Test
     fun beforeTheCardHasLoaded_theBandIsNoEmptyHeading() { // #210: the name is empty until Room emits
-        setScreen(repository = FakeLoyaltyCardRepository(emptyList()))
+        setScreen(repository = notLoadedYet())
 
         composeRule.onAllNodes(isHeading()).assertCountEquals(0)
     }
@@ -1253,7 +1352,7 @@ class DetailScreenTest {
 
     @Test
     fun editAction_isDisabledUntilTheCardHasLoaded() { // review of #8: an empty id would open a blank form
-        setScreen(repository = FakeLoyaltyCardRepository(emptyList()))
+        setScreen(repository = notLoadedYet())
 
         composeRule.onNodeWithContentDescription("Edit").assertIsNotEnabled()
     }
@@ -1316,7 +1415,7 @@ class DetailScreenTest {
 
     @Test
     fun aTileOpeningTheCard_growsIntoTheScreen_beforeTheCardHasLoaded() { // #16: the key came from the loaded card
-        val notLoadedYet = FakeLoyaltyCardRepository(emptyList())
+        val notLoadedYet = notLoadedYet()
         val viewModel = DetailViewModel(SavedStateHandle(route = Detail(cardId = card.id, color = "#336699")), notLoadedYet, FakeCardPhotos())
         var showDetail by mutableStateOf(false)
         val widths = mutableListOf<Int>()
@@ -1379,7 +1478,7 @@ class DetailScreenTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
     fun beforeTheCardHasLoaded_theBand_isInTheRoutesColour() { // the transition's first frames
-        setScreen(color = "#336699", repository = FakeLoyaltyCardRepository(emptyList()))
+        setScreen(color = "#336699", repository = notLoadedYet())
         composeRule.waitForIdle()
 
         assertThat(headerPixel()).isEqualTo(0xFF336699.toInt())

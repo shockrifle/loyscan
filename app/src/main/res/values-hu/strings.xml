@@ -99,6 +99,7 @@
     <string name="new_store">Új bolt</string>
     <string name="edit_store">Bolt szerkesztése</string>
     <string name="store_gone">Ez a bolt már nem létezik.</string>
+    <string name="card_gone">Ez a kártya már nem létezik.</string>
     <string name="store_name">Bolt neve</string>
     <string name="store_colour">Szín</string>
     <string name="store_save_failed">Nem sikerült menteni a boltot. Próbáld újra.</string>

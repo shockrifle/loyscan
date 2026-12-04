@@ -178,6 +178,8 @@ fun SharedTransitionScope.DetailScreen(
 ) {
     val card by viewModel.card.collectAsState()
     val deletion by viewModel.deletion.collectAsState()
+    // Deleted elsewhere, or never there (#67): the band stays, with Back only, over a line saying so.
+    val gone by viewModel.gone.collectAsState()
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(deletion) {
         if (deletion == Deletion.DELETED) directions.toBack()
@@ -200,6 +202,14 @@ fun SharedTransitionScope.DetailScreen(
     /** The side whose photo is shown full screen (#10), kept through a rotation. */
     var openPhoto by rememberSaveable { mutableStateOf<CardPhotoSide?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    // A card that goes closes what was open over it, for good: they don't come back if the card does (an import).
+    LaunchedEffect(gone) {
+        if (gone) {
+            confirmingDelete = false
+            scanMode = false
+            openPhoto = null
+        }
+    }
     // A card just added offers another once (#6). Kept until the snackbar ends, so turning the phone shows it again,
     // and gone after that or after Edit, so it isn't made again on return from the picker or the form. Scan mode
     // would hide it while it times out, so it waits until scan mode closes.
@@ -220,6 +230,7 @@ fun SharedTransitionScope.DetailScreen(
                     store = card.store,
                     slim = landscape,
                     brandColor = brandColor,
+                    gone = gone,
                     onBack = { directions.toBack() },
                     // Edit needs the card's id, which is empty until Room emits.
                     onEdit = if (card.id.isEmpty()) null else {
@@ -244,7 +255,9 @@ fun SharedTransitionScope.DetailScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                Card(
+                if (gone) {
+                    Text(stringResource(R.string.card_gone), modifier = Modifier.padding(Spacing.l))
+                } else Card(
                     modifier = Modifier
                         .fillMaxSize()
                 ) {
@@ -364,13 +377,13 @@ fun SharedTransitionScope.DetailScreen(
                 }
             }
         }
-        if (scanMode && barcode != null) {
+        if (scanMode && barcode != null && !gone) {
             ScanMode(barcode, card.displayNumber, onExit = { scanMode = false })
         }
-        openPhoto?.let { side ->
+        openPhoto?.takeUnless { gone }?.let { side ->
             card.photo(side)?.let { PhotoViewer(it, side.photoDescription, onExit = { openPhoto = null }) }
         }
-        if (confirmingDelete && deletion != Deletion.DELETED) {
+        if (confirmingDelete && deletion != Deletion.DELETED && !gone) {
             ConfirmDelete(
                 failed = deletion == Deletion.FAILED,
                 deleting = deletion == Deletion.DELETING,
@@ -390,6 +403,7 @@ fun SharedTransitionScope.DetailScreen(
  * the icons, with 16dp of band below; else its initials as its tile draws them ([StoreInitials]), never its name: the
  * sheet shows the name.
  * TalkBack reads the logo or initials as a heading with the store's name. [onEdit] is null while Edit can't open yet.
+ * When the card is [gone] (#67), only Back is offered.
  * When [slim] (a phone in landscape, #234), the band is only the buttons' row, the logo [SLIM_BAND_LOGO_HEIGHT] tall
  * and centred in it, so the barcode keeps its room.
  * Why one band: `wiki/decisions/2026-11-24-detail-header-band.md`; why slim: `wiki/decisions/2026-12-03-landscape-card-band.md`.
@@ -399,6 +413,7 @@ private fun StoreBand(
     store: Store,
     brandColor: Color,
     slim: Boolean,
+    gone: Boolean,
     onBack: () -> Unit,
     onEdit: (() -> Unit)?,
     onDelete: () -> Unit,
@@ -426,11 +441,13 @@ private fun StoreBand(
                     Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = { onEdit?.invoke() }, enabled = onEdit != null) {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
+                if (!gone) {
+                    IconButton(onClick = { onEdit?.invoke() }, enabled = onEdit != null) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit))
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
+                    }
                 }
             }
             // Beside the buttons rather than below them, so the logo can be large (#210).

@@ -24,6 +24,9 @@ until the card exists, and keeps the last card if it is deleted. Tests: `Loyalty
 `RoomLoyaltyCardRepositoryTest` and `DetailViewModelTest` (`…_unknownId_emitsNull`, `card_staysEmpty_…`,
 `card_keepsTheLastCard_…`).
 
+(Updated 2026-12-04, #67: the card still keeps its last value, but the screen now says a missing card is no longer
+available, through `DetailViewModel.gone`, instead of showing it: [[card-detail]].)
+
 ## Lessons
 - **A Room query that returns one row from a `WHERE` must have a nullable return type** (`Flow<T?>`, `T?`), unless
   a missing row really is a programming error. This applies to `BrandDao.getById` too, which is unused today.
