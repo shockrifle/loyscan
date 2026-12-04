@@ -1,6 +1,7 @@
 package com.bdaniel.loyscan.data.repository
 
 import com.bdaniel.loyscan.domain.CardSort
+import com.bdaniel.loyscan.domain.RelockDelay
 import kotlinx.coroutines.flow.Flow
 
 /** The user's choices that outlive the process (#7). */
@@ -10,4 +11,14 @@ interface UserPreferencesRepository {
     val cardSort: Flow<CardSort>
 
     suspend fun setCardSort(sort: CardSort)
+
+    /** Whether LoyScan asks for the phone's lock before showing the app (#20); off until the user turns it on. */
+    val appLock: Flow<Boolean>
+
+    suspend fun setAppLock(on: Boolean)
+
+    /** How long LoyScan may be away before the app lock asks again (#20); [RelockDelay.SECONDS_30] until chosen. */
+    val relockAfter: Flow<RelockDelay>
+
+    suspend fun setRelockAfter(delay: RelockDelay)
 }
