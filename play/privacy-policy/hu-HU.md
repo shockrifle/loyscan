@@ -36,7 +36,7 @@ Az Android és a Google Play a telefonod beállításai szerint gyűjthet saját
 
 - A LoyScan senkinek sem küldi el a kártyáidat: nincs LoyScan-szerver, és egyetlen cég sem kapja meg őket.
 - Ha kiteszed a kezdőképernyő-widgetet, az a kártyáid nevét mutatja a kezdőképernyőn.
-- Ha bekapcsolod az alkalmazászárat, a LoyScan csak az ujjlenyomatod, az arcod vagy a képernyőzárad után mutatja a kártyáidat; a widget továbbra is mutatja a nevüket.
+- Ha bekapcsolod az alkalmazászárat, a LoyScan megnyitáskor és a választott távollét után az ujjlenyomatodat, az arcodat vagy a képernyőzáradat kéri; a widget továbbra is mutatja a kártyáid nevét.
 
 ## A tájékoztató változásai
 
