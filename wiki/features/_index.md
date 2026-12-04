@@ -11,6 +11,7 @@ One page per non-trivial user-visible feature or flow. Lead with what the user e
 - [[card-photos]] — photos of the physical card, front and back, kept in private storage (#10)
 - [[edit-store]] — editing or deleting a custom store from the picker (#53)
 - [[store-logo]] — the user's own logo for a store, shown on its cards; a catalogue store's logo screen from the picker (#151)
+- [[app-lock]] — an optional lock: the phone's screen lock or biometrics on a fresh start and after time away (#20)
 - [[settings]] — the Settings screen from the list's gear: backup and restore, and About (#19)
 - [[backup-and-restore]] — export every card to one archive file, and import one without overwriting (#19)
 - [[about]] — the About screen: name, version, and the note that LoyScan isn't affiliated with the retailers (#150)

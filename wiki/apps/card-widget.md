@@ -10,6 +10,9 @@ All paths are under `app/src/main/java/com/bdaniel/loyscan/` unless written in f
 
 ## What it shows
 
+The app lock leaves the widget as it is: it still shows the cards' names on the home screen ([[app-lock]],
+[[2026-12-04-app-lock]]).
+
 - `widget/glance/CardWidget.kt` — `CardWidget : GlanceAppWidget`. `provideGlance` reads the cards and the sort
   preference from the repositories through a Hilt `@EntryPoint` (`CardWidgetEntryPoint`, the same trick as
   `hiltImageLoader()`, [[architecture]] → Composition/DI), maps them to tiles and their pictures (`WidgetPictures.forTiles`,

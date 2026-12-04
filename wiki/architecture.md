@@ -19,7 +19,7 @@ All paths below are under `app/src/main/java/com/bdaniel/loyscan/` unless writte
 | **Presentation state** | root package — one `*ViewModel` per screen, e.g. `ListViewModel`, `DetailViewModel` (`ScannerViewModel` holds UI state only, no repository) | `@HiltViewModel`; turn repository Flows into `StateFlow` via `stateIn(viewModelScope, WhileSubscribed(5_000), initial)` | Route args read with `savedStateHandle.toRoute<Route>()`. |
 | **UI** | root package — one `*Screen` per destination, e.g. `ListScreen`, `DetailScreen`; `ui/` — theme and the shared design values ([[design-system]]: `Spacing`, shapes, `CardShape`), icons, `hiltImageLoader()`; `ui/barcode/` — ZXing encoding and barcode drawing ([[zxing-core]]); `ui/scanner/` — camera, permission and zxing-cpp decoding for `ScannerScreen` ([[zxing-cpp]]) | Composables, extensions on `SharedTransitionScope` | Screens receive a `*Directions` object, never a `NavController`. Texts come from string resources (`stringResource`, `pluralStringResource`), English by default and Hungarian in `values-hu` ([[add-a-string]], #72), on every screen; `StringResourcesTest` checks each default string has a Hungarian one. |
 | **Navigation** | `Navigation.kt`, `MainActivity.kt` (`AppNavigation`) | `@Serializable` routes + `NavController.*Directions(entry)` factories | See [[2025-12-09-type-safe-navigation-directions]]. |
-| **DI** | `di/*Module.kt` (database, preferences, repositories, image loader, card photos, clock, picture reader, widget, user country); the widget's logos and photos in `widget/glance/WidgetPicturesModule.kt` | `@Module @InstallIn(SingletonComponent)` providers; `@Binds` repository interface → Room / DataStore impl | Implementations use `@Inject constructor`. |
+| **DI** | `di/*Module.kt` (database, preferences, repositories, image loader, card photos, clock, elapsed time, picture reader, widget, user country; the app lock's `AuthenticatorModule` in `ActivityComponent`); the widget's logos and photos in `widget/glance/WidgetPicturesModule.kt` | `@Module @InstallIn(SingletonComponent)` providers; `@Binds` repository interface → Room / DataStore impl | Implementations use `@Inject constructor`. |
 
 A backup archive (#19) is read and written by `Backup` (`data/backup/`, `RoomBackup`): it reads every row in one
 transaction (`StoreDao.all`, `LoyaltyCardDao.all`) and imports in one through `AppDatabase.withTransaction`, with the
@@ -96,6 +96,9 @@ outputs ([[tdd]] → the layer table).
 - **Layout at a large font scale** is checked through the screen's semantics: `testing/Layout.kt`
   (`WithFontScale`, `assertTextFitsAndDoesNotOverlap`) reads every text node's bounds and text layout, under
   `@GraphicsMode(NATIVE)` so text is measured for real ([[tdd]], [[design-system]], #108).
+- **The phone's prompt** (the app lock, #20) is an `Authenticator` (`lock/Authenticator.kt`), so a screen test passes a
+  `FakeAuthenticator` and answers its prompts; `@HiltAndroidTest`s get one singleton through `FakeAuthenticatorModule`.
+  Time away is an `ElapsedTime` (`FakeElapsedTime`, `FakeElapsedTimeModule`), not the injected `Clock` ([[app-lock]]).
 - **Device facts behind a seam.** The user's country is a `fun interface UserCountry` (`data/device/UserCountry.kt`), so
   a ViewModel test passes a lambda (`StorePickerViewModel(repository) { "HU" }`) and only `DeviceUserCountry` reads
   the phone, tested on Robolectric's telephony shadow (`DeviceUserCountryTest`).

@@ -59,7 +59,7 @@ inferred whys as inferred.
 - [[2026-12-03-linear-barcode-width-limit]] — a 1D barcode wider than 592 modules (one pixel a module on a small phone's card screen) counts as one its format can't hold, so the encoder falls back to Code 128, then QR (#285)
 - [[2026-12-03-card-backup-archive]] — a backup is one zip (versioned `cards.json` + photo and logo files, lossless, no preferences, unencrypted); import skips ids already here, a logo only where none, an unknown catalogue store → a custom store; all or nothing (#19)
 - [[2026-12-03-assess-issue-readiness-on-pick]] — `/next-task` runs `/refine` on the issue it picks: an assessor subagent finds open decisions, the user settles them before planning; no readiness label (#289)
-- [[2026-12-04-app-lock]] — the app lock accepts a weak biometric or the screen lock (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`); a phone that can't authenticate opens LoyScan unlocked; stable `androidx.biometric` 1.1.0, so `MainActivity` is a `FragmentActivity` (#20)
+- [[2026-12-04-app-lock]] — the app lock locks on a fresh start and after a time away the user picks (never on a rotation), with the app not composed while locked; widget unchanged; it accepts a weak biometric or the screen lock (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`); a phone that can't authenticate opens LoyScan unlocked; stable `androidx.biometric` 1.1.0, so `MainActivity` is a `FragmentActivity` (#20)
 
 ## Superseded
 
