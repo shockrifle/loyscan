@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-04 · the privacy policy (EN, HU) says the app lock hides the cards until the phone recognises its owner, and the widget still shows their names; dated 4 December 2026 · [[google-play]] · #20
 - 2026-12-04 · the app lock's switch and "Lock after" on Settings · [[settings]], [[app-lock]], [[2026-12-04-app-lock]] · #20
 - 2026-12-04 · a trip LoyScan starts itself (camera app, pickers, browser) isn't time away for the app lock · [[app-lock]], [[2026-12-04-app-lock]] · #20
 - 2026-12-04 · the app lock locks LoyScan on a fresh start and after the chosen time away, with the app not composed while locked; widget unchanged · [[app-lock]], [[2026-12-04-app-lock]], [[card-widget]], [[android-app]], [[architecture]], [[tdd]], [[index]], [[features/_index|features]] · #20
