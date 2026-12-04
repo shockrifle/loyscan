@@ -56,6 +56,7 @@ fresh start and on a return after the chosen time away, never on a rotation. Iss
 - `lock/AppLockGateTest`: the lock screen and none of the app, the prompt at once; recognised → the app; a cancel leaves
   the lock screen and Unlock asks again; the app keeps its state across a lock; 2× font; Hungarian.
 - `lock/AuthenticatorTest`: what the prompt accepts and which phone status means it can authenticate.
+- `lock/PendingAnswerTest`: the prompt's answer reaches its caller once, across a rotation's new activity.
 - `AppLockFlowTest` (end to end, real Hilt, navigation and Room): a fresh start, a cancel, lock off, a phone that
   can't authenticate, a return after and before the chosen time (the open card is back after unlocking), a rotation
   unlocked and locked, a widget tap and a share that arrive while locked, a trip to the browser and to a picker (not
