@@ -43,6 +43,9 @@ class FakeLoyaltyCardRepository(
     /** When set, [getAllWithStore] emits nothing until it completes, as Room before its first query returns. */
     var loadGate: CompletableDeferred<Unit>? = null
 
+    /** When set, [getByIdWithStore] emits nothing until it completes, as Room before its first query returns (#67). */
+    var cardLoadGate: CompletableDeferred<Unit>? = null
+
     /** How many times [delete] or [deleteAll] was called. */
     var deleteCalls = 0
         private set
@@ -52,8 +55,10 @@ class FakeLoyaltyCardRepository(
         emitAll(cards)
     }
 
-    override fun getByIdWithStore(id: String): Flow<LoyaltyCard?> =
-        cards.map { all -> all.firstOrNull { it.id == id } }
+    override fun getByIdWithStore(id: String): Flow<LoyaltyCard?> = flow {
+        cardLoadGate?.await()
+        emitAll(cards.map { all -> all.firstOrNull { it.id == id } })
+    }
 
     /** Like the Room repository: counts a use at [now] on the card with this id, if there is one. */
     override suspend fun recordUse(id: String) {
