@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -26,6 +27,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.toRoute
+import com.bdaniel.loyscan.lock.AppLockGate
+import com.bdaniel.loyscan.lock.AppLockViewModel
 import com.bdaniel.loyscan.lock.Authenticator
 import com.bdaniel.loyscan.ui.ScreenOrientation
 import com.bdaniel.loyscan.ui.theme.LoyScanTheme
@@ -44,6 +47,9 @@ open class MainActivity : FragmentActivity() {
     /** The app lock's prompt (#20). A FragmentActivity because AndroidX Biometric's prompt runs in a fragment. */
     @Inject
     lateinit var authenticator: Authenticator
+
+    /** The app lock (#20): this activity's, so a rotation keeps it and a new activity starts locked. */
+    private val appLock: AppLockViewModel by viewModels()
 
     /** Pictures shared to LoyScan (#77), each opened once by [AppNavigation]. */
     private val sharedPictures = Channel<Uri>(Channel.UNLIMITED)
@@ -80,16 +86,29 @@ open class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    SharedTransitionLayout {
-                        AppNavigation(
-                            sharedPictures = sharedPictures.receiveAsFlow(),
-                            sharedLogos = sharedLogos.receiveAsFlow(),
-                            openCards = openCards.receiveAsFlow(),
-                        )
+                    // While locked the app isn't composed: a share or a widget tap waits in its channel (#20).
+                    AppLockGate(appLock, authenticator) {
+                        SharedTransitionLayout {
+                            AppNavigation(
+                                sharedPictures = sharedPictures.receiveAsFlow(),
+                                sharedLogos = sharedLogos.receiveAsFlow(),
+                                openCards = openCards.receiveAsFlow(),
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        appLock.onStarted(canAuthenticate = authenticator.canAuthenticate())
+    }
+
+    override fun onStop() {
+        appLock.onStopped(changingConfigurations = isChangingConfigurations)
+        super.onStop()
     }
 }
 

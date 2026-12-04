@@ -222,4 +222,8 @@
     <string name="change_logo">Change logo</string>
     <string name="use_card_photo">Use a card\'s photo</string>
     <string name="which_card_photo">Which card\'s photo?</string>
+    <!-- The app lock (#20) -->
+    <string name="app_lock_locked">LoyScan is locked</string>
+    <string name="app_lock_unlock">Unlock</string>
+    <string name="app_lock_prompt_title">Unlock LoyScan</string>
 </resources>

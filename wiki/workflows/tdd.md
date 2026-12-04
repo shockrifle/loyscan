@@ -195,6 +195,8 @@ Shared helpers are in `testing/`:
   `canAuthenticate()` says, each prompt waits in `requests` until the test calls `answer(recognised)`. A screen test
   passes one; `FakeAuthenticatorModule` replaces `AuthenticatorModule` in every `@HiltAndroidTest` with the one
   singleton, which the test injects.
+- **`FakeElapsedTime`** (`testing/FakeElapsedTime.kt`) is the app lock's time away (#20): it moves only on `advance(by)`;
+  `FakeElapsedTimeModule` replaces `ElapsedTimeModule` in every `@HiltAndroidTest` with one singleton.
 - **`InMemoryDatabaseModule`** replaces `DatabaseModule` in every `@HiltAndroidTest`: an empty database that the
   test injects and fills.
 

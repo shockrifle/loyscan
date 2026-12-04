@@ -1,0 +1,245 @@
+package com.bdaniel.loyscan
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.bdaniel.loyscan.data.local.db.AppDatabase
+import com.bdaniel.loyscan.data.repository.UserPreferencesRepository
+import com.bdaniel.loyscan.domain.BarcodeFormat
+import com.bdaniel.loyscan.domain.RelockDelay
+import com.bdaniel.loyscan.testing.CARD_ID
+import com.bdaniel.loyscan.testing.FakeAuthenticator
+import com.bdaniel.loyscan.testing.FakeElapsedTime
+import com.bdaniel.loyscan.testing.FakePictureReader
+import com.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
+import com.bdaniel.loyscan.testing.aLoyaltyCardEntity
+import com.bdaniel.loyscan.testing.aStoreEntity
+import com.bdaniel.loyscan.ui.scanner.PictureScan
+import com.bdaniel.loyscan.domain.ScannedBarcode
+import com.google.common.truth.Truth.assertThat
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.time.Duration
+import javax.inject.Inject
+
+/**
+ * The app lock end to end (#20): `MainActivity` and `ShareActivity` with real Hilt, navigation and Room, the phone's
+ * prompt a [FakeAuthenticator] and time away a [FakeElapsedTime].
+ */
+@HiltAndroidTest
+@Config(application = HiltTestApplication::class, qualifiers = "w411dp-h891dp")
+@RunWith(AndroidJUnit4::class)
+class AppLockFlowTest {
+
+    @get:Rule(order = 0)
+    val hiltRule = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val composeRule = createEmptyComposeRule()
+
+    @Inject
+    lateinit var db: AppDatabase
+
+    @Inject
+    lateinit var preferences: UserPreferencesRepository
+
+    @Inject
+    lateinit var authenticator: FakeAuthenticator
+
+    @Inject
+    lateinit var time: FakeElapsedTime
+
+    @Inject
+    lateinit var pictureReader: FakePictureReader
+
+    private var scenario: ActivityScenario<out MainActivity>? = null
+
+    @Before
+    fun setUp() {
+        hiltRule.inject()
+        runBlocking {
+            db.storeDao().insert(aStoreEntity(name = "Test Store", color = "#336699", logo = null))
+            db.loyaltyCardDao().insert(aLoyaltyCardEntity(label = "My loyalty card"))
+        }
+    }
+
+    @After
+    fun tearDown() {
+        scenario?.close()
+    }
+
+    @Test
+    fun withTheLockOn_aFreshStartShowsTheLockScreenAndNoCard_untilTheUserIsRecognised() {
+        lockOn()
+
+        open()
+
+        waitForText("LoyScan is locked")
+        composeRule.onNodeWithText("My loyalty card").assertDoesNotExist()
+        composeRule.onNodeWithText("My Cards").assertDoesNotExist()
+        assertThat(authenticator.requests).hasSize(1)
+
+        recognise()
+
+        waitForText("My loyalty card")
+        composeRule.onNodeWithText("LoyScan is locked").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCancelledPrompt_keepsTheAppOpenOnTheLockScreen() {
+        lockOn()
+        open()
+        waitForText("LoyScan is locked")
+
+        composeRule.runOnIdle { authenticator.answer(recognised = false) }
+
+        composeRule.onNodeWithText("Unlock").performClick()
+        assertThat(scenario!!.state).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(authenticator.requests).hasSize(2)
+        composeRule.onNodeWithText("My loyalty card").assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheLockOff_LoyScanOpensStraightToTheCardList() {
+        open()
+
+        waitForText("My loyalty card")
+        assertThat(authenticator.requests).isEmpty()
+    }
+
+    @Test
+    fun withTheLockOn_onAPhoneThatCantAuthenticate_LoyScanOpensUnlocked() {
+        lockOn()
+        authenticator.able = false
+
+        open()
+
+        waitForText("My loyalty card")
+        assertThat(authenticator.requests).isEmpty()
+    }
+
+    @Test
+    fun aReturnAfterTheChosenTimeAway_locksAgain_andTheOpenCardIsBackAfterUnlocking() {
+        lockOn(RelockDelay.SECONDS_30)
+        open()
+        recognise()
+        waitForText("My loyalty card")
+        composeRule.onNodeWithText("My loyalty card").performClick()
+        waitForText("Test Store") // the card's screen: its band names the store
+
+        scenario!!.moveToState(Lifecycle.State.CREATED)
+        time.advance(Duration.ofSeconds(30))
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
+
+        waitForText("LoyScan is locked")
+        composeRule.onNodeWithText("Test Store").assertDoesNotExist()
+        assertThat(authenticator.requests).hasSize(2)
+        recognise()
+        waitForText("Test Store")
+    }
+
+    @Test
+    fun aReturnSoonerThanTheChosenTime_staysUnlocked() {
+        lockOn(RelockDelay.MINUTE_1)
+        open()
+        recognise()
+        waitForText("My loyalty card")
+
+        scenario!!.moveToState(Lifecycle.State.CREATED)
+        time.advance(Duration.ofSeconds(59))
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
+
+        waitForText("My loyalty card")
+        composeRule.onNodeWithText("LoyScan is locked").assertDoesNotExist()
+        assertThat(authenticator.requests).hasSize(1)
+    }
+
+    @Test
+    fun aRotation_neverLocks_evenWithImmediately() {
+        lockOn(RelockDelay.IMMEDIATELY)
+        open()
+        recognise()
+        waitForText("My loyalty card")
+
+        scenario!!.recreate()
+
+        waitForText("My loyalty card")
+        composeRule.onNodeWithText("LoyScan is locked").assertDoesNotExist()
+        assertThat(authenticator.requests).hasSize(1)
+    }
+
+    @Test
+    fun aRotationWhileLocked_doesNotOpenASecondPrompt() {
+        lockOn()
+        open()
+        waitForText("LoyScan is locked")
+
+        scenario!!.recreate()
+
+        waitForText("LoyScan is locked")
+        assertThat(authenticator.requests).hasSize(1)
+        recognise() // the prompt opened before the rotation still unlocks
+        waitForText("My loyalty card")
+    }
+
+    @Test
+    fun aWidgetTapWhileLocked_opensItsCardOnceUnlocked() {
+        lockOn()
+
+        scenario = ActivityScenario.launch<MainActivity>(
+            openCardIntent(ApplicationProvider.getApplicationContext(), CARD_ID, "#336699"),
+        )
+
+        waitForText("LoyScan is locked")
+        composeRule.onNodeWithText("Test Store").assertDoesNotExist()
+        recognise()
+        waitForText("Test Store")
+    }
+
+    @Test
+    fun aPictureSharedWhileLocked_opensOnceUnlocked() {
+        lockOn()
+        pictureReader.result = PictureScan.Found(ScannedBarcode("5901234123457", BarcodeFormat.EAN_13))
+
+        scenario = ActivityScenario.launch<ShareActivity>(
+            Intent(ApplicationProvider.getApplicationContext(), ShareActivity::class.java)
+                .setAction(Intent.ACTION_SEND)
+                .setType("image/png")
+                .putExtra(Intent.EXTRA_STREAM, Uri.parse("content://media/picker/0/42")),
+        )
+
+        waitForText("LoyScan is locked")
+        composeRule.onNodeWithText("Choose store").assertDoesNotExist()
+        recognise()
+        waitForText("Choose store")
+    }
+
+    private fun lockOn(delay: RelockDelay = RelockDelay.SECONDS_30) = runBlocking {
+        preferences.setAppLock(true)
+        preferences.setRelockAfter(delay)
+    }
+
+    private fun open() {
+        scenario = ActivityScenario.launch(Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java))
+    }
+
+    private fun recognise() = composeRule.runOnIdle { authenticator.answer(recognised = true) }
+
+    private fun waitForText(text: String) =
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { composeRule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+}

@@ -10,7 +10,8 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
   (`LoyScanApplication.onCreate` in `app/src/main/java/com/bdaniel/loyscan/LoyScanApplication.kt`).
 - `MainActivity` (`@AndroidEntryPoint`, launcher; a `FragmentActivity` for the app lock's prompt since #20,
   [[2026-12-04-app-lock]]) — `enableEdgeToEdge()`, then
-  `LoyScanTheme { Surface(background) { SharedTransitionLayout { AppNavigation() } } }` — the `Surface` is the
+  `LoyScanTheme { Surface(background) { AppLockGate { SharedTransitionLayout { AppNavigation() } } } }` (the gate:
+  [[app-lock]]) — the `Surface` is the
   only opaque app background; screens are transparent ([[card-transition]])
   (`MainActivity.onCreate` in `app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`).
 - `AppNavigation` — opens each picture shared to the activity (`sharedPictures`, #77), each picture shared as a store logo
