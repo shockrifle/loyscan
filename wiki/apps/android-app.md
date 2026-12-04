@@ -8,7 +8,8 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
 - `LoyScanApplication` (`@HiltAndroidApp`) — plants Timber `DebugTree` in debug builds only and starts the widget's live-update
   observer (`CardWidgetUpdater.ensureObserving`, [[card-widget]])
   (`LoyScanApplication.onCreate` in `app/src/main/java/com/bdaniel/loyscan/LoyScanApplication.kt`).
-- `MainActivity` (`@AndroidEntryPoint`, launcher) — `enableEdgeToEdge()`, then
+- `MainActivity` (`@AndroidEntryPoint`, launcher; a `FragmentActivity` for the app lock's prompt since #20,
+  [[2026-12-04-app-lock]]) — `enableEdgeToEdge()`, then
   `LoyScanTheme { Surface(background) { SharedTransitionLayout { AppNavigation() } } }` — the `Surface` is the
   only opaque app background; screens are transparent ([[card-transition]])
   (`MainActivity.onCreate` in `app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`).

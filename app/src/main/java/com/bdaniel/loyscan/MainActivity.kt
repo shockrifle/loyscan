@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -25,7 +24,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.core.content.IntentCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.navigation.toRoute
+import com.bdaniel.loyscan.lock.Authenticator
 import com.bdaniel.loyscan.ui.ScreenOrientation
 import com.bdaniel.loyscan.ui.theme.LoyScanTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -34,10 +35,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import timber.log.Timber
+import javax.inject.Inject
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @AndroidEntryPoint
-open class MainActivity : ComponentActivity() {
+open class MainActivity : FragmentActivity() {
+
+    /** The app lock's prompt (#20). A FragmentActivity because AndroidX Biometric's prompt runs in a fragment. */
+    @Inject
+    lateinit var authenticator: Authenticator
 
     /** Pictures shared to LoyScan (#77), each opened once by [AppNavigation]. */
     private val sharedPictures = Channel<Uri>(Channel.UNLIMITED)
