@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -106,9 +107,49 @@ open class MainActivity : FragmentActivity() {
         appLock.onStarted(canAuthenticate = authenticator.canAuthenticate())
     }
 
+    override fun onResume() {
+        super.onResume()
+        appLock.onResumed()
+    }
+
     override fun onStop() {
         appLock.onStopped(changingConfigurations = isChangingConfigurations)
         super.onStop()
+    }
+
+    /**
+     * Every screen LoyScan opens in another app for the user goes through here: `startActivity` (the browser for a logo
+     * search) and every activity-result launcher (the camera app, the photo and document pickers). The app lock doesn't
+     * count that trip as time away (#20). A share passed on to a task of its own (`NEW_TASK`) isn't such a trip.
+     */
+    @Deprecated("Called by the activity result APIs and startActivity; overridden only to tell the app lock")
+    @Suppress("DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) =
+        asOwnTrip(intent) { super.startActivityForResult(intent, requestCode, options) }
+
+    @Deprecated("Called by the activity result APIs; overridden only to tell the app lock")
+    @Suppress("DEPRECATION")
+    override fun startIntentSenderForResult(
+        intent: IntentSender,
+        requestCode: Int,
+        fillInIntent: Intent?,
+        flagsMask: Int,
+        flagsValues: Int,
+        extraFlags: Int,
+        options: Bundle?,
+    ) = asOwnTrip(fillInIntent) {
+        super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
+    }
+
+    private fun asOwnTrip(intent: Intent?, start: () -> Unit) {
+        val own = intent == null || intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK == 0
+        if (own) appLock.onOwnTripStarting()
+        try {
+            start()
+        } catch (e: Exception) {
+            if (own) appLock.onOwnTripFailed()
+            throw e
+        }
     }
 }
 

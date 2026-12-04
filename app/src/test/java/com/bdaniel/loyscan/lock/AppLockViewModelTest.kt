@@ -164,6 +164,61 @@ class AppLockViewModelTest {
     }
 
     @Test
+    fun aTripLoyScanStartsItself_isNotTimeAway() {
+        lockOn(RelockDelay.IMMEDIATELY)
+        val viewModel = unlockedAfterAColdStart()
+
+        viewModel.onOwnTripStarting() // e.g. the camera app for a card photo
+        viewModel.onStopped(changingConfigurations = false)
+        time.advance(Duration.ofMinutes(10))
+        viewModel.onStarted(canAuthenticate = true)
+        viewModel.onResumed()
+
+        assertThat(viewModel.state.value).isEqualTo(LockState.UNLOCKED)
+    }
+
+    @Test
+    fun theNextStopAfterAnOwnTripReturned_isTimeAwayAgain() {
+        lockOn(RelockDelay.IMMEDIATELY)
+        val viewModel = unlockedAfterAColdStart()
+        viewModel.onOwnTripStarting()
+        viewModel.onStopped(changingConfigurations = false)
+        viewModel.onStarted(canAuthenticate = true)
+        viewModel.onResumed()
+
+        viewModel.onStopped(changingConfigurations = false) // Home
+        viewModel.onStarted(canAuthenticate = true)
+
+        assertThat(viewModel.state.value).isEqualTo(LockState.LOCKED)
+    }
+
+    @Test
+    fun anOwnTripThatOnlyPaused_doesNotExemptTheNextStop() {
+        lockOn(RelockDelay.IMMEDIATELY)
+        val viewModel = unlockedAfterAColdStart()
+        viewModel.onOwnTripStarting() // a picker over LoyScan: it pauses, never stops
+        viewModel.onResumed()
+
+        viewModel.onStopped(changingConfigurations = false) // Home
+        viewModel.onStarted(canAuthenticate = true)
+
+        assertThat(viewModel.state.value).isEqualTo(LockState.LOCKED)
+    }
+
+    @Test
+    fun anOwnTripThatFailedToStart_doesNotExemptTheNextStop() {
+        lockOn(RelockDelay.IMMEDIATELY)
+        val viewModel = unlockedAfterAColdStart()
+        viewModel.onOwnTripStarting() // e.g. no browser for the logo search
+        viewModel.onOwnTripFailed()
+
+        viewModel.onStopped(changingConfigurations = false) // Home
+        viewModel.onStarted(canAuthenticate = true)
+
+        assertThat(viewModel.state.value).isEqualTo(LockState.LOCKED)
+    }
+
+    @Test
     fun aClockThatWentBack_locks() {
         lockOn(RelockDelay.MINUTES_5)
         val viewModel = unlockedAfterAColdStart()

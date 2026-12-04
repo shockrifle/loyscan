@@ -34,6 +34,7 @@ class AppLockViewModel @Inject constructor(
     private var canAuthenticate: Boolean? = null
     private var stoppedAt: Duration? = null
     private var promptDue = false
+    private var ownTrip = false
 
     init {
         viewModelScope.launch {
@@ -55,9 +56,27 @@ class AppLockViewModel @Inject constructor(
         if (away != null && (away.isNegative || away >= settings.relockAfter.duration)) lockIf(settings.on)
     }
 
-    /** The activity stopped. A rotation's stop isn't time away: the same lock goes on in the new activity. */
+    /**
+     * The activity stopped. A rotation's stop isn't time away: the same lock goes on in the new activity. Neither is a
+     * trip LoyScan started itself, however long: the camera app, a picker, the browser.
+     */
     fun onStopped(changingConfigurations: Boolean) {
-        if (!changingConfigurations) stoppedAt = time.now()
+        if (!changingConfigurations && !ownTrip) stoppedAt = time.now()
+    }
+
+    /** LoyScan is starting another app's screen for the user (#20): the stop that follows isn't time away. */
+    fun onOwnTripStarting() {
+        ownTrip = true
+    }
+
+    /** The trip didn't start (no app for it), so no stop follows: the next one is time away again. */
+    fun onOwnTripFailed() {
+        ownTrip = false
+    }
+
+    /** The activity is in front again: a trip is over, or (a picker over LoyScan only pauses it) never stopped it. */
+    fun onResumed() {
+        ownTrip = false
     }
 
     /** Whether the lock screen should open the prompt by itself: once for each time it locks, not after a cancel. */

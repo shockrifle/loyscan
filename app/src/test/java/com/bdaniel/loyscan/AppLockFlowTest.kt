@@ -1,7 +1,10 @@
 package com.bdaniel.loyscan
 
+import android.app.Application
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -29,10 +32,12 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
 import javax.inject.Inject
@@ -198,6 +203,45 @@ class AppLockFlowTest {
     }
 
     @Test
+    fun aTripToTheBrowser_isNotTimeAway() { // what "Find a logo online" does
+        unlockedWithImmediately()
+
+        scenario!!.onActivity { it.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))) }
+        awayFor(Duration.ofMinutes(10))
+
+        waitForText("My loyalty card")
+        composeRule.onNodeWithText("LoyScan is locked").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTripToAPickerForAResult_isNotTimeAway() { // the camera app, a photo or document picker
+        unlockedWithImmediately()
+
+        scenario!!.onActivity {
+            it.activityResultRegistry.register("test", ActivityResultContracts.OpenDocument()) {}.launch(arrayOf("*/*"))
+        }
+        awayFor(Duration.ofMinutes(10))
+
+        waitForText("My loyalty card")
+        composeRule.onNodeWithText("LoyScan is locked").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTripThatFailedToStart_doesNotExemptTheNextTimeAway() { // no browser for "Find a logo online"
+        unlockedWithImmediately()
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
+
+        scenario!!.onActivity {
+            assertThrows(ActivityNotFoundException::class.java) {
+                it.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")))
+            }
+        }
+        awayFor(Duration.ZERO) // Home, and back
+
+        waitForText("LoyScan is locked")
+    }
+
+    @Test
     fun aWidgetTapWhileLocked_opensItsCardOnceUnlocked() {
         lockOn()
 
@@ -232,6 +276,20 @@ class AppLockFlowTest {
     private fun lockOn(delay: RelockDelay = RelockDelay.SECONDS_30) = runBlocking {
         preferences.setAppLock(true)
         preferences.setRelockAfter(delay)
+    }
+
+    private fun unlockedWithImmediately() {
+        lockOn(RelockDelay.IMMEDIATELY)
+        open()
+        recognise()
+        waitForText("My loyalty card")
+    }
+
+    /** LoyScan stops (another app in front, or Home) for [duration] and comes back. */
+    private fun awayFor(duration: Duration) {
+        scenario!!.moveToState(Lifecycle.State.CREATED)
+        time.advance(duration)
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
     }
 
     private fun open() {
