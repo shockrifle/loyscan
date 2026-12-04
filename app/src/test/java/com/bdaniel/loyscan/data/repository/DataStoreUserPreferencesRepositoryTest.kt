@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.bdaniel.loyscan.domain.CardSort
+import com.bdaniel.loyscan.domain.RelockDelay
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +99,47 @@ class DataStoreUserPreferencesRepositoryTest {
         val repository = DataStoreUserPreferencesRepository(FailingDataStore(IllegalStateException("a bug")))
 
         assertThrows(IllegalStateException::class.java) { runBlocking { repository.cardSort.first() } }
+    }
+
+    @Test
+    fun withNothingStored_theAppLockIsOff_andRelocksAfter30Seconds() = runBlocking {
+        val repository = open()
+
+        assertThat(repository.appLock.first()).isFalse()
+        assertThat(repository.relockAfter.first()).isEqualTo(RelockDelay.SECONDS_30)
+    }
+
+    @Test
+    fun aTurnedOnAppLock_survivesARestart() = runBlocking {
+        open().setAppLock(true)
+        scopes.removeFirst().coroutineContext.job.cancelAndJoin()
+
+        assertThat(open().appLock.first()).isTrue()
+    }
+
+    @Test
+    fun aChosenDelay_survivesARestart() = runBlocking {
+        open().setRelockAfter(RelockDelay.MINUTES_5)
+        scopes.removeFirst().coroutineContext.job.cancelAndJoin()
+
+        assertThat(open().relockAfter.first()).isEqualTo(RelockDelay.MINUTES_5)
+    }
+
+    @Test
+    fun anUnknownStoredDelay_fallsBackTo30Seconds() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob()).also { scopes += it }
+        val dataStore = DataStoreUserPreferencesRepository.createDataStore(scope) { file }
+        dataStore.edit { it[stringPreferencesKey("relock_after")] = "MINUTES_15" }
+
+        assertThat(DataStoreUserPreferencesRepository(dataStore).relockAfter.first()).isEqualTo(RelockDelay.SECONDS_30)
+    }
+
+    @Test
+    fun aReadError_readsTheAppLockAsOff() = runBlocking {
+        val repository = DataStoreUserPreferencesRepository(FailingDataStore(IOException("disk read failed")))
+
+        assertThat(repository.appLock.first()).isFalse()
+        assertThat(repository.relockAfter.first()).isEqualTo(RelockDelay.SECONDS_30)
     }
 
     /** A store whose reads and writes fail with [error], as a disk error makes DataStore's. */

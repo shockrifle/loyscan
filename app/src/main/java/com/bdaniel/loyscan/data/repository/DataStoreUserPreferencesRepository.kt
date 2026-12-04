@@ -4,10 +4,12 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.bdaniel.loyscan.domain.CardSort
+import com.bdaniel.loyscan.domain.RelockDelay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -28,13 +30,15 @@ class DataStoreUserPreferencesRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) : UserPreferencesRepository {
 
-    override val cardSort: Flow<CardSort> = dataStore.data
+    private val preferences: Flow<Preferences> = dataStore.data
         .catch { exception ->
             // A disk read error: the defaults, rather than failing the screen that reads them. Anything else is a bug.
             if (exception !is IOException) throw exception
             Timber.e(exception, "Couldn't read the user preferences; using the defaults")
             emit(emptyPreferences())
         }
+
+    override val cardSort: Flow<CardSort> = preferences
         .map { preferences -> CardSort.entries.firstOrNull { it.name == preferences[CARD_SORT] } ?: CardSort.NAME }
         .distinctUntilChanged()
 
@@ -42,9 +46,27 @@ class DataStoreUserPreferencesRepository @Inject constructor(
         dataStore.edit { it[CARD_SORT] = sort.name }
     }
 
+    override val appLock: Flow<Boolean> = preferences.map { it[APP_LOCK] ?: false }.distinctUntilChanged()
+
+    override suspend fun setAppLock(on: Boolean) {
+        dataStore.edit { it[APP_LOCK] = on }
+    }
+
+    override val relockAfter: Flow<RelockDelay> = preferences
+        .map { preferences ->
+            RelockDelay.entries.firstOrNull { it.name == preferences[RELOCK_AFTER] } ?: RelockDelay.SECONDS_30
+        }
+        .distinctUntilChanged()
+
+    override suspend fun setRelockAfter(delay: RelockDelay) {
+        dataStore.edit { it[RELOCK_AFTER] = delay.name }
+    }
+
     companion object {
         // Stored by enum name: renaming a CardSort entry resets the users who chose it to the default.
         private val CARD_SORT = stringPreferencesKey("card_sort")
+        private val APP_LOCK = booleanPreferencesKey("app_lock")
+        private val RELOCK_AFTER = stringPreferencesKey("relock_after")
 
         /** The store as the app opens it: a corrupt file is replaced with empty preferences rather than failing reads. */
         fun createDataStore(scope: CoroutineScope, produceFile: () -> File): DataStore<Preferences> =
