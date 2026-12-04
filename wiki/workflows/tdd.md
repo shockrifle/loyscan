@@ -191,6 +191,10 @@ Shared helpers are in `testing/`:
   test, since DataStore throws when two stores open one file.
 - **`FakePictureReaderModule`** replaces `PictureReaderModule` in every `@HiltAndroidTest`: one `FakePictureReader`
   that the test injects and sets.
+- **`FakeAuthenticator`** (`testing/FakeAuthenticator.kt`) stands in for the app lock's prompt (#20): `able` is what
+  `canAuthenticate()` says, each prompt waits in `requests` until the test calls `answer(recognised)`. A screen test
+  passes one; `FakeAuthenticatorModule` replaces `AuthenticatorModule` in every `@HiltAndroidTest` with the one
+  singleton, which the test injects.
 - **`InMemoryDatabaseModule`** replaces `DatabaseModule` in every `@HiltAndroidTest`: an empty database that the
   test injects and fills.
 
