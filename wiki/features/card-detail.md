@@ -16,8 +16,22 @@ UUID string.
   `store.color`, so a store colour edited while the card was on the back stack shows on return (#226, e.g. card →
   "Add another" → picker → Edit store). Everything else comes from `DetailViewModel.card`, which starts as `LoyaltyCard.EMPTY` and fills in
   when Room emits. Why: [[2025-12-12-brand-color-in-route]].
-- If no card has the route's id (deleted, or a stale route), the screen stays on `LoyaltyCard.EMPTY`, or on the
-  last card it showed. It doesn't crash: [[2026-10-09-missing-card-throws-from-room]].
+- **A card that is gone** (#67): once Room has no card with the route's id (deleted elsewhere, or a stale route such
+  as a widget tile for a deleted card), `DetailViewModel.gone` is true and the screen says "This card is no longer
+  available." ("Ez a kártya már nem létezik.", `card_gone`) in place of the sheet. The band stays, with Back only: no
+  Edit or Delete. It keeps the last card's store (colour, logo or initials), or for a card never found the route's
+  colour and no logo. A delete dialog, scan mode or photo viewer open over it closes, and doesn't come back if the
+  card does (an import). The screen doesn't close by itself, as the custom store form doesn't ([[edit-store]]). It
+  isn't gone before Room's first answer, nor while the screen's own delete runs or once it is done (see Delete
+  below), the guard `CustomStoreViewModel.storeGone` has. Until #67 the screen stayed on `LoyaltyCard.EMPTY`, or on the
+  last card it showed, with Edit and Delete. A missing card doesn't crash: [[2026-10-09-missing-card-throws-from-room]].
+  Tests: `DetailViewModelTest.aCardDeletedElsewhere_isGone_andKeepsItsLastCard`, `aCardThatIsNeverFound_isGone`,
+  `beforeTheRepositoryAnswers_theCardIsNotGone`, `whileItsOwnDeleteRuns_orOnceDone_theCardIsNotGone`,
+  `afterAFailedOwnDelete_theCardIsNotGone`; `DetailScreenTest.aCardDeletedElsewhere_saysItIsNoLongerAvailable_withOnlyBackInItsBand`,
+  `aStaleRoute_saysTheCardIsNoLongerAvailable_inTheRoutesColour`, `beforeTheCardHasLoaded_itIsNotSaidToBeGone`,
+  `inHungarian_aCardThatIsGone_saysSoInHungarian`, `aCardGoneWhileTheDeleteDialogIsOpen_closesIt_forGood`,
+  `aCardGoneInScanMode_closesScanMode_forGood`, `aCardGoneWhileItsPhotoIsOpen_closesThePhotoViewer_forGood`. The
+  screen tests' "before the card has loaded" hold the fake's first answer back (`cardLoadGate`).
 - **The band** (#210, [[2026-11-24-detail-header-band]]): no top bar and no title. `StoreBand` (`STORE_HEADER_TAG`) is
   one brand-colour band from the top of the screen, the status bar's area included, and keeps clear of the system bars
   as a top app bar does (`TopAppBarDefaults.windowInsets`). Back sits in its start corner, Edit and Delete in its end
@@ -42,7 +56,7 @@ UUID string.
   `ui/CardTileFace.kt`, shared with `CardTileFace`), never its name. The sheet keeps the label and the store's name
   above the barcode. TalkBack reads the logo or initials as one heading with the store's name; the initials are kept
   out of it (`clearAndSetSemantics`, as the store picker's badge does), so it never spells them out. Before the card
-  loads, the name is empty and there is no heading. Tests: `DetailScreenTest.underAShortStatusBar_theBand_holdsItsButtonsInTheTopCorners_andA128dpLogoCentredBetweenThem`,
+  loads, and for a card that is gone without ever loading, the name is empty and there is no heading. Tests: `DetailScreenTest.underAShortStatusBar_theBand_holdsItsButtonsInTheTopCorners_andA128dpLogoCentredBetweenThem`,
   `underATallStatusBar_theBand_holdsItsButtonsInTheTopCorners_andA128dpLogoCentredBetweenThem`,
   `thereIsNoTopBarTitle_theStoresNameIsShownOnlyOnTheSheet`, `aStoresLogo_isShownInTheBand_inPlaceOfItsInitials`,
   `aStoreWithoutALogo_showsItsInitialsInTheBand_notItsName`, `aLogoThatCantBeLoaded_showsTheStoresInitials`,
@@ -160,13 +174,15 @@ UUID string.
   Its content, and the photo viewer's, keeps inside the system bars (`WindowInsets.safeDrawing`, #108): at a large font
   the number sat under the navigation bar (`DetailScreenTest.scanMode_andThePhotoViewer_stayAboveTheNavigationBar`).
 - Back arrow → `directions.toBack()` → `navigateUp()`. The Edit icon opens the card form for this card
-  (`directions.toEdit(cardId, storeId)`, [[edit-card]]); it is disabled until the card has loaded.
+  (`directions.toEdit(cardId, storeId)`, [[edit-card]]); it is disabled until the card has loaded. Edit and Delete are
+  not shown once the card is gone (#67).
 - **Delete** (#8): the band's Delete icon asks "Delete this card?" ("It is removed from this phone for good.").
   "Cancel" or a tap outside closes the dialog. "Delete" calls `DetailViewModel.delete()` →
   `LoyaltyCardRepository.delete(id)` (`deleteAll` for one id: `LoyaltyCardDao.deleteReturningPhotos`, one transaction
   that reads the card's photo names and deletes the row, then the photo files go, [[card-photos]]), and once it is gone
   (`Deletion.DELETED`; the enum in `Deletion.kt` is shared with deleting a custom store, [[edit-store]]) the screen goes back (`directions.toBack()`, to the list). Until then the card stays on screen:
-  the card flow skips the `null` a deleted card emits. A failed delete (the repository throws) is logged with Timber,
+  the card flow skips the `null` a deleted card emits, and the card isn't reported as gone while its own delete runs
+  or once it is done (#67). A failed delete (the repository throws) is logged with Timber,
   and the dialog says "The card couldn't be deleted. Try again."; "Delete" tries again (as a failed save does, #49).
   Closing the dialog forgets the failure (`dismissDeletion`), and a delete already under way or done isn't repeated.
   Tests: `DetailViewModelTest.delete_…`, `DetailScreenTest.deleteAction_…`, `confirmingDelete_…`,
