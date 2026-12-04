@@ -7,6 +7,7 @@ import com.bdaniel.loyscan.data.repository.RoomStoreRepositoryTest
 import com.bdaniel.loyscan.di.CardPhotosModuleTest
 import com.bdaniel.loyscan.di.DatabaseModuleTest
 import com.bdaniel.loyscan.di.PreferencesModuleTest
+import com.bdaniel.loyscan.lock.AuthenticatorTest
 import com.bdaniel.loyscan.testing.ListingClaim
 import com.bdaniel.loyscan.testing.POLICY_BULLET
 import com.bdaniel.loyscan.testing.bulletsPerHeading
@@ -148,14 +149,14 @@ class PrivacyPolicyTest {
         val OTHER_LINES = mapOf(
             "en-US" to listOf(
                 "# LoyScan privacy policy",
-                "Last updated: 3 December 2026",
+                "Last updated: 4 December 2026",
                 "LoyScan is an Android app that keeps your loyalty cards on your phone. This policy says what it does with your data.",
                 "Android and Google Play may collect their own diagnostics, such as crash reports, as your phone's settings allow; LoyScan adds nothing to them.",
                 "If LoyScan starts handling your data differently, this policy is updated first, with a new date at the top.",
             ),
             "hu-HU" to listOf(
                 "# A LoyScan adatvédelmi tájékoztatója",
-                "Frissítve: 2026. december 3.",
+                "Frissítve: 2026. december 4.",
                 "A LoyScan egy Android-alkalmazás, amely a telefonodon tárolja a hűségkártyáidat. Ez a tájékoztató leírja, mit kezd az adataiddal.",
                 "Az Android és a Google Play a telefonod beállításai szerint gyűjthet saját diagnosztikai adatokat, például hibajelentéseket; a LoyScan ezekhez semmit sem tesz hozzá.",
                 "Ha a LoyScan másképp kezdi kezelni az adataidat, előbb ez a tájékoztató frissül, új dátummal az elején.",
@@ -268,6 +269,14 @@ class PrivacyPolicyTest {
             ListingClaim(
                 "If you add the home-screen widget, it shows your cards' names on your home screen.",
                 CardWidgetContentTest::class.tests(CardWidgetContentTest::content_showsOneClickableTilePerCard_withItsInitialsAndLabel),
+            ),
+            ListingClaim(
+                "If you turn on the app lock, LoyScan shows your cards only after your fingerprint, face or screen lock; the widget still shows their names.",
+                AppLockFlowTest::class.tests(
+                    AppLockFlowTest::withTheLockOn_aFreshStartShowsTheLockScreenAndNoCard_untilTheUserIsRecognised,
+                    AppLockFlowTest::aReturnAfterTheChosenTimeAway_locksAgain_andTheOpenCardIsBackAfterUnlocking,
+                ) + AuthenticatorTest::class.tests(AuthenticatorTest::thePrompt_acceptsAWeakBiometricOrTheScreenLock_underTheGivenTitle) +
+                    CardWidgetContentTest::class.tests(CardWidgetContentTest::content_showsOneClickableTilePerCard_withItsInitialsAndLabel),
             ),
         )
 

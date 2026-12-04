@@ -1,6 +1,6 @@
 # A LoyScan adatvédelmi tájékoztatója
 
-Frissítve: 2026. december 3.
+Frissítve: 2026. december 4.
 
 A LoyScan egy Android-alkalmazás, amely a telefonodon tárolja a hűségkártyáidat. Ez a tájékoztató leírja, mit kezd az adataiddal.
 
@@ -36,6 +36,7 @@ Az Android és a Google Play a telefonod beállításai szerint gyűjthet saját
 
 - A LoyScan senkinek sem küldi el a kártyáidat: nincs LoyScan-szerver, és egyetlen cég sem kapja meg őket.
 - Ha kiteszed a kezdőképernyő-widgetet, az a kártyáid nevét mutatja a kezdőképernyőn.
+- Ha bekapcsolod az alkalmazászárat, a LoyScan csak az ujjlenyomatod, az arcod vagy a képernyőzárad után mutatja a kártyáidat; a widget továbbra is mutatja a nevüket.
 
 ## A tájékoztató változásai
 
