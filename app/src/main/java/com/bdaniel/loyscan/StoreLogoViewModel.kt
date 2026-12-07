@@ -17,8 +17,6 @@ import androidx.compose.ui.graphics.toArgb
 import com.bdaniel.loyscan.domain.LogoStyle
 import com.bdaniel.loyscan.domain.LogoTreatment
 import com.bdaniel.loyscan.ui.defaultLogoTint
-import com.bdaniel.loyscan.ui.BackgroundCut
-import com.bdaniel.loyscan.ui.backgroundCut
 import com.bdaniel.loyscan.ui.preselectedTreatment
 import com.bdaniel.loyscan.ui.toBrandColorOrNull
 import com.bdaniel.loyscan.domain.Store
@@ -76,18 +74,6 @@ data class StoreLogoState(
     val canChange: Boolean get() = ready && !working && cropping == null && backgroundCut == null
 }
 
-/**
- * The Remove background panel (#252): the logo cut at [tolerance] (a CIE76 ΔE, 0 to [MAX_CUT_TOLERANCE]), `null` while
- * it is being read or cut.
- */
-data class BackgroundCutPreview(val picture: LogoPicture?, val tolerance: Float)
-
-/** Where the Remove background panel's tolerance starts (#252): a white box with compression noise goes, light greys stay. */
-const val START_CUT_TOLERANCE = 10f
-
-/** The Remove background panel's largest tolerance (#252): past it, pale tints of most colours go too. */
-const val MAX_CUT_TOLERANCE = 40f
-
 /** A card's front photo offered as the logo's source (#151): [title] is its label, or its number when it has none. */
 data class CardPhotoChoice(val cardId: String, val title: String, val photo: String)
 
@@ -134,16 +120,12 @@ class StoreLogoViewModel @Inject constructor(
     /** The store's logo, read and ready to cut (#252); `null` cut when it can't be read or is all clear. */
     private val logoCut: StateFlow<LogoCut?> = found
         .map { (it as? Found.Store)?.store?.logo }
-        .distinctUntilChanged()
-        .mapLatest { logo ->
-            logo?.let { LogoCut(it, photos.readLogo(it)?.let { picture -> withContext(computation) { backgroundCut(picture) } }) }
-        }
+        .logoCuts(photos, computation)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val cutTolerance = savedStateHandle.getStateFlow<Float?>(CUT_TOLERANCE, null)
 
-    private val cutPicture: StateFlow<LogoPicture?> = combine(logoCut, cutTolerance) { cut, tolerance -> cut?.cut to tolerance }
-        .mapLatest { (cut, tolerance) -> if (cut == null || tolerance == null) null else withContext(computation) { cut.at(tolerance.toDouble()) } }
+    private val cutPicture: StateFlow<LogoPicture?> = cutPictures(logoCut, cutTolerance, computation)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val undoLogo = savedStateHandle.getStateFlow<String?>(UNDO_LOGO, null)
@@ -485,8 +467,6 @@ class StoreLogoViewModel @Inject constructor(
     private fun canChange() =
         found.value is Found.Store && !progress.value.working && savedStateHandle.get<String>(CROP_LOGO) == null &&
             savedStateHandle.get<Float>(CUT_TOLERANCE) == null
-
-    private class LogoCut(val logo: String, val cut: BackgroundCut?)
 
     private data class BackgroundState(
         val canRemove: Boolean = false,
