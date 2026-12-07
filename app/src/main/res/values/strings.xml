@@ -264,4 +264,6 @@
         <item quantity="other">%d days ago</item>
     </plurals>
     <string name="reset_usage">Reset usage</string>
+    <string name="usage_reset">Usage reset</string>
+    <string name="undo">Undo</string>
 </resources>

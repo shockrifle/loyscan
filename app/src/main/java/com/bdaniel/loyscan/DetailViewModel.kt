@@ -7,6 +7,7 @@ import androidx.navigation.toRoute
 import com.bdaniel.loyscan.data.photos.CardPhotos
 import com.bdaniel.loyscan.data.photos.withoutMissing
 import com.bdaniel.loyscan.data.repository.LoyaltyCardRepository
+import com.bdaniel.loyscan.domain.CardUsage
 import com.bdaniel.loyscan.domain.LastUse
 import com.bdaniel.loyscan.domain.LoyaltyCard
 import com.bdaniel.loyscan.domain.lastUse
@@ -70,6 +71,9 @@ class DetailViewModel(
     /** Between [onResumed] and [onPaused]: a failed delete starts the [useDelay] again only then. */
     private var resumed = false
 
+    /** The usage was reset on this screen (#292): this opening never counts, whatever a failed delete gives back. */
+    private var usageReset = false
+
     /** The card as stored; `null` when no card has the route's id. */
     private val stored = loyaltyCardRepository.getByIdWithStore(cardId)
 
@@ -103,6 +107,60 @@ class DetailViewModel(
         last = lastUsedAt?.takeIf { useCount > 0 }?.let { lastUse(it, clock.instant(), zone) },
         resettable = useCount > 0 || lastUsedAt != null,
     )
+
+    private val _undo = MutableStateFlow<UsageUndo?>(null)
+
+    /** The usage before the last Reset, for its Undo (#292); `null` once it is used, forgotten or there is none. */
+    val undo: StateFlow<UsageUndo?> = _undo.asStateFlow()
+
+    /** Counts [forgetUndo]s: a Reset still being written when Undo is forgotten (the screen left) offers none. */
+    private var undoForgotten = 0
+
+    /**
+     * Sets the card's usage to never used (#292) and offers its Undo. It settles this opening's use: one still pending
+     * is cancelled, and none counts for the rest of the screen's life, even after a failed delete.
+     */
+    fun resetUsage() {
+        usageReset = true
+        useTimer?.cancel()
+        val forgotten = undoForgotten
+        viewModelScope.launch {
+            val before = try {
+                withContext(NonCancellable) { loyaltyCardRepository.resetUsage(cardId) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) { // a failed write mustn't crash the card, as a failed delete mustn't (#49)
+                Timber.e(e, "Couldn't reset the card's usage")
+                null
+            }
+            if (before != null && forgotten == undoForgotten) _undo.value = UsageUndo(before)
+        }
+    }
+
+    /** Puts back the usage [undo] holds, if it is still the Undo on offer. */
+    fun undoReset(undo: UsageUndo) {
+        if (_undo.value !== undo) return
+        _undo.value = null
+        viewModelScope.launch {
+            try {
+                withContext(NonCancellable) { loyaltyCardRepository.restoreUsage(cardId, undo.before) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Couldn't undo the usage reset")
+            }
+        }
+    }
+
+    /**
+     * Ends Undo: [undo]'s, if it is still the one on offer (its snackbar ended), or, without one, any (the screen was
+     * left), a Reset still being written included.
+     */
+    fun forgetUndo(undo: UsageUndo? = null) {
+        if (undo != null && _undo.value !== undo) return
+        undoForgotten++
+        _undo.value = null
+    }
 
     private val _deletion = MutableStateFlow(Deletion.NONE)
 
@@ -154,7 +212,7 @@ class DetailViewModel(
      */
     fun onResumed() {
         resumed = true
-        if (useSettled || useTimer?.isActive == true) return
+        if (useSettled || usageReset || useTimer?.isActive == true) return
         useTimer = viewModelScope.launch {
             delay(useDelay)
             // Settled before the write, which a pause can't cancel: a pause during it mustn't count it again.
@@ -192,3 +250,6 @@ class DetailViewModel(
  * anything to reset, a stray date without uses included.
  */
 data class Usage(val useCount: Int, val last: LastUse?, val resettable: Boolean)
+
+/** What a Reset usage cleared, for its Undo (#292). Not a data class: each Reset's Undo is its own, even with equal values. */
+class UsageUndo(val before: CardUsage)
