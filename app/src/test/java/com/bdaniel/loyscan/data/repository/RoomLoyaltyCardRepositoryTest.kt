@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bdaniel.loyscan.data.local.db.AppDatabase
 import com.bdaniel.loyscan.data.photos.FileCardPhotos
 import com.bdaniel.loyscan.domain.BarcodeFormat
+import com.bdaniel.loyscan.domain.CardUsage
 import com.bdaniel.loyscan.testing.aLoyaltyCard
 import com.bdaniel.loyscan.testing.aLoyaltyCardEntity
 import com.bdaniel.loyscan.testing.aStore
@@ -100,6 +101,34 @@ class RoomLoyaltyCardRepositoryTest {
         repository.recordUse(cardId(3))
 
         assertThat(repository.getByIdWithStore(cardId(3)).first()).isEqualTo(card.copy(useCount = 1, lastUsedAt = NOW))
+    }
+
+    @Test
+    fun resetUsage_readsBackAsNeverUsed_andReturnsTheUsageBefore() = runTest { // #292
+        repository.recordUse(cardId(3))
+        repository.recordUse(cardId(3))
+
+        val before = repository.resetUsage(cardId(3))
+
+        assertThat(before).isEqualTo(CardUsage(useCount = 2, lastUsedAt = NOW))
+        assertThat(repository.getByIdWithStore(cardId(3)).first()).isEqualTo(card.copy(useCount = 0, lastUsedAt = null))
+    }
+
+    @Test
+    fun resetUsage_ofAnUnknownCard_returnsNull() = runTest { // #292
+        assertThat(repository.resetUsage(cardId(9))).isNull()
+    }
+
+    @Test
+    fun restoreUsage_putsBackBothColumns_andKeepsAnEditMadeInBetween() = runTest { // #292: Undo
+        repository.recordUse(cardId(3))
+        val before = repository.resetUsage(cardId(3))!!
+        repository.update(card.copy(label = "Silver card"))
+
+        repository.restoreUsage(cardId(3), before)
+
+        assertThat(repository.getByIdWithStore(cardId(3)).first())
+            .isEqualTo(card.copy(label = "Silver card", useCount = 1, lastUsedAt = NOW))
     }
 
     @Test

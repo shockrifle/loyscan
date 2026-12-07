@@ -128,6 +128,52 @@ class LoyaltyCardDaoTest {
     }
 
     @Test
+    fun resetUsage_zeroesTheUsageOfThatCardOnly_andReturnsTheUsageBefore() = runTest { // #292
+        db.storeDao().insert(aStoreEntity())
+        val lastUsed = Instant.parse("2026-04-04T00:00:00.004Z")
+        dao.insert(aLoyaltyCardEntity(id = cardId(1), useCount = 3, lastUsedAt = lastUsed))
+        dao.insert(aLoyaltyCardEntity(id = cardId(2), useCount = 5, lastUsedAt = lastUsed))
+
+        val before = dao.resetUsage(cardId(1))
+
+        assertThat(before).isEqualTo(CardUsageRow(useCount = 3, lastUsedAt = lastUsed))
+        val reset = dao.getByIdWithStore(cardId(1)).first()!!.loyaltyCard
+        assertThat(reset.useCount).isEqualTo(0)
+        assertThat(reset.lastUsedAt).isNull()
+        val other = dao.getByIdWithStore(cardId(2)).first()!!.loyaltyCard
+        assertThat(other.useCount).isEqualTo(5)
+        assertThat(other.lastUsedAt).isEqualTo(lastUsed)
+    }
+
+    @Test
+    fun resetUsage_leavesUpdatedAtAndTheRestOfTheRowAlone() = runTest { // #292: a reset isn't an edit of the card
+        db.storeDao().insert(aStoreEntity())
+        val stored = aLoyaltyCardEntity(id = cardId(1), label = "Gold card", useCount = 3, updatedAt = Instant.parse("2026-03-03T00:00:00Z"))
+        dao.insert(stored)
+
+        dao.resetUsage(cardId(1))
+
+        assertThat(dao.getByIdWithStore(cardId(1)).first()!!.loyaltyCard).isEqualTo(stored.copy(useCount = 0, lastUsedAt = null))
+    }
+
+    @Test
+    fun resetUsage_ofAnUnknownCard_returnsNull() = runTest { // #292
+        assertThat(dao.resetUsage(cardId(9))).isNull()
+    }
+
+    @Test
+    fun setUsage_writesBothColumns_andLeavesTheRestOfTheRowAlone() = runTest { // #292: Undo puts them back
+        db.storeDao().insert(aStoreEntity())
+        val stored = aLoyaltyCardEntity(id = cardId(1), useCount = 0, lastUsedAt = null, updatedAt = Instant.parse("2026-03-03T00:00:00Z"))
+        dao.insert(stored)
+        val lastUsed = Instant.parse("2026-04-04T00:00:00.004Z")
+
+        dao.setUsage(cardId(1), useCount = 7, lastUsedAt = lastUsed)
+
+        assertThat(dao.getByIdWithStore(cardId(1)).first()!!.loyaltyCard).isEqualTo(stored.copy(useCount = 7, lastUsedAt = lastUsed))
+    }
+
+    @Test
     fun updateEdit_writesTheEditedColumns_andLeavesTheRestAsStored() = runTest { // #8
         db.storeDao().insert(aStoreEntity(id = "first"))
         db.storeDao().insert(aStoreEntity(id = "second"))

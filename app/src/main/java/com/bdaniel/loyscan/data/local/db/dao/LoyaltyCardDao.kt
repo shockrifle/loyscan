@@ -37,6 +37,9 @@ data class LoyaltyCardEdit(
     val updatedAt: Instant,
 )
 
+/** A card's usage columns, as stored (#292). */
+data class CardUsageRow(val useCount: Int, val lastUsedAt: Instant?)
+
 /** A card's photo names, as stored (#10). */
 data class CardPhotoNames(val frontPhotoPath: String?, val backPhotoPath: String?) {
     val names: List<String> get() = listOfNotNull(frontPhotoPath, backPhotoPath)
@@ -80,6 +83,21 @@ interface LoyaltyCardDao {
     // Usage isn't an edit of the card, so updatedAt stays as it is.
     @Query("UPDATE loyalty_cards SET useCount = useCount + 1, lastUsedAt = :at WHERE id = :id")
     suspend fun recordUse(id: String, at: Instant)
+
+    @Query("SELECT useCount, lastUsedAt FROM loyalty_cards WHERE id = :id")
+    suspend fun usageOf(id: String): CardUsageRow?
+
+    /** Writes a card's usage as given (#292: Undo of a reset). Like [recordUse], it leaves `updatedAt` alone. */
+    @Query("UPDATE loyalty_cards SET useCount = :useCount, lastUsedAt = :lastUsedAt WHERE id = :id")
+    suspend fun setUsage(id: String, useCount: Int, lastUsedAt: Instant?)
+
+    /** Sets the card's usage to never used and returns what it was; `null` for an unknown id (#292). */
+    @Transaction
+    suspend fun resetUsage(id: String): CardUsageRow? {
+        val before = usageOf(id) ?: return null
+        setUsage(id, useCount = 0, lastUsedAt = null)
+        return before
+    }
 
     /** Every card's row, once: what a backup reads (#19). */
     @Query("SELECT * FROM loyalty_cards")
