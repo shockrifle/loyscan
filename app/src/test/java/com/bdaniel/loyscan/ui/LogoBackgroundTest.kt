@@ -164,20 +164,28 @@ class LogoBackgroundTest {
     }
 
     @Test
-    fun aLogoWhoseBoxEdgeIsMostlyClear_hasNoCut() {
-        // Its box is the whole 3 × 3: five of the eight edge pixels are clear.
+    fun aLogoWhoseBoxEdgeIsMostlyClear_isCutAllTheSame() {
+        // Twelve of its box's sixteen edge pixels are clear; the four opaque ones are white, so white is cut.
         val picture = picture(
-            3,
-            R, T, R,
-            T, R, T,
-            R, T, T,
+            5,
+            T, T, W, T, T,
+            T, W, W, W, T,
+            W, W, R, W, W,
+            T, W, W, W, T,
+            T, T, W, T, T,
         )
 
-        assertThat(backgroundCut(picture)).isNull()
+        val cut = backgroundCut(picture)!!.at(10.0)
+
+        for (y in 0 until 5) for (x in 0 until 5) {
+            assertThat(cut.at(x, y)).isEqualTo(if (x == 2 && y == 2) R else CLEAR)
+        }
     }
 
     @Test
-    fun aLogoWhoseBoxEdgeIsExactlyHalfClear_hasACut() {
+    fun aSingleColourLogoOnTransparency_isCutToNothing() {
+        // Its own colour is the only opaque one on its box's edge, so it is taken as the background (owner's choice:
+        // the preview shows it, and Cancel or Undo keeps the logo).
         val picture = picture(
             3,
             T, R, T,
@@ -185,7 +193,9 @@ class LogoBackgroundTest {
             T, R, T,
         )
 
-        assertThat(backgroundCut(picture)).isNotNull()
+        val cut = backgroundCut(picture)!!.at(10.0)
+
+        assertThat(cut.pixels.toList()).containsExactlyElementsIn(List(9) { CLEAR })
     }
 
     @Test

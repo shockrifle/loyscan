@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-07 · amended: Remove background cuts any logo (the "already transparent" rule dropped) · decisions/2026-12-07-remove-logo-background, decisions/_index, features/store-logo · #252 slice 2, owner's choice
 - 2026-12-07 · review of PR #301: system Back deletes a kept Undo copy whenever one is kept (the store gone too); a failed Apply closes the panel, said on the page · [[store-logo]] · #252
 - 2026-12-07 · the logo screen's Remove background: its panel (preview on the brand colour, Tolerance slider, Cancel, Apply), Undo until the screen is left, and their tests · [[store-logo]] · #252
 - 2026-12-07 · `@ComputationDispatcher` (`DispatchersModule`); the store repository fake deletes the logo it replaces when given the photos fake · [[architecture]], [[tdd]] · #252

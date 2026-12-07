@@ -110,8 +110,10 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   pixels can't be read, or a brand colour that isn't one, is saved As is. Logos saved before are not checked again.
 - **Remove logo** clears it; the initials on colour come back and its file is deleted.
 - **Remove background** (#252, [[2026-12-07-remove-logo-background]]) cuts a plain background (a white box) away from
-  the logo. It is disabled for a logo that can't be read, or that is already transparent: more than half of the edge of
-  the box around its non-clear pixels is clear. It opens a full-screen panel over the screen, like the crop: "Remove
+  the logo. It is enabled whenever the store has a logo (slice 2 dropped slice 1's "already transparent" rule, the
+  owner's choice): a logo already on transparency is cut from its own edge colour, so a single-colour one is cut to
+  nothing, and that can be applied (Undo brings it back); a logo that can't be read, or is all clear, opens the panel
+  with no preview and Apply disabled. It opens a full-screen panel over the screen, like the crop: "Remove
   background", a square preview of the cut on the brand colour (drawn As is, each pixel sharp), "Move the slider until
   only the logo is left.", a **Tolerance** slider (CIE76 ΔE 0–40, starting at 10; TalkBack reads "Tolerance" and the
   value as a number) that re-cuts the preview as it moves, **Cancel** (or Back), which writes nothing, and **Apply**.
@@ -235,7 +237,8 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   `StoreLogoScreenTest.aNewLogoInTheBrandColour_isShownRecoloured`, `RoomStoreRepositoryTest.setLogo_aNewLogoWithATreatment_savesBoth`,
   `setLogo_aTreatmentForNoLogo_orForTheSameLogoAgain_isNotSaved`, and the `logoPixels_` tests ([[card-photos]]).
 - Remove background (#252): `ui/LogoBackgroundTest` (the cut on literal pictures, ΔE and the ramp worked out by hand);
-  `StoreLogoViewModelTest` (`aLogoOnAPlainBackground_canHaveItRemoved`, `anAlreadyTransparentLogo_orOneThatCantBeRead_hasNoBackgroundToRemove`,
+  `StoreLogoViewModelTest` (`aLogoOnAPlainBackground_canHaveItRemoved`, `anyLogo_canHaveItsBackgroundRemoved_evenOneAlreadyTransparent_orUnreadable`,
+  `aLogoThatCantBeRead_orHasNoVisiblePixel_opensThePanel_withNothingToApply`, `aLogoAlreadyOnTransparency_isCutToNothing_andThatCanBeApplied`,
   `openingRemoveBackground_showsTheCutAtTolerance10`, `movingTheTolerance_recutsThePreview`, `theTolerance_staysWithin0And40`,
   `cancellingRemoveBackground_closesThePanel_andChangesNothing`, `theOpenPanel_andItsTolerance_areBackAfterProcessDeath`,
   `applying_savesTheCutAsTheLogo_drawnAsTheContrastCheckChooses_withoutTheOutline`, `applying_replacesTheOriginal_withACopyKeptForUndo`,
@@ -244,7 +247,8 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   `leaving_deletesTheKeptCopy`, `clearingTheViewModel_deletesNothing`, `anApplyFinishingAfterTheScreenIsLeft_deletesTheCopy`,
   `whileApplying_thePanelWorks_andNothingElseStarts`, `anApplyThatFails_keepsTheLogo_andLeavesNoFile`,
   `anApplyThatCantBeSaved_keepsTheLogo_andLeavesNoFile`, `anUndoThatFails_saysSo_andKeepsUndo`), `StoreLogoScreenTest`
-  (`aLogoOnAPlainBackground_offersRemoveBackground`, `aLogoAlreadyOnTransparency_offersRemoveBackground_disabled`,
+  (`aLogoOnAPlainBackground_offersRemoveBackground`, `aLogoAlreadyOnTransparency_offersRemoveBackground_enabled`,
+  `aLogoThatCantBeRead_opensThePanel_withApplyDisabled`,
   `withoutALogo_thereIsNoRemoveBackground`, `removeBackground_opensThePanel_showingTheCutLogoOnTheBrandColour` (pixels,
   seen red with the preview uncut), `theTolerance_isASlider_readOutWithItsValue_andMovingItRecuts`,
   `cancel_closesThePanel_andKeepsTheLogo`, `systemBack_inThePanel_cancelsIt`, `apply_savesTheCutAsTheLogo_andUndoBringsTheLogoBack`,

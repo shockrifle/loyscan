@@ -1,6 +1,6 @@
 # Removing a logo's plain background
 
-**Status:** Active · **Date:** 2026-12-07 · **Issue:** [#252](https://github.com/shockrifle/loyscan/issues/252)
+**Status:** Active (amended 2026-12-07, slice 2: the "already transparent" rule dropped) · **Date:** 2026-12-07 · **Issue:** [#252](https://github.com/shockrifle/loyscan/issues/252)
 
 Many logos found online sit on a white (or other plain) box, which shows as a box on the tile's brand colour, and
 the #240 treatments ([[2026-11-26-logo-treatments]]) only look right on a transparent logo: the Outline rings the whole
@@ -22,14 +22,15 @@ new logo (`StoreRepository.setLogo`) deletes the file it replaces and sets the t
 - **A fixed tolerance or a slider.** A slider, from the owner, for logos a fixed value cuts too much or too little.
 - **Where the edge is.** The picture's own edge is transparent for a logo framed zoomed out in the crop, with clear
   bars around its white box. Filling through clear pixels from that edge would also treat the outer colour of a logo
-  that is already transparent as its background.
+  that is already transparent as its background. Slice 1 guarded against that with a rule (more than half of the box
+  edge clear: nothing to cut, the action disabled); the owner dropped the rule in slice 2 (below).
 
 ## Decision
 
 - (a): the cut is a new logo file. Treatments stay columns, and the logo file is still never changed by one.
 - The cut is a pure function over the logo's pixels (`backgroundCut` in `app/src/main/java/com/bdaniel/loyscan/ui/LogoBackground.kt`):
-  - **The edge** is that of the box around the non-clear pixels. A logo with more than half of that edge already clear
-    is taken as transparent, and there is nothing to cut.
+  - **The edge** is that of the box around the non-clear pixels. Only an all-clear picture has nothing to cut: a logo
+    already on transparency is cut all the same (slice 2, below).
   - **The background colour** is the most common colour among the edge's opaque pixels, even without a majority. The
     owner chose to cut anyway rather than refuse a logo with no dominant colour (a photo crop): Undo is there.
   - **The fill** takes the pixels within the tolerance (CIE76 ΔE in CIELAB, as Recolour measures) connected to the
@@ -47,10 +48,22 @@ new logo (`StoreRepository.setLogo`) deletes the file it replaces and sets the t
 - A new file keeps the draw path, the widget, the backup and the schema as they are: the file *is* the logo. Undo
   until the screen is left is all the issue asked for. The column (b) would have been a schema migration and six
   surfaces for an undo that lasts forever.
-- The box edge makes the one case the issue was written for, a wordmark framed zoomed out, work. The "more than half
-  clear" rule keeps the cut from eating into a logo that is already transparent.
+- The box edge makes the one case the issue was written for, a wordmark framed zoomed out, work.
+
+## Amendment: slice 2 (2026-12-07)
+
+The owner chose, while the new-store form's slot was refined, to drop the "more than half of the box edge clear" rule
+on both screens: **Remove background** is enabled whenever there is a logo, and the cut runs on any logo it can read.
+The reason was not recorded beyond the owner's choice. A logo that can't be read, or is all clear, opens the panel
+with no preview and Apply disabled.
+
+- **Consequence, accepted by the owner:** on a logo already on transparency the background colour is the logo's own
+  edge colour (the only opaque one on its box edge), so a single-colour logo is cut to nothing at the default
+  tolerance. The owner chose to let that be applied (Undo brings it back) rather than disable Apply for an empty cut;
+  `LogoBackgroundTest.aSingleColourLogoOnTransparency_isCutToNothing` and
+  `StoreLogoViewModelTest.aLogoAlreadyOnTransparency_isCutToNothing_andThatCanBeApplied` pin it.
 
 ## Consequences
 
 - Once the screen is left, the original is gone; to get it back, the user picks the picture again.
-- The new-store form's logo slot gets the same panel in a later slice of #252.
+- The new-store form's logo slot gets the same panel in slice 2 of #252.

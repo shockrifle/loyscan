@@ -4,8 +4,9 @@ import com.bdaniel.loyscan.data.photos.LogoPicture
 import kotlin.math.roundToInt
 
 /**
- * How a logo's plain background is cut away (#252), or `null` when there is none to cut: the picture is all clear, or
- * more than half of its box edge already is (a logo on transparency). The box is the one around its non-clear pixels,
+ * How a logo's plain background is cut away (#252), or `null` when the picture is all clear. A logo already on
+ * transparency is cut all the same (#252 slice 2, the owner's choice): its own edge colour is then the background, and
+ * the preview shows what is left. The box is the one around its non-clear pixels,
  * so the clear bars of a logo framed zoomed out are skipped and the white box inside them is cut. The background colour
  * is the most common colour along the box edge among its opaque pixels (any non-clear one when none is opaque), even
  * when no colour has a majority. Each pixel's CIE76 distance from it is worked out here, once, so [BackgroundCut.at]
@@ -30,8 +31,6 @@ fun backgroundCut(picture: LogoPicture): BackgroundCut? {
     }
     if (right < 0) return null
     val edge = boxEdge(width, left, top, right, bottom)
-    val clear = edge.count { pixels[it] ushr 24 == 0 }
-    if (clear * 2 > edge.size) return null
     val opaque = edge.filter { pixels[it] ushr 24 == 0xFF }
     val voters = opaque.ifEmpty { edge.filter { pixels[it] ushr 24 != 0 } }
     val background = voters.groupingBy { pixels[it] and RGB }.eachCount().maxBy { it.value }.key
