@@ -13,6 +13,8 @@ import com.bdaniel.loyscan.testing.SOME_INSTANT
 import com.bdaniel.loyscan.testing.aLoyaltyCard
 import com.bdaniel.loyscan.testing.aStore
 import com.bdaniel.loyscan.domain.BarcodeFormat
+import com.bdaniel.loyscan.domain.CardUsage
+import com.bdaniel.loyscan.domain.LastUse
 import com.bdaniel.loyscan.testing.cardId
 import com.bdaniel.loyscan.testing.keep
 import com.google.common.truth.Truth.assertThat
@@ -21,16 +23,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import com.bdaniel.loyscan.domain.CardUsage
-import com.bdaniel.loyscan.domain.LastUse
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.time.Duration.Companion.seconds
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 /**
  * Example of a ViewModel that reads its navigation route. `SavedStateHandle(route = ...)` is backed by a Bundle,
@@ -398,6 +398,24 @@ class DetailViewModelTest {
 
         assertThat(card2.useCount).isEqualTo(0)
         assertThat(card2.lastUsedAt).isNull()
+    }
+
+    @Test
+    fun aResetWhileTheUseIsBeingWritten_waitsForIt_soTheCardEndsUnused() = runTest { // #292, review of PR #306
+        val viewModel = usageOf(usedCard2)
+        repository.recordUseStartGate = CompletableDeferred()
+
+        viewModel.onResumed()
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        viewModel.resetUsage()
+        runCurrent()
+        repository.recordUseStartGate!!.complete(Unit)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(0)
+        assertThat(card2.lastUsedAt).isNull()
+        assertThat(viewModel.undo.value!!.before.useCount).isEqualTo(5)
     }
 
     @Test

@@ -32,6 +32,9 @@ class FakeLoyaltyCardRepository(
     /** When set, [delete] and [deleteAll] throw it instead of deleting. */
     var deleteFailure: Exception? = null
 
+    /** When set, [recordUse] suspends until it completes, before writing: a use being written (#292, review of PR #306). */
+    var recordUseStartGate: CompletableDeferred<Unit>? = null
+
     /** When set, [recordUse] throws it instead of counting, as a failed Room write does (#292). */
     var recordUseFailure: Exception? = null
 
@@ -84,6 +87,7 @@ class FakeLoyaltyCardRepository(
 
     /** Like the Room repository: counts a use at [now] on the card with this id, if there is one. */
     override suspend fun recordUse(id: String) {
+        recordUseStartGate?.await()
         recordUseFailure?.let { throw it }
         cards.value = cards.value.map { if (it.id == id) it.copy(useCount = it.useCount + 1, lastUsedAt = now) else it }
         recordUseGate?.await()

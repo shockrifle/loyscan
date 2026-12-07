@@ -140,8 +140,8 @@ UUID string.
 - **Reset usage** (#292), at the end of the usage row, is enabled while there is anything to reset (`useCount` > 0 or a
   `lastUsedAt`, so it also clears a stray date). `DetailViewModel.resetUsage` → `LoyaltyCardRepository.resetUsage`: one
   `UPDATE` to 0 and null that leaves `updatedAt` alone (a reset isn't an edit), returning the usage before. It settles
-  this opening's use: one still pending is cancelled, and none counts for the rest of the screen's life, even if a
-  delete then fails (`usageReset`, kept apart from the flag a failed delete gives back). A Long snackbar, "Usage
+  this opening's use: one still pending is cancelled, one already being written (its 2 s just up) is waited for so the
+  reset clears it too, and none counts for the rest of the screen's life, even if a delete then fails (`usageReset`, kept apart from the flag a failed delete gives back). A Long snackbar, "Usage
   reset" with **Undo**, puts back the usage before (`restoreUsage`: only the two columns, so an edit in between is
   kept). The Undo is a `UsageUndo` held in the ViewModel, so a rotation shows the snackbar again; it is forgotten when
   the snackbar ends, when the screen is left (Edit covers it: a `DisposableEffect` unless
@@ -152,7 +152,8 @@ UUID string.
   `restoreUsage_putsBackBothColumns_andKeepsAnEditMadeInBetween`; `DetailViewModelTest.resetUsage_zeroesTheCard_andOffersUndoOfTheUsageBefore`,
   `undoReset_putsBackTheUsageBefore_andEndsUndo`, `aSecondReset_replacesTheUndo_andTheFirstOnesEndingLeavesIt`,
   `forgettingUndo_endsIt_andAnUndoOfAForgottenResetDoesNothing`, `leavingTheScreen_forgetsUndo_evenOfAResetStillBeingWritten`,
-  `aResetWhileTheUseIsPending_cancelsIt_forTheRestOfTheScreensLife`, `aResetDuringADeleteThatFails_stillLetsNoUseCount`,
+  `aResetWhileTheUseIsPending_cancelsIt_forTheRestOfTheScreensLife`, `aResetWhileTheUseIsBeingWritten_waitsForIt_soTheCardEndsUnused`,
+  `aResetDuringADeleteThatFails_stillLetsNoUseCount`,
   `aResetThatFails_doesNotCrash_andOffersNoUndo`, `anUndoThatFails_doesNotCrash`;
   `DetailScreenTest.resetUsage_zeroesTheCard_andTheSnackbarsUndoPutsItBack`, `theUndoSnackbarEnding_forgetsUndo`,
   `theUndoSnackbar_waitsWhileScanModeIsOpen`, `leavingTheScreen_forgetsUndo`, `inHungarian_resettingUsage_saysSoInHungarian`;

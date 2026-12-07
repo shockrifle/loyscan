@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-07 · review of PR #306: a Reset waits for a use already being written, so the card ends unused; the fake's `recordUseStartGate` · [[card-detail]], [[tdd]] · #292
 - 2026-12-07 · Reset usage on the card screen with an Undo snackbar (kept through a rotation, forgotten on leaving), settling the opening's use · [[card-detail]], [[card-list]], [[card-transition]] · #292 slice 2
 - 2026-12-07 · the card screen's usage row: how often and when, by calendar day in the phone's zone (a `ZoneId` beside the UTC clock) · [[card-detail]], [[architecture]] · #292 slice 2
 - 2026-12-07 · the repository resets a card's usage (returning the usage before) and restores it; the fake's reset/restore switches · [[architecture]], [[tdd]] · #292 slice 2
