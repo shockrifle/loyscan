@@ -1,6 +1,7 @@
 package com.bdaniel.loyscan.testing
 
 import com.bdaniel.loyscan.data.repository.LoyaltyCardRepository
+import com.bdaniel.loyscan.domain.CardUsage
 import com.bdaniel.loyscan.domain.LoyaltyCard
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,18 @@ class FakeLoyaltyCardRepository(
 
     /** When set, [recordUse] throws it instead of counting, as a failed Room write does (#292). */
     var recordUseFailure: Exception? = null
+
+    /** When set, [resetUsage] throws it instead of resetting (#292). */
+    var resetUsageFailure: Exception? = null
+
+    /** When set, [resetUsage] suspends until it completes, before writing. */
+    var resetUsageGate: CompletableDeferred<Unit>? = null
+
+    /** When set, [restoreUsage] throws it instead of writing (#292). */
+    var restoreUsageFailure: Exception? = null
+
+    /** When set, [restoreUsage] suspends until it completes, before writing. */
+    var restoreUsageGate: CompletableDeferred<Unit>? = null
 
     /** When set, [add] suspends until it completes, as a Room insert in progress does. */
     var addGate: CompletableDeferred<Unit>? = null
@@ -74,6 +87,21 @@ class FakeLoyaltyCardRepository(
         recordUseFailure?.let { throw it }
         cards.value = cards.value.map { if (it.id == id) it.copy(useCount = it.useCount + 1, lastUsedAt = now) else it }
         recordUseGate?.await()
+    }
+
+    /** Like the Room repository: the card's usage before, `null` for an unknown id; only the two usage fields change. */
+    override suspend fun resetUsage(id: String): CardUsage? {
+        resetUsageGate?.await()
+        resetUsageFailure?.let { throw it }
+        val before = cards.value.firstOrNull { it.id == id }?.let { CardUsage(it.useCount, it.lastUsedAt) }
+        cards.value = cards.value.map { if (it.id == id) it.copy(useCount = 0, lastUsedAt = null) else it }
+        return before
+    }
+
+    override suspend fun restoreUsage(id: String, usage: CardUsage) {
+        restoreUsageGate?.await()
+        restoreUsageFailure?.let { throw it }
+        cards.value = cards.value.map { if (it.id == id) it.copy(useCount = usage.useCount, lastUsedAt = usage.lastUsedAt) else it }
     }
 
     override suspend fun add(card: LoyaltyCard) {

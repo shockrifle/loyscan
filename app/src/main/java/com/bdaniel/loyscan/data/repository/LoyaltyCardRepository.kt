@@ -1,5 +1,6 @@
 package com.bdaniel.loyscan.data.repository
 
+import com.bdaniel.loyscan.domain.CardUsage
 import com.bdaniel.loyscan.domain.LoyaltyCard
 import kotlinx.coroutines.flow.Flow
 
@@ -13,6 +14,15 @@ interface LoyaltyCardRepository {
 
     /** Counts one use of the card, now. Does nothing for an unknown id. */
     suspend fun recordUse(id: String)
+
+    /**
+     * Sets the card's usage to never used, in one write that leaves `updatedAt` alone (#292: a reset isn't an edit), and
+     * returns the usage it had, for an Undo; `null` for an unknown id.
+     */
+    suspend fun resetUsage(id: String): CardUsage?
+
+    /** Puts back a card's usage, e.g. the one [resetUsage] returned; the rest of the row stays as stored. */
+    suspend fun restoreUsage(id: String, usage: CardUsage)
 
     /** Saves a new card. Its store must already exist. */
     suspend fun add(card: LoyaltyCard)

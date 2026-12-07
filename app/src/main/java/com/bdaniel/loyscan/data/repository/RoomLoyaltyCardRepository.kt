@@ -5,6 +5,7 @@ import com.bdaniel.loyscan.data.mapper.toDomainModel
 import com.bdaniel.loyscan.data.mapper.toEdit
 import com.bdaniel.loyscan.data.mapper.toEntity
 import com.bdaniel.loyscan.data.photos.CardPhotos
+import com.bdaniel.loyscan.domain.CardUsage
 import com.bdaniel.loyscan.domain.LoyaltyCard
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -24,6 +25,12 @@ class RoomLoyaltyCardRepository @Inject constructor(
     override fun getByIdWithStore(id: String) = loyaltyCardDao.getByIdWithStore(id).map { it?.toDomainModel() }
 
     override suspend fun recordUse(id: String) = loyaltyCardDao.recordUse(id, clock.instant())
+
+    override suspend fun resetUsage(id: String): CardUsage? =
+        loyaltyCardDao.resetUsage(id)?.let { CardUsage(it.useCount, it.lastUsedAt) }
+
+    override suspend fun restoreUsage(id: String, usage: CardUsage) =
+        loyaltyCardDao.setUsage(id, usage.useCount, usage.lastUsedAt)
 
     override suspend fun add(card: LoyaltyCard) = loyaltyCardDao.insert(card.toEntity())
 
