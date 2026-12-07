@@ -74,7 +74,7 @@ private const val RECOLOUR_DISTANCE = 25.0
 private const val ALPHA = 0xFF shl 24
 
 /** CIELAB (D65 white) of an ARGB [pixel]'s colour: L*, a*, b*. */
-private fun lab(pixel: Int): DoubleArray {
+internal fun lab(pixel: Int): DoubleArray {
     val r = linear(pixel shr 16 and 0xFF)
     val g = linear(pixel shr 8 and 0xFF)
     val b = linear(pixel and 0xFF)
@@ -85,7 +85,7 @@ private fun lab(pixel: Int): DoubleArray {
     return doubleArrayOf(116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
 }
 
-private fun distance(a: DoubleArray, b: DoubleArray): Double =
+internal fun distance(a: DoubleArray, b: DoubleArray): Double =
     sqrt((a[0] - b[0]).pow(2) + (a[1] - b[1]).pow(2) + (a[2] - b[2]).pow(2))
 
 /** At least half opaque: a pixel of the logo itself, not of its soft edge. */
