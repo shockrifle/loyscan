@@ -62,8 +62,11 @@ with no preview and Apply disabled.
   tolerance. The owner chose to let that be applied (Undo brings it back) rather than disable Apply for an empty cut;
   `LogoBackgroundTest.aSingleColourLogoOnTransparency_isCutToNothing` and
   `StoreLogoViewModelTest.aLogoAlreadyOnTransparency_isCutToNothing_andThatCanBeApplied` pin it.
+- **The new-store form** (#188) offers the same panel. Its held logo is a temporary file the form owns, so Apply keeps
+  that file itself as the original for Undo (`undoLogo` in the form's saved state) instead of a staged copy; Create
+  deletes it once the store is saved with the cut. [[store-logo]] has the rules.
 
 ## Consequences
 
 - Once the screen is left, the original is gone; to get it back, the user picks the picture again.
-- The new-store form's logo slot gets the same panel in slice 2 of #252.
+- The new-store form's logo slot has the same panel (slice 2, amendment above).

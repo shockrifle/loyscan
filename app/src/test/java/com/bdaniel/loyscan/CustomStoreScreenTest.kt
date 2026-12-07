@@ -72,6 +72,9 @@ import com.bdaniel.loyscan.testing.SOME_INSTANT
 import com.bdaniel.loyscan.testing.aStore
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
+import com.bdaniel.loyscan.ui.BACKGROUND_REMOVAL_TAG
+import com.bdaniel.loyscan.ui.BACKGROUND_PREVIEW_TAG
+import com.bdaniel.loyscan.data.photos.LogoPicture
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -908,6 +911,98 @@ class CustomStoreScreenTest {
         composeRule.assertTextFitsAndDoesNotOverlap(under = hasTestTag(LEAVE_FORM_DIALOG_TAG))
     }
 
+    // Remove background on the held logo (#252 slice 2): the first crop is `logo-1`, read by the cut as white around a
+    // brand-coloured middle.
+
+    @Test
+    fun aHeldLogo_offersRemoveBackground_andApplyThenUndoBringsItBack() {
+        val viewModel = setScreen(CustomStore(manualEntry = true))
+        composeRule.onNodeWithText("Remove background").assertDoesNotExist()
+        holdALogoOnWhite()
+
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+        composeRule.onNodeWithText("Move the slider until only the logo is left.").assertIsDisplayed()
+        composeRule.onNodeWithText("Apply").performClick()
+
+        composeRule.onNodeWithTag(BACKGROUND_REMOVAL_TAG).assertDoesNotExist()
+        composeRule.runOnIdle { assertThat(viewModel.state.value.logo).isEqualTo("cut-1") }
+        composeRule.onNodeWithText("Undo remove background").performScrollTo().performClick()
+        composeRule.runOnIdle {
+            assertThat(viewModel.state.value.logo).isEqualTo("logo-1")
+            assertThat(photos.stored).containsExactly("logo-1")
+        }
+        composeRule.onNodeWithText("Undo remove background").assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    fun removeBackground_opensThePanel_onTheFormsColour() {
+        setScreen(CustomStore(manualEntry = true))
+        holdALogoOnWhite()
+        composeRule.onNodeWithContentDescription("Orange").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        // The logo's white corner is cut, so the form's colour shows there.
+        val preview = composeRule.onNodeWithTag(BACKGROUND_PREVIEW_TAG).captureToImage().toPixelMap()
+        assertThat(preview[preview.width / 6, preview.height / 6]).isEqualTo(Color(0xFFEF6C00))
+    }
+
+    @Test
+    fun systemBack_inThePanel_closesIt_withoutAskingToDiscard() {
+        setScreen(CustomStore(manualEntry = true))
+        holdALogoOnWhite()
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        back.onTheScreen()
+
+        composeRule.onNodeWithTag(BACKGROUND_REMOVAL_TAG).assertDoesNotExist()
+        composeRule.onNode(hasText("Discard this store?")).assertDoesNotExist()
+        composeRule.runOnIdle {
+            assertThat(backs).isEqualTo(0)
+            assertThat(photos.stored).containsExactly("logo-1")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theRemoveBackgroundPanel_andUndo_areTranslated() {
+        setScreen(CustomStore(manualEntry = true))
+        photos.logos["logo-1"] = LOGO_ON_WHITE
+        composeRule.onNodeWithText("Kép kiválasztása").performScrollTo().performClick()
+        composeRule.onNodeWithText("Kivágás").performClick()
+        val shown = ShownTexts(composeRule)
+        composeRule.onNodeWithText("Háttér eltávolítása").performScrollTo().performClick()
+        shown.collect()
+        composeRule.onNodeWithText("Alkalmaz").performClick()
+        composeRule.onNodeWithText("Háttér visszaállítása").performScrollTo()
+        shown.collect()
+
+        shown.assertSeen("Háttér eltávolítása", "Tűrés", "Húzd a csúszkát, amíg csak a logó marad.", "Mégse", "Alkalmaz", "Háttér visszaállítása")
+        shown.assertEveryTextIsTranslated("10")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_thePanel_andTheSlotWithUndo_fit() {
+        setScreen(CustomStore(manualEntry = true), fontScale = 2f)
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("Corner Shop And Bakery")
+        holdALogoOnWhite()
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        composeRule.assertTextFitsAndDoesNotOverlap(under = hasTestTag(BACKGROUND_REMOVAL_TAG))
+        composeRule.onNodeWithText("Apply").performClick()
+        composeRule.onNodeWithText("Undo remove background").performScrollTo()
+        composeRule.assertTextFitsAndDoesNotOverlap(fitsByDesign = setOf("CS"))
+    }
+
+    /** Picks a picture and crops it: the form holds `logo-1`, which the cut reads as [LOGO_ON_WHITE]. */
+    private fun holdALogoOnWhite() {
+        photos.logos["logo-1"] = LOGO_ON_WHITE
+        composeRule.onNodeWithText("Choose image").performScrollTo().performClick()
+        composeRule.onNodeWithText("Crop").performClick()
+    }
+
     private fun inTheDialog(text: String) = hasText(text) and hasClickAction() and hasAnyAncestor(isDialog())
 
     private val back = SystemBack(composeRule)
@@ -923,7 +1018,7 @@ class CustomStoreScreenTest {
         composeRule.waitUntil(WAIT_TIMEOUT_MS) { ShadowLooper.idleMainLooper(); (loader.memoryCache?.size ?: 0) > 0 }
     }
 
-    private fun setScreen(route: CustomStore = CustomStore(), fontScale: Float = 1f) {
+    private fun setScreen(route: CustomStore = CustomStore(), fontScale: Float = 1f): CustomStoreViewModel {
         val viewModel = CustomStoreViewModel(SavedStateHandle(route = route), stores, cards, photos, Clock.fixed(SOME_INSTANT, ZoneOffset.UTC), Dispatchers.Unconfined)
         val directions = CustomStoreDirections(
             onCreated = { id, passedOver -> scanned += id; passedOverOnCreate += passedOver },
@@ -942,5 +1037,11 @@ class CustomStoreScreenTest {
                 )
             }
         }
+        return viewModel
+    }
+
+    private companion object {
+        /** White around a brand-coloured middle (#252). */
+        val LOGO_ON_WHITE = LogoPicture(3, 3, IntArray(9) { if (it == 4) 0xFF336699.toInt() else 0xFFFFFFFF.toInt() })
     }
 }
