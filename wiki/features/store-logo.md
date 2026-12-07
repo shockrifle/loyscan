@@ -153,7 +153,7 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   A held logo whose file is gone is no change; a form restored while its Create ran offers no logo change.
   **Remove background** (#252 slice 2; `CustomStoreViewModel.openRemoveBackground` / `onCutTolerance` /
   `cancelRemoveBackground` / `applyRemoveBackground` / `undoRemoveBackground`, the cut read by `logoCuts` /
-  `cutPictures` in `BackgroundCuts.kt`, shared with the logo screen) is offered while a logo is held, whatever the
+  `cutPictures` in `BackgroundCuts.kt`, shared with the logo screen) is offered while a logo is held (its file there), whatever the
   logo, and opens the same panel on the form's current colour (`cutTolerance` in the form's saved state). **Apply**
   holds the cut instead (drawn as the contrast check chooses, as any held logo) and keeps the held file itself as the
   original (`undoLogo`; no copy, as the form owns the file); **Undo remove background** holds it again and deletes the
@@ -231,7 +231,8 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   `backFromANewStoreWithALogo_andDiscard_deletesTheLogoFile` (the system photo picker answered with Robolectric's
   `ShadowActivity.receiveResult`, the picture served with `ShadowContentResolver.registerInputStream`, real files).
 - Remove background on the new-store form (#252 slice 2): `CustomStoreViewModelTest`
-  (`aHeldLogo_offersRemoveBackground_andItOpensOnTheCutAtTolerance10`, `theEditForm_hasNoRemoveBackground`,
+  (`aHeldLogo_offersRemoveBackground_andItOpensOnTheCutAtTolerance10`, `aHeldLogoWhoseFileIsGone_offersNoRemoveBackground`,
+  `theEditForm_hasNoRemoveBackground`,
   `aHeldLogoThatCantBeRead_opensThePanel_withNothingToApply`, `theSliderRecutsWithin0And40_andCancelClosesThePanel_writingNothing`,
   `theOpenPanel_andItsTolerance_areBackAfterProcessDeath`,
   `applying_holdsTheCut_drawnAsTheContrastCheckChooses_andKeepsTheOriginalForUndo`, `undo_bringsTheHeldLogoBack_andDeletesTheCut`,
