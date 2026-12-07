@@ -137,6 +137,26 @@ UUID string.
   `talkBack_readsTheUsageLine_withoutTheDot_andResetUsage_asAButton`, `theBarcode_keepsItsPlaceAndSize_asTheCardGetsUses`,
   `scanMode_showsNoUsageLine`, `beforeTheCardHasLoaded_thereIsNoUsageRow`, `aCardThatIsGone_hasNoUsageRow`,
   `atFontScale2_onANarrowScreen_inHungarian_theUsageRowFits`. The date literals are what the JVM's locale data gives.
+- **Reset usage** (#292), at the end of the usage row, is enabled while there is anything to reset (`useCount` > 0 or a
+  `lastUsedAt`, so it also clears a stray date). `DetailViewModel.resetUsage` → `LoyaltyCardRepository.resetUsage`: one
+  `UPDATE` to 0 and null that leaves `updatedAt` alone (a reset isn't an edit), returning the usage before. It settles
+  this opening's use: one still pending is cancelled, and none counts for the rest of the screen's life, even if a
+  delete then fails (`usageReset`, kept apart from the flag a failed delete gives back). A Long snackbar, "Usage
+  reset" with **Undo**, puts back the usage before (`restoreUsage`: only the two columns, so an edit in between is
+  kept). The Undo is a `UsageUndo` held in the ViewModel, so a rotation shows the snackbar again; it is forgotten when
+  the snackbar ends, when the screen is left (Edit covers it: a `DisposableEffect` unless
+  `isChangingConfigurations`), a reset still being written then included, or when another Reset replaces it; while
+  scan mode is open the snackbar waits, as "Card added" does. A failed reset or Undo is logged, not a crash (#49).
+  The card then sorts as never used ([[card-list]]). Tests: `LoyaltyCardDaoTest.resetUsage_…`, `setUsage_…`;
+  `RoomLoyaltyCardRepositoryTest.resetUsage_readsBackAsNeverUsed_andReturnsTheUsageBefore`,
+  `restoreUsage_putsBackBothColumns_andKeepsAnEditMadeInBetween`; `DetailViewModelTest.resetUsage_zeroesTheCard_andOffersUndoOfTheUsageBefore`,
+  `undoReset_putsBackTheUsageBefore_andEndsUndo`, `aSecondReset_replacesTheUndo_andTheFirstOnesEndingLeavesIt`,
+  `forgettingUndo_endsIt_andAnUndoOfAForgottenResetDoesNothing`, `leavingTheScreen_forgetsUndo_evenOfAResetStillBeingWritten`,
+  `aResetWhileTheUseIsPending_cancelsIt_forTheRestOfTheScreensLife`, `aResetDuringADeleteThatFails_stillLetsNoUseCount`,
+  `aResetThatFails_doesNotCrash_andOffersNoUndo`, `anUndoThatFails_doesNotCrash`;
+  `DetailScreenTest.resetUsage_zeroesTheCard_andTheSnackbarsUndoPutsItBack`, `theUndoSnackbarEnding_forgetsUndo`,
+  `theUndoSnackbar_waitsWhileScanModeIsOpen`, `leavingTheScreen_forgetsUndo`, `inHungarian_resettingUsage_saysSoInHungarian`;
+  end to end `AppNavigationTest.resetUsage_survivesARotation_andUndoStillPutsItBack`.
 - **Barcode:** below the label and store name, a group of its own 24dp below them (16dp on a phone in landscape, #234) ([[design-system]], #108), on a white
   surface with the theme's medium corners and 16dp padding in both themes (`DetailScreenTest.theBarcode_isAGroupOfItsOwn_insetFromTheSheet`). The number
   follows 12dp under it, and the note and photos form the next group; the barcode

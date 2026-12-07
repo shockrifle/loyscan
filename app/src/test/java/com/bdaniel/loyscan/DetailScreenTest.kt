@@ -87,6 +87,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -136,7 +137,7 @@ class DetailScreenTest {
         onAddAnother: () -> Unit = {},
         restorationTester: StateRestorationTester? = null,
         wrap: @Composable (@Composable () -> Unit) -> Unit = { it() },
-    ) {
+    ): DetailViewModel {
         val viewModel = DetailViewModel(
             SavedStateHandle(route = Detail(cardId = card.id, color = color, added = added)), repository, photos,
             clock = NOW_IN_BUDAPEST, zone = BUDAPEST,
@@ -158,6 +159,7 @@ class DetailScreenTest {
             }
         }
         if (restorationTester != null) restorationTester.setContent(content) else composeRule.setContent(content)
+        return viewModel
     }
 
     /** A repository that hasn't answered yet, as Room before its first query returns: an empty one means the card is gone (#67). */
@@ -486,6 +488,90 @@ class DetailScreenTest {
         // Under the number, so the barcode has the sheet's top as before.
         assertThat(composeRule.onNodeWithTag(USAGE_ROW_TAG).getUnclippedBoundsInRoot().top)
             .isAtLeast(composeRule.onNodeWithText("0042").getUnclippedBoundsInRoot().bottom)
+    }
+
+    @Test
+    fun resetUsage_zeroesTheCard_andTheSnackbarsUndoPutsItBack() { // #292
+        val used = card.copy(useCount = 3, lastUsedAt = YESTERDAY_EVENING)
+        val repository = FakeLoyaltyCardRepository(listOf(used))
+        setScreen(card = used, repository = repository)
+
+        composeRule.onNodeWithText("Reset usage").performScrollTo().assertIsEnabled().performClick()
+        assertUsageLine("Not used yet")
+        composeRule.onNodeWithText("Reset usage").assertIsNotEnabled()
+        assertThat(repository.cards.value.single().useCount).isEqualTo(0)
+        composeRule.onNodeWithText("Usage reset").assertIsDisplayed()
+        composeRule.onNodeWithText("Undo").performClick()
+
+        assertUsageLine("Used 3 times · last yesterday")
+        assertThat(repository.cards.value.single()).isEqualTo(used)
+        composeRule.onNodeWithText("Usage reset").assertDoesNotExist()
+    }
+
+    @Test
+    fun theUndoSnackbarEnding_forgetsUndo() { // #292
+        val used = card.copy(useCount = 3, lastUsedAt = YESTERDAY_EVENING)
+        val viewModel = setScreen(card = used, repository = FakeLoyaltyCardRepository(listOf(used)))
+        composeRule.onNodeWithText("Reset usage").performScrollTo().performClick()
+        composeRule.onNodeWithText("Usage reset").assertIsDisplayed()
+
+        composeRule.mainClock.advanceTimeBy(SNACKBAR_LONG_MS + 1_000)
+
+        composeRule.onNodeWithText("Usage reset").assertDoesNotExist()
+        assertThat(viewModel.undo.value).isNull()
+    }
+
+    @Test
+    fun theUndoSnackbar_waitsWhileScanModeIsOpen() { // #292, as "Card added" does
+        val used = card.copy(useCount = 3, lastUsedAt = YESTERDAY_EVENING)
+        val repository = FakeLoyaltyCardRepository(listOf(used))
+        setScreen(card = used, repository = repository)
+        composeRule.onNodeWithText("Reset usage").performScrollTo().performClick()
+        composeRule.onNodeWithText("Usage reset").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Barcode").performScrollTo().performTouchInput { doubleClick() }
+        composeRule.onNodeWithTag("scanMode").assertExists()
+
+        composeRule.mainClock.advanceTimeBy(SNACKBAR_LONG_MS + 1_000)
+        composeRule.onNodeWithText("Usage reset").assertDoesNotExist()
+        composeRule.onNodeWithTag("scanMode").performClick()
+        composeRule.onNodeWithTag("scanMode").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Usage reset").assertIsDisplayed()
+        composeRule.onNodeWithText("Undo").performClick()
+        assertThat(repository.cards.value.single()).isEqualTo(used)
+    }
+
+    @Test
+    fun leavingTheScreen_forgetsUndo() { // #292: Edit covers the card screen
+        val used = card.copy(useCount = 3, lastUsedAt = YESTERDAY_EVENING)
+        val shown = mutableStateOf(true)
+        val viewModel = setScreen(
+            card = used,
+            repository = FakeLoyaltyCardRepository(listOf(used)),
+            wrap = { content -> if (shown.value) content() },
+        )
+        composeRule.onNodeWithText("Reset usage").performScrollTo().performClick()
+        composeRule.onNodeWithText("Usage reset").assertIsDisplayed()
+
+        shown.value = false
+        composeRule.waitForIdle()
+        shown.value = true
+
+        composeRule.onNodeWithText("Not used yet", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Usage reset").assertDoesNotExist()
+        assertThat(viewModel.undo.value).isNull()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_resettingUsage_saysSoInHungarian() { // #292
+        val used = card.copy(useCount = 3, lastUsedAt = YESTERDAY_EVENING)
+        setScreen(card = used, repository = FakeLoyaltyCardRepository(listOf(used)))
+
+        composeRule.onNodeWithText("Használat nullázása").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Használat nullázva").assertIsDisplayed()
+        composeRule.onNodeWithText("Visszavonás").assertIsDisplayed()
     }
 
     @Test

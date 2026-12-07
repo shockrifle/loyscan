@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -46,6 +47,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -238,6 +240,23 @@ fun SharedTransitionScope.DetailScreen(
         if (result == SnackbarResult.ActionPerformed) directions.toAddCard()
     }
 
+    // A reset offers Undo (#292) for a Long snackbar, kept in the ViewModel so a rotation shows it again; it waits while
+    // scan mode would hide it, as "Card added" does.
+    val undo by viewModel.undo.collectAsState()
+    val usageReset = stringResource(R.string.usage_reset)
+    val undoLabel = stringResource(R.string.undo)
+    LaunchedEffect(undo, scanMode) {
+        val offered = undo ?: return@LaunchedEffect
+        if (scanMode) return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(usageReset, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed) viewModel.undoReset(offered) else viewModel.forgetUndo(offered)
+    }
+    // Leaving the screen (Edit covers it) ends Undo; a rotation doesn't.
+    val activity = LocalActivity.current
+    DisposableEffect(viewModel) {
+        onDispose { if (activity?.isChangingConfigurations != true) viewModel.forgetUndo() }
+    }
+
     Box(Modifier.fillMaxSize()) {
         Scaffold(
             topBar = {
@@ -388,7 +407,7 @@ fun SharedTransitionScope.DetailScreen(
                                 }
                             }
                             // Last, under the note and photos: for the user, not the till (#292).
-                            usage?.let { UsageRow(it, modifier = Modifier.padding(top = Spacing.xl)) }
+                            usage?.let { UsageRow(it, onReset = viewModel::resetUsage, modifier = Modifier.padding(top = Spacing.xl)) }
                         }
                     }
                 }
@@ -418,7 +437,7 @@ fun SharedTransitionScope.DetailScreen(
  * How often and when the card was used, and Reset usage (#292). TalkBack reads the line without its dot.
  */
 @Composable
-private fun UsageRow(usage: Usage, modifier: Modifier = Modifier) {
+private fun UsageRow(usage: Usage, onReset: () -> Unit, modifier: Modifier = Modifier) {
     val last = usage.last?.let { lastUseText(it) }
     val (text, spoken) = when {
         usage.useCount == 0 -> stringResource(R.string.card_not_used_yet).let { it to it }
@@ -435,8 +454,7 @@ private fun UsageRow(usage: Usage, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f).semantics { contentDescription = spoken },
         )
-        // Wired to the reset in the next step; disabled until then.
-        TextButton(onClick = {}, enabled = false) { Text(stringResource(R.string.reset_usage)) }
+        TextButton(onClick = onReset, enabled = usage.resettable) { Text(stringResource(R.string.reset_usage)) }
     }
 }
 

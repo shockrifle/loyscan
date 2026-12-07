@@ -60,6 +60,8 @@ import dagger.hilt.android.testing.HiltTestApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import org.junit.Before
+import com.bdaniel.loyscan.domain.CardUsage
+import java.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -223,6 +225,28 @@ class AppNavigationTest {
         stayFor(5_000)
 
         assertThat(goldCardUses).isEqualTo(1)
+    }
+
+    @Test
+    fun resetUsage_survivesARotation_andUndoStillPutsItBack() { // #292
+        val id = runBlocking { cardRepository.getAllWithStore().first().single().id }
+        val lastUsed = Instant.parse("2026-12-01T10:00:00Z")
+        runBlocking { cardRepository.restoreUsage(id, CardUsage(useCount = 4, lastUsedAt = lastUsed)) }
+        waitForText("Gold card")
+        composeRule.onNodeWithText("Gold card").performClick()
+        waitForText("0042")
+
+        // Before the opening's 2 s are up: the reset settles it, so no use counts after.
+        composeRule.onNodeWithText("Reset usage").performScrollTo().performClick()
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { goldCardUses == 0 }
+        composeRule.activityRule.scenario.recreate()
+        waitForText("Usage reset")
+        composeRule.onNodeWithText("Undo").performClick()
+
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { goldCardUses == 4 }
+        stayFor(5_000)
+        assertThat(runBlocking { cardRepository.getAllWithStore().first().single() }.let { it.useCount to it.lastUsedAt })
+            .isEqualTo(4 to lastUsed)
     }
 
     @Test

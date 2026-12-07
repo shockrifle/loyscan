@@ -259,4 +259,6 @@
         <item quantity="other">%d napja</item>
     </plurals>
     <string name="reset_usage">Használat nullázása</string>
+    <string name="usage_reset">Használat nullázva</string>
+    <string name="undo">Visszavonás</string>
 </resources>

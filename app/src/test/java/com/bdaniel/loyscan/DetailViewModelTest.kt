@@ -21,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import com.bdaniel.loyscan.domain.CardUsage
 import com.bdaniel.loyscan.domain.LastUse
 import java.time.Clock
 import java.time.Instant
@@ -308,6 +309,139 @@ class DetailViewModelTest {
         viewModel.usage.test {
             assertThat(expectMostRecentItem()).isEqualTo(Usage(useCount = 0, last = null, resettable = true))
         }
+    }
+
+    private val usedCard2 = aLoyaltyCard(id = cardId(2), useCount = 4, lastUsedAt = Instant.parse("2026-12-01T22:59:00Z"))
+
+    @Test
+    fun resetUsage_zeroesTheCard_andOffersUndoOfTheUsageBefore() = runTest { // #292
+        val viewModel = usageOf(usedCard2)
+
+        viewModel.resetUsage()
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(0)
+        assertThat(card2.lastUsedAt).isNull()
+        assertThat(viewModel.undo.value!!.before).isEqualTo(CardUsage(4, Instant.parse("2026-12-01T22:59:00Z")))
+    }
+
+    @Test
+    fun undoReset_putsBackTheUsageBefore_andEndsUndo() = runTest { // #292
+        val viewModel = usageOf(usedCard2)
+        viewModel.resetUsage()
+        runCurrent()
+
+        viewModel.undoReset(viewModel.undo.value!!)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(4)
+        assertThat(card2.lastUsedAt).isEqualTo(Instant.parse("2026-12-01T22:59:00Z"))
+        assertThat(viewModel.undo.value).isNull()
+    }
+
+    @Test
+    fun aSecondReset_replacesTheUndo_andTheFirstOnesEndingLeavesIt() = runTest { // #292
+        val viewModel = usageOf(usedCard2)
+        viewModel.resetUsage()
+        runCurrent()
+        val first = viewModel.undo.value!!
+        repository.cards.value = repository.cards.value.map { if (it.id == cardId(2)) it.copy(useCount = 2) else it }
+
+        viewModel.resetUsage()
+        runCurrent()
+        viewModel.forgetUndo(first) // the first snackbar ends late
+
+        assertThat(viewModel.undo.value!!.before).isEqualTo(CardUsage(2, null))
+    }
+
+    @Test
+    fun forgettingUndo_endsIt_andAnUndoOfAForgottenResetDoesNothing() = runTest { // #292: the snackbar ended
+        val viewModel = usageOf(usedCard2)
+        viewModel.resetUsage()
+        runCurrent()
+        val undo = viewModel.undo.value!!
+
+        viewModel.forgetUndo(undo)
+        viewModel.undoReset(undo)
+        runCurrent()
+
+        assertThat(viewModel.undo.value).isNull()
+        assertThat(card2.useCount).isEqualTo(0)
+    }
+
+    @Test
+    fun leavingTheScreen_forgetsUndo_evenOfAResetStillBeingWritten() = runTest { // #292
+        val viewModel = usageOf(usedCard2)
+        repository.resetUsageGate = CompletableDeferred()
+
+        viewModel.resetUsage()
+        runCurrent()
+        viewModel.forgetUndo()
+        repository.resetUsageGate!!.complete(Unit)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(0)
+        assertThat(viewModel.undo.value).isNull()
+    }
+
+    @Test
+    fun aResetWhileTheUseIsPending_cancelsIt_forTheRestOfTheScreensLife() = runTest { // #292
+        val viewModel = usageOf(usedCard2)
+
+        viewModel.onResumed()
+        advanceTimeBy(1.seconds)
+        viewModel.resetUsage()
+        viewModel.onPaused()
+        viewModel.onResumed()
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(0)
+        assertThat(card2.lastUsedAt).isNull()
+    }
+
+    @Test
+    fun aResetDuringADeleteThatFails_stillLetsNoUseCount() = runTest { // #292: the failed delete gives the 2 s back otherwise
+        val viewModel = usageOf(usedCard2)
+        repository.deleteGate = CompletableDeferred()
+        repository.deleteFailure = IllegalStateException("disk full")
+
+        viewModel.onResumed()
+        viewModel.delete()
+        viewModel.resetUsage()
+        runCurrent()
+        repository.deleteGate!!.complete(Unit)
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        assertThat(viewModel.deletion.value).isEqualTo(Deletion.FAILED)
+        assertThat(card2.useCount).isEqualTo(0)
+    }
+
+    @Test
+    fun aResetThatFails_doesNotCrash_andOffersNoUndo() = runTest { // #292, as a failed delete (#49)
+        val viewModel = usageOf(usedCard2)
+        repository.resetUsageFailure = IllegalStateException("disk full")
+
+        viewModel.resetUsage()
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(4)
+        assertThat(viewModel.undo.value).isNull()
+    }
+
+    @Test
+    fun anUndoThatFails_doesNotCrash() = runTest { // #292
+        val viewModel = usageOf(usedCard2)
+        viewModel.resetUsage()
+        runCurrent()
+        repository.restoreUsageFailure = IllegalStateException("disk full")
+
+        viewModel.undoReset(viewModel.undo.value!!)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(0)
+        assertThat(viewModel.undo.value).isNull()
     }
 
     @Test

@@ -51,7 +51,8 @@ Both `ListScreen` and `DetailScreen` pass `containerColor = Color.Transparent` t
 ## Returning to a list the use re-sorted (#61)
 
 A card left open counts a use, 2 s into its screen (#292, [[card-detail]]), so under *Most used* or *Recently used* its
-tile can move while the card is open, often off screen (a return within those 2 s finds the order unchanged): the grid keeps its first visible tile in place across a reorder, and the detail
+tile can move while the card is open, often off screen (a return within those 2 s finds the order unchanged); Reset
+usage on the card's screen moves it the same way: the grid keeps its first visible tile in place across a reorder, and the detail
 screen then shrank into nothing. The reorder can also arrive *during* the return: after 5 s on the card, `ListViewModel`'s
 `WhileSubscribed(5_000)` has stopped reading Room, so the list first shows the old order and re-sorts a few frames later.
 
