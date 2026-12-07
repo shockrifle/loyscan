@@ -740,6 +740,22 @@ class StoreLogoScreenTest {
     }
 
     @Test
+    fun afterApply_systemBackOnceTheStoreIsGone_stillDeletesTheCopyKeptForUndo() { // review of PR #301
+        givenALogoOnWhite()
+        val back = SystemBack(composeRule)
+        setScreen(capture = { back.capture() })
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+        composeRule.onNodeWithText("Apply").performClick()
+        stores.stores.value = emptyList() // deleted meanwhile: Undo isn't offered any more
+        composeRule.onNodeWithText("This store is no longer available.").assertIsDisplayed()
+
+        back.onTheScreen()
+
+        assertThat(backs).isEqualTo(1)
+        assertThat(photos.stored).doesNotContain("staged-1")
+    }
+
+    @Test
     @Config(qualifiers = "+hu")
     fun inHungarian_theRemoveBackgroundPanel_andUndo_areTranslated() { // #252
         givenALogoOnWhite()

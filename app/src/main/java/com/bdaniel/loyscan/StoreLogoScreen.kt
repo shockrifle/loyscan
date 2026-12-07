@@ -90,9 +90,10 @@ fun StoreLogoScreen(
     // the list has loaded, or a question restored after process death would close before its cards come (#151 review).
     val noCardPhotos = state.cardPhotosLoaded && state.cardPhotos.isEmpty()
     LaunchedEffect(noCardPhotos) { if (noCardPhotos) choosingCard = false }
-    // Leaving the screen ends Undo (#252): the copy of the logo before the cut is deleted.
+    // Leaving the screen ends Undo (#252): the copy of the logo before the cut is deleted, also when Undo isn't offered
+    // any more (the store gone meanwhile; review of PR #301).
     val leave = { viewModel.leave(); directions.toBack() }
-    BackHandler(enabled = state.canUndoBackground, onBack = leave)
+    BackHandler(enabled = state.keepsUndoCopy, onBack = leave)
 
     Box {
         Scaffold(

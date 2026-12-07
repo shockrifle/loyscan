@@ -124,11 +124,12 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   fringe shows on a dark tile. **Apply** (a progress bar in the panel, its controls waiting; one step that isn't
   cancelled) keeps a copy of the logo (`CardPhotos.stagePhoto`), stores the cut as a new logo file (`storeLogo`) and
   sets it, drawn as the contrast check (#240) chooses for it, without an Outline, as a new logo; the repository deletes
-  the original. A failure says "The picture couldn't be used. Try again.", leaves the logo as it was and deletes what it
-  wrote. **Undo remove background** then sets the copy back, drawn as the logo was (the keys `undoLogo`, `undoCut`,
+  the original. A failure closes the panel, says "The picture couldn't be used. Try again." on the screen, leaves the
+  logo as it was and deletes what it wrote; a new try reopens the panel at 10. **Undo remove background** then sets the copy back, drawn as the logo was (the keys `undoLogo`, `undoCut`,
   `undoStyle`, `undoTint`, `undoOutline`, so it survives process death), while the store's logo is still that cut and the
   copy is there; style, colour and Outline taps don't end it. A new crop, Remove logo, or leaving the screen (its Back
-  arrow, or system Back while Undo is offered) ends it and deletes the copy; a second Apply keeps only the latest step.
+  arrow, or system Back while a copy is kept, `keepsUndoCopy`, also once Undo isn't offered, the store gone; review of
+  PR #301) ends it and deletes the copy; a second Apply keeps only the latest step.
   `onCleared` deletes nothing (#95): an Apply finishing after the screen is gone deletes its copy, and a process killed
   with one kept leaves it to the photo orphan sweep ([[card-photos]]). The new-store form's slot doesn't offer it yet
   (#252's second slice).
@@ -248,7 +249,7 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   seen red with the preview uncut), `theTolerance_isASlider_readOutWithItsValue_andMovingItRecuts`,
   `cancel_closesThePanel_andKeepsTheLogo`, `systemBack_inThePanel_cancelsIt`, `apply_savesTheCutAsTheLogo_andUndoBringsTheLogoBack`,
   `whileApplying_thePanelShowsProgress_andItsButtonsWait`, `afterApply_backDeletesTheCopyKeptForUndo`,
-  `afterApply_systemBackDeletesTheCopyKeptForUndo`, `inHungarian_theRemoveBackgroundPanel_andUndo_areTranslated`,
+  `afterApply_systemBackDeletesTheCopyKeptForUndo`, `afterApply_systemBackOnceTheStoreIsGone_stillDeletesTheCopyKeptForUndo`, `inHungarian_theRemoveBackgroundPanel_andUndo_areTranslated`,
   `atFontScale2_onANarrowScreen_thePanelsTextsFit`); the files in `FileCardPhotosTest` ([[card-photos]]).
 - `ui/LogoSearchTest`; the storage, sync, tile and band tests are listed on [[card-photos]], [[store-catalogue]],
   [[card-list]] and [[card-detail]].
