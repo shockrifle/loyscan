@@ -42,7 +42,8 @@ interface with `RoomStoreRepository` behind it since #6; its
 unused entity-taking `insert` was dropped then, and `getById` once the card form needed every store (2026-10-22). `StoreDao.getById` stays: no production code
 reads it, but it is this page's single-row query example and tests use it to read a store back. When a feature needs more writes, add them to the interface in domain
 terms, with domain→entity mappers. Time comes from an injected `java.time.Clock`
-(`di/ClockModule.kt`), so tests pass `Clock.fixed(…)`.
+(`di/ClockModule.kt`), so tests pass `Clock.fixed(…)`. The clock is UTC; what a screen says in calendar days (the card's
+"last today", #292) uses the phone's `ZoneId`, provided beside it, and tests pass a fixed zone.
 
 ### Composition / DI
 

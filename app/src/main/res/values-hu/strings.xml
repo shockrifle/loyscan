@@ -237,4 +237,26 @@
     <string name="relock_30_seconds">30 másodperc</string>
     <string name="relock_1_minute">1 perc</string>
     <string name="relock_5_minutes">5 perc</string>
+
+    <!-- A kártya használati sora (#292); a kimondott változatot olvassa fel a TalkBack, pont nélkül. -->
+    <string name="card_not_used_yet">Még nem használtad</string>
+    <plurals name="card_used_times">
+        <item quantity="one">Egyszer használtad</item>
+        <item quantity="other">%d alkalommal használtad</item>
+    </plurals>
+    <plurals name="card_used_times_last">
+        <item quantity="one">Egyszer használtad · utoljára %2$s</item>
+        <item quantity="other">%1$d alkalommal használtad · utoljára %2$s</item>
+    </plurals>
+    <plurals name="card_used_times_last_spoken">
+        <item quantity="one">Egyszer használtad, utoljára %2$s</item>
+        <item quantity="other">%1$d alkalommal használtad, utoljára %2$s</item>
+    </plurals>
+    <string name="last_used_today">ma</string>
+    <string name="last_used_yesterday">tegnap</string>
+    <plurals name="last_used_days_ago">
+        <item quantity="one">%d napja</item>
+        <item quantity="other">%d napja</item>
+    </plurals>
+    <string name="reset_usage">Használat nullázása</string>
 </resources>

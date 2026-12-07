@@ -63,6 +63,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import java.time.format.FormatStyle
+import java.time.format.DateTimeFormatter
+import com.bdaniel.loyscan.domain.LastUse
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -165,6 +169,9 @@ private val CARD_MATRIX_CODE_WIDTH = 160.dp
 /** The barcode's white surface on the card sheet. */
 const val BARCODE_SURFACE_TAG = "barcodeSurface"
 
+/** The row under the note and photos with how often and when the card was used, and Reset usage (#292). */
+const val USAGE_ROW_TAG = "usageRow"
+
 
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -179,6 +186,7 @@ fun SharedTransitionScope.DetailScreen(
 ) {
     val card by viewModel.card.collectAsState()
     val deletion by viewModel.deletion.collectAsState()
+    val usage by viewModel.usage.collectAsState()
     // Deleted elsewhere, or never there (#67): the band stays, with Back only, over a line saying so.
     val gone by viewModel.gone.collectAsState()
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -379,6 +387,8 @@ fun SharedTransitionScope.DetailScreen(
                                     if (photos.size == 1) Spacer(Modifier.weight(1f))
                                 }
                             }
+                            // Last, under the note and photos: for the user, not the till (#292).
+                            usage?.let { UsageRow(it, modifier = Modifier.padding(top = Spacing.xl)) }
                         }
                     }
                 }
@@ -401,6 +411,44 @@ fun SharedTransitionScope.DetailScreen(
                 },
             )
         }
+    }
+}
+
+/**
+ * How often and when the card was used, and Reset usage (#292). TalkBack reads the line without its dot.
+ */
+@Composable
+private fun UsageRow(usage: Usage, modifier: Modifier = Modifier) {
+    val last = usage.last?.let { lastUseText(it) }
+    val (text, spoken) = when {
+        usage.useCount == 0 -> stringResource(R.string.card_not_used_yet).let { it to it }
+        last == null -> pluralStringResource(R.plurals.card_used_times, usage.useCount, usage.useCount).let { it to it }
+        else -> pluralStringResource(R.plurals.card_used_times_last, usage.useCount, usage.useCount, last) to
+            pluralStringResource(R.plurals.card_used_times_last_spoken, usage.useCount, usage.useCount, last)
+    }
+    Row(
+        modifier = modifier.fillMaxWidth().testTag(USAGE_ROW_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f).semantics { contentDescription = spoken },
+        )
+        // Wired to the reset in the next step; disabled until then.
+        TextButton(onClick = {}, enabled = false) { Text(stringResource(R.string.reset_usage)) }
+    }
+}
+
+/** When the card was last used, in the screen's language; seven days or more ago as the short localised date. */
+@Composable
+private fun lastUseText(last: LastUse): String = when (last) {
+    LastUse.Today -> stringResource(R.string.last_used_today)
+    LastUse.Yesterday -> stringResource(R.string.last_used_yesterday)
+    is LastUse.DaysAgo -> pluralStringResource(R.plurals.last_used_days_ago, last.days, last.days)
+    is LastUse.On -> {
+        val locale = LocalConfiguration.current.locales[0]
+        remember(last.date, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale).format(last.date) }
     }
 }
 

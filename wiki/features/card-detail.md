@@ -118,6 +118,25 @@ UUID string.
   `withThePhotoViewerOpen_the2sRunOn`, `withTheDeleteDialogOpen_the2sRunOn` (time moves with the main looper:
   `idleFor`); end to end `AppNavigationTest.aCardLeftOpenFor2s_countsOneUse`,
   `editingACardAtOnce_countsNoUseWhileTheFormIsOpen_andBackStartsAFresh2s`, `aCardTurnedAfterItsUseCounted_countsNoSecondUse`.
+- **The usage row** (#292): under the note and photos, last on the sheet (`UsageRow`, `USAGE_ROW_TAG`), the usage line
+  in `bodySmall` at the start, wrapping when long, and **Reset usage** at the end. The line, from
+  `DetailViewModel.usage` (`null`, so no row, before the card has loaded and once it is gone): "Not used yet" while
+  `useCount` is 0 (also when an imported archive left a `lastUsedAt`), else "Used 3 times · last yesterday" ("Used
+  once · …"), or "Used 3 times" alone for uses without a date (an archive). *last …* is `lastUse(at, now, zone)`
+  (`domain/LastUse.kt`) by calendar day in the phone's zone, the `ZoneId` from `ClockModule` (the `Clock` stays UTC):
+  "today", "yesterday", "2 days ago" … "6 days ago", then the short localised date (`FormatStyle.SHORT`: "11/25/26",
+  "2026. 11. 25."); a use after now reads "today". It is worked out when the card emits, so it doesn't turn at
+  midnight while the screen is open. TalkBack reads the line without its dot ("Used 3 times, last yesterday", the
+  `_spoken` plurals). Being under the number, it moves neither the barcode nor the number. Scan mode, an overlay over
+  the sheet, doesn't show it. Tests: `LastUseTest` (each pair of days on both sides of local midnight, winter and
+  summer time); `DetailViewModelTest.usage_isNullBeforeTheCardHasLoaded_andOnceItIsGone`,
+  `usage_withUsesAndADate_saysWhenInThePhonesZone`, `usage_withUsesButNoDate_hasNoWhen`,
+  `usage_ofNoUsesWithAStrayDate_hasNoWhen_butIsResettable`; `DetailScreenTest.theUsageLine_saysHowOftenAndWhen_underTheNoteAndPhotos`,
+  `theUsageLine_saysEachDay_onBothSidesOfLocalMidnight`, `inHungarian_theUsageLine_saysEachDay`, `aCardUsedOnce_saysOnce`,
+  `aCardWithUsesButNoDate_saysOnlyHowOften`, `aCardWithNoUsesButAStrayDate_saysNotUsedYet`,
+  `talkBack_readsTheUsageLine_withoutTheDot_andResetUsage_asAButton`, `theBarcode_keepsItsPlaceAndSize_asTheCardGetsUses`,
+  `scanMode_showsNoUsageLine`, `beforeTheCardHasLoaded_thereIsNoUsageRow`, `aCardThatIsGone_hasNoUsageRow`,
+  `atFontScale2_onANarrowScreen_inHungarian_theUsageRowFits`. The date literals are what the JVM's locale data gives.
 - **Barcode:** below the label and store name, a group of its own 24dp below them (16dp on a phone in landscape, #234) ([[design-system]], #108), on a white
   surface with the theme's medium corners and 16dp padding in both themes (`DetailScreenTest.theBarcode_isAGroupOfItsOwn_insetFromTheSheet`). The number
   follows 12dp under it, and the note and photos form the next group; the barcode
