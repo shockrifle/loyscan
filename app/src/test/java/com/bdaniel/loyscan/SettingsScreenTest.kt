@@ -304,6 +304,29 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun withTheLockOn_theNoteAlsoSaysLoyScanIsHiddenInRecents_andScreenshotsAreBlocked() {
+        preferences.appLock.value = true
+        setScreen()
+
+        composeRule.onNodeWithText("Ask for your fingerprint, face or screen lock to open LoyScan").assertIsDisplayed()
+        composeRule.onNodeWithText("LoyScan is hidden in recent apps and screenshots are blocked").assertIsDisplayed()
+
+        appLockSwitch().performClick()
+        composeRule.runOnIdle { authenticator.answer(recognised = true) }
+
+        composeRule.onNodeWithText("LoyScan is hidden in recent apps and screenshots are blocked").assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheLockOn_onAPhoneThatCantAuthenticate_itDoesntSayLoyScanIsHidden() {
+        preferences.appLock.value = true
+        authenticator.able = false
+        setScreen()
+
+        composeRule.onNodeWithText("LoyScan is hidden in recent apps and screenshots are blocked").assertDoesNotExist()
+    }
+
+    @Test
     fun onAPhoneThatCantAuthenticate_theSwitchIsOff_andSaysAScreenLockIsNeeded() {
         authenticator.able = false
         setScreen()
@@ -339,6 +362,16 @@ class SettingsScreenTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_theNotesOfTheLockOnFit() {
+        preferences.appLock.value = true
+        setScreen(fontScale = 2f)
+        composeRule.onNodeWithText("LoyScan is hidden in recent apps and screenshots are blocked").assertExists()
+
+        composeRule.assertTextFitsAndDoesNotOverlap()
+    }
+
+    @Test
     @Config(qualifiers = "+hu")
     fun inHungarian_theAppLockTextsAreTranslated() {
         setScreen()
@@ -354,6 +387,7 @@ class SettingsScreenTest {
         shown.assertSeen(
             "Alkalmazászár", "Ujjlenyomat, arc vagy képernyőzár kérése a LoyScan megnyitásához",
             "Zárolás ennyi idő után", "30 másodperc", "Azonnal", "1 perc", "5 perc", "Mégse",
+            "A LoyScan rejtve van a legutóbbi alkalmazások között, és a képernyőképek le vannak tiltva",
         )
         shown.assertEveryTextIsTranslated()
         assertThat(authenticator.requests.map { it.title }).containsExactly("Erősítsd meg, hogy te vagy az")

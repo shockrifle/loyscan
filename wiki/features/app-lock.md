@@ -23,7 +23,8 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
 ## Behavior
 
 - **On Settings**, the "App lock" switch asks the phone first ("Confirm it's you") and changes only for a recognised
-  user, on or off; a cancel leaves it. While it is on, "Lock after" shows the time and opens a dialog of the four. On a
+  user, on or off; a cancel leaves it. While it is on and the phone can authenticate, a second line under the switch
+  says "LoyScan is hidden in recent apps and screenshots are blocked". While it is on, "Lock after" shows the time and opens a dialog of the four. On a
   phone that can't authenticate the switch is off and disabled, saying "Set a screen lock on your phone to use this";
   if the lock is on there, it says "Your phone has no screen lock, so LoyScan opens unlocked" and turns off without
   asking. Whether the phone can authenticate is read again each time Settings resumes. A setting that fails to save
@@ -48,7 +49,7 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
   off, or on a phone that can't authenticate (as of the activity's last start), the flag is clear.
 - **The home-screen widget** isn't affected: it still shows the cards' names ([[card-widget]]).
 - Texts are string resources in English and Hungarian (`app_lock_locked`, `app_lock_unlock`, `app_lock_prompt_title`;
-  [[add-a-string]]), and on Settings `app_lock`, `app_lock_note`, `app_lock_unavailable`, `app_lock_not_working`,
+  [[add-a-string]]), and on Settings `app_lock`, `app_lock_note`, `app_lock_hides`, `app_lock_unavailable`, `app_lock_not_working`,
   `app_lock_confirm_title`, `lock_after` and the `relock_*` times.
 
 ## Tests
@@ -72,6 +73,7 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
   switch on Settings.
 - `data/repository/DataStoreUserPreferencesRepositoryTest`: the defaults, the stored values, an unknown delay.
 - `SettingsScreenTest` (the app lock's rows): off with no "Lock after" until turned on; on and off each ask first, a
-  cancel changes nothing; the dialog stores the pick; a phone that can't authenticate, with the lock off and on; 2× font
-  with the dialog; Hungarian. `SettingsViewModelTest`: the setting read, stored, and a failed save. End to end:
+  cancel changes nothing; the dialog stores the pick; the hidden-in-recents line with the lock on, not with it off nor on
+  a phone that can't authenticate; a phone that can't authenticate, with the lock off and on; 2× font with the dialog
+  and with the lock on; Hungarian. `SettingsViewModelTest`: the setting read, stored, and a failed save. End to end:
   `AppLockFlowTest.theAppLockSwitchInSettings_asksThePhone_thenTurnsTheLockOn`.

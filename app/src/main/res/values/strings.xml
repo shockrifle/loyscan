@@ -229,6 +229,7 @@
     <string name="app_lock">App lock</string>
     <string name="app_lock_note">Ask for your fingerprint, face or screen lock to open LoyScan</string>
     <string name="app_lock_unavailable">Set a screen lock on your phone to use this</string>
+    <string name="app_lock_hides">LoyScan is hidden in recent apps and screenshots are blocked</string>
     <string name="app_lock_not_working">Your phone has no screen lock, so LoyScan opens unlocked</string>
     <string name="app_lock_confirm_title">Confirm it\'s you</string>
     <string name="lock_after">Lock after</string>

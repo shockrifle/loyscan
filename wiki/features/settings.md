@@ -14,7 +14,8 @@ backup and restore of the cards ([[backup-and-restore]]) and the About entry, mo
 
 ## Behavior
 
-- A Back arrow and the title "Settings", then the app lock (#20): an "App lock" switch and, while it is on, a "Lock
+- A Back arrow and the title "Settings", then the app lock (#20): an "App lock" switch (while it is on, its note
+  also says LoyScan is hidden in recent apps and screenshots are blocked) and, while it is on, a "Lock
   after" row that opens a dialog of four times ([[app-lock]]), a divider, then a "Back up and restore" section ("Export cards", "Import cards", and the
   last result under them; [[backup-and-restore]]), a divider, and "About" with the Info icon → [[about]].
 - `SettingsScreen` takes its `SettingsViewModel`, the two system pickers and the phone's prompt (`Authenticator`,
