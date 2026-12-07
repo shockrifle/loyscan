@@ -19,7 +19,7 @@ All paths below are under `app/src/main/java/com/bdaniel/loyscan/` unless writte
 | **Presentation state** | root package — one `*ViewModel` per screen, e.g. `ListViewModel`, `DetailViewModel` (`ScannerViewModel` holds UI state only, no repository) | `@HiltViewModel`; turn repository Flows into `StateFlow` via `stateIn(viewModelScope, WhileSubscribed(5_000), initial)` | Route args read with `savedStateHandle.toRoute<Route>()`. |
 | **UI** | root package — one `*Screen` per destination, e.g. `ListScreen`, `DetailScreen`; `ui/` — theme and the shared design values ([[design-system]]: `Spacing`, shapes, `CardShape`), icons, `hiltImageLoader()`; `ui/barcode/` — ZXing encoding and barcode drawing ([[zxing-core]]); `ui/scanner/` — camera, permission and zxing-cpp decoding for `ScannerScreen` ([[zxing-cpp]]) | Composables, extensions on `SharedTransitionScope` | Screens receive a `*Directions` object, never a `NavController`. Texts come from string resources (`stringResource`, `pluralStringResource`), English by default and Hungarian in `values-hu` ([[add-a-string]], #72), on every screen; `StringResourcesTest` checks each default string has a Hungarian one. |
 | **Navigation** | `Navigation.kt`, `MainActivity.kt` (`AppNavigation`) | `@Serializable` routes + `NavController.*Directions(entry)` factories | See [[2025-12-09-type-safe-navigation-directions]]. |
-| **DI** | `di/*Module.kt` (database, preferences, repositories, image loader, card photos, clock, elapsed time, picture reader, widget, user country; the app lock's `AuthenticatorModule` in `ActivityComponent`); the widget's logos and photos in `widget/glance/WidgetPicturesModule.kt` | `@Module @InstallIn(SingletonComponent)` providers; `@Binds` repository interface → Room / DataStore impl | Implementations use `@Inject constructor`. |
+| **DI** | `di/*Module.kt` (database, preferences, repositories, image loader, card photos, clock, elapsed time, picture reader, widget, user country, dispatchers; the app lock's `AuthenticatorModule` in `ActivityComponent`); the widget's logos and photos in `widget/glance/WidgetPicturesModule.kt` | `@Module @InstallIn(SingletonComponent)` providers; `@Binds` repository interface → Room / DataStore impl | Implementations use `@Inject constructor`. |
 
 A backup archive (#19) is read and written by `Backup` (`data/backup/`, `RoomBackup`): it reads every row in one
 transaction (`StoreDao.all`, `LoyaltyCardDao.all`) and imports in one through `AppDatabase.withTransaction`, with the
@@ -61,6 +61,9 @@ terms, with domain→entity mappers. Time comes from an injected `java.time.Cloc
   through a Hilt `@EntryPoint` wrapped in the `hiltImageLoader()` composable (`app/src/main/java/com/bdaniel/loyscan/ui/ImageLoader.kt`).
   See [[2025-12-12-singleton-image-loader]] and [[coil-image-loading]].
 - ViewModels are obtained with `hiltViewModel()` as a default parameter of each screen.
+- `DispatchersModule` provides `Dispatchers.Default` as the `@ComputationDispatcher` `CoroutineDispatcher`, for work
+  that keeps the CPU busy in a ViewModel (cutting a logo's background, #252): a ViewModel test passes its test
+  dispatcher, so the work runs at once.
 
 ### Testing seams
 

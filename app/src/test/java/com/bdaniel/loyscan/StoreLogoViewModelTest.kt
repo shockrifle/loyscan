@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.testing.invoke
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.bdaniel.loyscan.data.photos.LogoPicture
 import com.bdaniel.loyscan.data.photos.PhotoCrop
 import com.bdaniel.loyscan.testing.FakeCardPhotos
 import com.bdaniel.loyscan.testing.FakeLoyaltyCardRepository
@@ -30,8 +31,8 @@ class StoreLogoViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val stores = FakeStoreRepository(listOf(aStore(id = "shop", name = "Shop"), aStore(id = "other", name = "Other")))
     private val photos = FakeCardPhotos()
+    private val stores = FakeStoreRepository(listOf(aStore(id = "shop", name = "Shop"), aStore(id = "other", name = "Other")), photos)
     private val cards = FakeLoyaltyCardRepository()
     private val picked: Uri = Uri.parse("content://media/picker/0/1")
     private val square = PhotoCrop(0.25f, 0f, 0.75f, 1f)
@@ -333,7 +334,7 @@ class StoreLogoViewModelTest {
         val handle = SavedStateHandle(route = StoreLogo("shop"))
         viewModel(handle).onPicked(picked)
 
-        val restored = StoreLogoViewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }), stores, cards, photos)
+        val restored = viewModel(restoredFrom(handle))
 
         assertThat(restored.state.value.cropping).isEqualTo("staged-1")
     }
@@ -543,6 +544,343 @@ class StoreLogoViewModelTest {
         assertThat(shop().logoTreatment.style).isEqualTo(LogoStyle.SINGLE_COLOUR)
     }
 
+    @Test
+    fun aLogoOnAPlainBackground_canHaveItRemoved() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite()
+
+        assertThat(viewModel.state.value.canRemoveBackground).isTrue()
+    }
+
+    @Test
+    fun anAlreadyTransparentLogo_orOneThatCantBeRead_hasNoBackgroundToRemove() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite(picture = ALREADY_CLEAR)
+        assertThat(viewModel.state.value.canRemoveBackground).isFalse()
+
+        photos.logos.remove("logo")
+        assertThat(viewModelWithALogoOnWhite(picture = null).state.value.canRemoveBackground).isFalse()
+    }
+
+    @Test
+    fun withoutALogo_thereIsNoBackgroundToRemove() = runTest { // #252
+        val viewModel = viewModel()
+
+        viewModel.openRemoveBackground()
+
+        assertThat(viewModel.state.value.canRemoveBackground).isFalse()
+        assertThat(viewModel.state.value.backgroundCut).isNull()
+    }
+
+    @Test
+    fun openingRemoveBackground_showsTheCutAtTolerance10() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite()
+
+        viewModel.openRemoveBackground()
+
+        val cut = viewModel.state.value.backgroundCut!!
+        assertThat(cut.tolerance).isEqualTo(10f)
+        assertThat(cut.picture?.pixels?.toList()).containsExactly(0, 0, 0, 0, BRAND, 0, 0, 0, 0).inOrder()
+        assertThat(viewModel.state.value.canChange).isFalse() // the panel is open
+    }
+
+    @Test
+    fun movingTheTolerance_recutsThePreview() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+
+        viewModel.onCutTolerance(0f)
+
+        // #F5F5F5 is ΔE 3.4625 from white (worked out outside the app): at 0 it is next to the cut, in the ramp, alpha
+        // round(255 · 0.34625) = 88, its grey un-mixed (245 − 0.65375 · 255) / 0.34625 = 226.
+        val cut = viewModel.state.value.backgroundCut!!
+        assertThat(cut.tolerance).isEqualTo(0f)
+        assertThat(cut.picture?.pixels?.get(5)).isEqualTo(0x58E2E2E2)
+    }
+
+    @Test
+    fun theTolerance_staysWithin0And40() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+
+        viewModel.onCutTolerance(55f)
+        assertThat(viewModel.state.value.backgroundCut?.tolerance).isEqualTo(40f)
+        viewModel.onCutTolerance(-3f)
+        assertThat(viewModel.state.value.backgroundCut?.tolerance).isEqualTo(0f)
+    }
+
+    @Test
+    fun cancellingRemoveBackground_closesThePanel_andChangesNothing() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+
+        viewModel.cancelRemoveBackground()
+
+        assertThat(viewModel.state.value.backgroundCut).isNull()
+        assertThat(shop().logo).isEqualTo("logo")
+        assertThat(photos.storedLogos).isEmpty()
+        assertThat(photos.stored).containsExactly("logo")
+    }
+
+    @Test
+    fun theOpenPanel_andItsTolerance_areBackAfterProcessDeath() = runTest { // #252
+        val handle = SavedStateHandle(route = StoreLogo("shop"))
+        val viewModel = viewModelWithALogoOnWhite(handle)
+        viewModel.openRemoveBackground()
+        viewModel.onCutTolerance(25f)
+
+        val restored = viewModel(restoredFrom(handle))
+
+        assertThat(restored.state.value.backgroundCut?.tolerance).isEqualTo(25f)
+        assertThat(restored.state.value.backgroundCut?.picture).isNotNull()
+    }
+
+    @Test
+    fun applying_savesTheCutAsTheLogo_drawnAsTheContrastCheckChooses_withoutTheOutline() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite(treatment = A_TREATMENT)
+        viewModel.openRemoveBackground()
+
+        viewModel.applyRemoveBackground()
+
+        // What is left is the logo's brand-coloured middle: it blends into the brand colour, so it is Recoloured white.
+        assertThat(photos.storedLogos.single().pixels.toList()).containsExactly(0, 0, 0, 0, BRAND, 0, 0, 0, 0).inOrder()
+        assertThat(shop().logo).isEqualTo("cut-1")
+        assertThat(shop().logoTreatment).isEqualTo(LogoTreatment(style = LogoStyle.RECOLOUR, tint = "#FFFFFF"))
+        assertThat(viewModel.state.value.backgroundCut).isNull()
+        assertThat(viewModel.state.value.canUndoBackground).isTrue()
+        assertThat(viewModel.state.value.working).isFalse()
+    }
+
+    @Test
+    fun applying_replacesTheOriginal_withACopyKeptForUndo() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+
+        viewModel.applyRemoveBackground()
+
+        assertThat(photos.stagedPhotos).containsExactly("logo")
+        assertThat(photos.stored).containsExactly("cut-1", "staged-1")
+    }
+
+    @Test
+    fun undo_bringsTheLogoBack_drawnAsItWas() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite(treatment = A_TREATMENT)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.undoRemoveBackground()
+
+        assertThat(shop().logo).isEqualTo("staged-1") // the original's copy
+        assertThat(shop().logoTreatment).isEqualTo(A_TREATMENT)
+        assertThat(photos.stored).containsExactly("staged-1")
+        assertThat(viewModel.state.value.canUndoBackground).isFalse()
+        assertThat(viewModel.state.value.canRemoveBackground).isTrue() // the copy reads as the original
+    }
+
+    @Test
+    fun undo_isBackAfterProcessDeath() = runTest { // #252
+        val handle = SavedStateHandle(route = StoreLogo("shop"))
+        val viewModel = viewModelWithALogoOnWhite(handle, treatment = A_TREATMENT)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        val restored = viewModel(restoredFrom(handle))
+        assertThat(restored.state.value.canUndoBackground).isTrue()
+        restored.undoRemoveBackground()
+
+        assertThat(shop().logo).isEqualTo("staged-1")
+        assertThat(shop().logoTreatment).isEqualTo(A_TREATMENT)
+    }
+
+    @Test
+    fun aKeptCopyThatIsGone_offersNoUndo() = runTest { // #252: swept after a long process death
+        val handle = SavedStateHandle(route = StoreLogo("shop"))
+        val viewModel = viewModelWithALogoOnWhite(handle)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+        photos.stored -= "staged-1"
+
+        val restored = viewModel(restoredFrom(handle))
+        restored.undoRemoveBackground()
+
+        assertThat(restored.state.value.canUndoBackground).isFalse()
+        assertThat(shop().logo).isEqualTo("cut-1")
+    }
+
+    @Test
+    fun aStyleTap_keepsUndo() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite(treatment = A_TREATMENT)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.onLogoOutline(true)
+
+        assertThat(viewModel.state.value.canUndoBackground).isTrue()
+        viewModel.undoRemoveBackground()
+        assertThat(shop().logoTreatment).isEqualTo(A_TREATMENT)
+    }
+
+    @Test
+    fun aNewLogo_endsUndo_andDeletesTheKeptCopy() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.onPicked(picked)
+        viewModel.confirmCrop(square)
+
+        assertThat(viewModel.state.value.canUndoBackground).isFalse()
+        assertThat(photos.stored).containsExactly("logo-1")
+    }
+
+    @Test
+    fun removingTheLogo_endsUndo_andDeletesTheKeptCopy() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.removeLogo()
+
+        assertThat(viewModel.state.value.canUndoBackground).isFalse()
+        assertThat(photos.stored).isEmpty()
+    }
+
+    @Test
+    fun aLogoChangedElsewhere_endsUndo() = runTest { // #252: Undo would bring back what another change replaced
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        stores.setLogo("shop", null)
+        photos.stored += "restored"
+        stores.setLogo("shop", "restored")
+        viewModel.undoRemoveBackground()
+
+        assertThat(viewModel.state.value.canUndoBackground).isFalse()
+        assertThat(shop().logo).isEqualTo("restored")
+    }
+
+    @Test
+    fun leaving_deletesTheKeptCopy() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.leave()
+
+        assertThat(photos.stored).containsExactly("cut-1")
+    }
+
+    @Test
+    fun clearingTheViewModel_deletesNothing() = runTest { // #95: an activity destroyed with the screen restored later
+        val owner = ViewModelStore()
+        givenALogoOnWhite()
+        val viewModel = owner.keep { viewModel() }
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        owner.clear()
+
+        assertThat(photos.stored).containsExactly("cut-1", "staged-1")
+    }
+
+    @Test
+    fun anApplyFinishingAfterTheScreenIsLeft_deletesTheCopy() = runTest { // #252: no Undo is left to use it
+        val gate = CompletableDeferred<Unit>()
+        stores.setLogoGate = gate
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.leave()
+        gate.complete(Unit)
+
+        assertThat(shop().logo).isEqualTo("cut-1")
+        assertThat(photos.stored).containsExactly("cut-1")
+    }
+
+    @Test
+    fun whileApplying_thePanelWorks_andNothingElseStarts() = runTest { // #252
+        stores.setLogoGate = CompletableDeferred()
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+
+        viewModel.applyRemoveBackground()
+        viewModel.onPicked(picked)
+        viewModel.removeLogo()
+
+        assertThat(viewModel.state.value.working).isTrue()
+        assertThat(viewModel.state.value.backgroundCut).isNotNull()
+        assertThat(viewModel.state.value.canChange).isFalse()
+        assertThat(photos.staged).isEmpty()
+    }
+
+    @Test
+    fun anApplyThatFails_keepsTheLogo_andLeavesNoFile() = runTest { // #252
+        listOf<FakeCardPhotos.() -> Unit>(
+            { importFailure = IOException("copy") },
+            { storeLogoFailure = IOException("write") },
+        ).forEach { failure ->
+            photos.failure()
+            val viewModel = viewModelWithALogoOnWhite()
+            viewModel.openRemoveBackground()
+
+            viewModel.applyRemoveBackground()
+
+            assertThat(viewModel.state.value.failed).isTrue()
+            assertThat(viewModel.state.value.canUndoBackground).isFalse()
+            assertThat(shop().logo).isEqualTo("logo")
+            assertThat(photos.stored).containsExactly("logo")
+            photos.importFailure = null
+            photos.storeLogoFailure = null
+        }
+    }
+
+    @Test
+    fun anApplyThatCantBeSaved_keepsTheLogo_andLeavesNoFile() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite(treatment = A_TREATMENT)
+        stores.setLogoFailure = IllegalStateException("disk full")
+        viewModel.openRemoveBackground()
+
+        viewModel.applyRemoveBackground()
+
+        assertThat(viewModel.state.value.failed).isTrue()
+        assertThat(viewModel.state.value.backgroundCut).isNull()
+        assertThat(shop().logo).isEqualTo("logo")
+        assertThat(shop().logoTreatment).isEqualTo(A_TREATMENT)
+        assertThat(photos.stored).containsExactly("logo")
+    }
+
+    @Test
+    fun anUndoThatFails_saysSo_andKeepsUndo() = runTest { // #252
+        val viewModel = viewModelWithALogoOnWhite()
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+        stores.setLogoFailure = IllegalStateException("disk full")
+
+        viewModel.undoRemoveBackground()
+
+        assertThat(viewModel.state.value.failed).isTrue()
+        assertThat(viewModel.state.value.canUndoBackground).isTrue()
+        assertThat(shop().logo).isEqualTo("cut-1")
+    }
+
+    /** The shop with a 3 × 3 logo: white around a brand-coloured middle and a near-white `#F5F5F5` on the right. */
+    private fun givenALogoOnWhite(picture: LogoPicture? = ON_WHITE, treatment: LogoTreatment = LogoTreatment.AS_IS) {
+        stores.stores.value = stores.stores.value.map {
+            if (it.id == "shop") it.copy(color = "#336699", logo = "logo", logoTreatment = treatment) else it
+        }
+        photos.stored += "logo"
+        picture?.let { photos.logos["logo"] = it }
+    }
+
+    private fun viewModelWithALogoOnWhite(
+        handle: SavedStateHandle = SavedStateHandle(route = StoreLogo("shop")),
+        picture: LogoPicture? = ON_WHITE,
+        treatment: LogoTreatment = LogoTreatment.AS_IS,
+    ): StoreLogoViewModel {
+        givenALogoOnWhite(picture, treatment)
+        return viewModel(handle)
+    }
+
     private suspend fun viewModelWithALogo(color: String = "#336699"): StoreLogoViewModel {
         stores.stores.value = stores.stores.value.map { if (it.id == "shop") it.copy(color = color) else it }
         stores.setLogo("shop", "logo")
@@ -599,7 +937,10 @@ class StoreLogoViewModelTest {
 
     private fun viewModel(storeId: String = "shop") = viewModel(SavedStateHandle(route = StoreLogo(storeId)))
 
-    private fun viewModel(handle: SavedStateHandle) = StoreLogoViewModel(handle, stores, cards, photos)
+    private fun viewModel(handle: SavedStateHandle) = StoreLogoViewModel(handle, stores, cards, photos, mainDispatcherRule.testDispatcher)
+
+    /** The handle a ViewModel is restored from after process death: a snapshot, not the same handle. */
+    private fun restoredFrom(handle: SavedStateHandle) = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
 
     private fun givenACardPhoto() {
         photos.stored += "front"
@@ -611,5 +952,14 @@ class StoreLogoViewModelTest {
     private companion object {
         val RED = 0xFFFF0000.toInt()
         val WHITE = 0xFFFFFFFF.toInt()
+        val BRAND = 0xFF336699.toInt()
+        val NEAR_WHITE = 0xFFF5F5F5.toInt()
+
+        val ON_WHITE = LogoPicture(3, 3, intArrayOf(WHITE, WHITE, WHITE, WHITE, BRAND, NEAR_WHITE, WHITE, WHITE, WHITE))
+
+        /** Five of its eight edge pixels are clear: a logo already on transparency. */
+        val ALREADY_CLEAR = LogoPicture(3, 3, intArrayOf(RED, 0, RED, 0, RED, 0, RED, 0, 0))
+
+        val A_TREATMENT = LogoTreatment(style = LogoStyle.SINGLE_COLOUR, tint = "#C62828", outline = true)
     }
 }

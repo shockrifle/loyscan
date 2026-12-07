@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-07 · `@ComputationDispatcher` (`DispatchersModule`); the store repository fake deletes the logo it replaces when given the photos fake · [[architecture]], [[tdd]] · #252
 - 2026-12-07 · `CardPhotos.readLogo` / `storeLogo` (a stored logo read whole as a `LogoPicture`, a cut written as a new logo) and their fake · [[card-photos]], [[tdd]] · #252
 - 2026-12-07 · decision on removing a logo's plain background (a new logo file with Undo, the box edge, the slider and its soft edge); the pixel-test row names `LogoBackgroundTest` · [[2026-12-07-remove-logo-background]], [[decisions/_index|decisions]], [[tdd]] · #252
 - 2026-12-07 · Settings says under the app lock's switch, while it is on, that LoyScan is hidden in recent apps and screenshots are blocked · [[app-lock]], [[settings]] · #20
