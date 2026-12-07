@@ -60,6 +60,7 @@ inferred whys as inferred.
 - [[2026-12-03-card-backup-archive]] — a backup is one zip (versioned `cards.json` + photo and logo files, lossless, no preferences, unencrypted); import skips ids already here, a logo only where none, an unknown catalogue store → a custom store; all or nothing (#19)
 - [[2026-12-03-assess-issue-readiness-on-pick]] — `/next-task` runs `/refine` on the issue it picks: an assessor subagent finds open decisions, the user settles them before planning; no readiness label (#289)
 - [[2026-12-04-app-lock]] — the app lock locks on a fresh start and after a time away the user picks (never on a rotation), with the app not composed while locked; widget unchanged; it accepts a weak biometric or the screen lock (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`); a phone that can't authenticate opens LoyScan unlocked; while it is on (and the phone can authenticate) `FLAG_SECURE` hides LoyScan in recents and blocks screenshots; stable `androidx.biometric` 1.1.0, so `MainActivity` is a `FragmentActivity` (#20)
+- [[2026-12-07-remove-logo-background]] — Remove background saves the cut as a new logo file (Undo until the screen is left), not a draw-time column; the edge is the box around the non-clear pixels, more than half clear = already transparent; a tolerance slider ΔE 0–40 from 10 with a one-ring soft edge (#252)
 
 ## Superseded
 
