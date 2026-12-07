@@ -67,6 +67,8 @@ data class StoreLogoState(
     val backgroundCut: BackgroundCutPreview? = null,
     /** The logo is a cut whose original can still be brought back (#252). */
     val canUndoBackground: Boolean = false,
+    /** A copy of the logo is kept for Undo (#252), even when Undo isn't offered (the store gone): leaving deletes it. */
+    val keepsUndoCopy: Boolean = false,
 ) {
     val canChange: Boolean get() = ready && !working && cropping == null && backgroundCut == null
 }
@@ -158,7 +160,7 @@ class StoreLogoViewModel @Inject constructor(
             preview = tolerance?.let { BackgroundCutPreview(picture, it) },
             canUndo = canUndo,
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, BackgroundState())
+    }.combine(undoLogo) { background, copy -> background.copy(keepsCopy = copy != null) }.stateIn(viewModelScope, SharingStarted.Eagerly, BackgroundState())
 
     /** The screen was left, or its ViewModel cleared: an Apply finishing later deletes the copy it kept (#252). */
     @Volatile
@@ -178,6 +180,7 @@ class StoreLogoViewModel @Inject constructor(
             canRemoveBackground = background.canRemove,
             backgroundCut = background.preview,
             canUndoBackground = background.canUndo,
+            keepsUndoCopy = background.keepsCopy,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, StoreLogoState())
 
@@ -482,7 +485,12 @@ class StoreLogoViewModel @Inject constructor(
 
     private class LogoCut(val logo: String, val cut: BackgroundCut?)
 
-    private data class BackgroundState(val canRemove: Boolean = false, val preview: BackgroundCutPreview? = null, val canUndo: Boolean = false)
+    private data class BackgroundState(
+        val canRemove: Boolean = false,
+        val preview: BackgroundCutPreview? = null,
+        val canUndo: Boolean = false,
+        val keepsCopy: Boolean = false,
+    )
 
     private data class Progress(val working: Boolean = false, val failed: Boolean = false, val styleFailed: Boolean = false)
 
