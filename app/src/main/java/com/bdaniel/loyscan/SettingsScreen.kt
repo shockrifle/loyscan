@@ -145,15 +145,19 @@ private fun AppLockRows(viewModel: SettingsViewModel, authenticator: Authenticat
     ListItem(
         headlineContent = { Text(stringResource(R.string.app_lock)) },
         supportingContent = {
-            Text(
-                stringResource(
-                    when {
-                        able -> R.string.app_lock_note
-                        lock.on -> R.string.app_lock_not_working
-                        else -> R.string.app_lock_unavailable
-                    },
-                ),
-            )
+            Column {
+                Text(
+                    stringResource(
+                        when {
+                            able -> R.string.app_lock_note
+                            lock.on -> R.string.app_lock_not_working
+                            else -> R.string.app_lock_unavailable
+                        },
+                    ),
+                )
+                // While the lock works, MainActivity sets FLAG_SECURE: say why recents is blank and screenshots fail.
+                if (able && lock.on) Text(stringResource(R.string.app_lock_hides))
+            }
         },
         trailingContent = { Switch(checked = lock.on, onCheckedChange = null, enabled = enabled) },
         colors = rowColours,

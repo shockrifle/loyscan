@@ -224,6 +224,7 @@
     <string name="app_lock">Alkalmazászár</string>
     <string name="app_lock_note">Ujjlenyomat, arc vagy képernyőzár kérése a LoyScan megnyitásához</string>
     <string name="app_lock_unavailable">Ehhez állíts be képernyőzárat a telefonodon</string>
+    <string name="app_lock_hides">A LoyScan rejtve van a legutóbbi alkalmazások között, és a képernyőképek le vannak tiltva</string>
     <string name="app_lock_not_working">A telefonodon nincs képernyőzár, ezért a LoyScan zár nélkül nyílik meg</string>
     <string name="app_lock_confirm_title">Erősítsd meg, hogy te vagy az</string>
     <string name="lock_after">Zárolás ennyi idő után</string>
