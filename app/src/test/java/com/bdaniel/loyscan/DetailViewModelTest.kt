@@ -21,6 +21,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import com.bdaniel.loyscan.domain.LastUse
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -243,6 +248,66 @@ class DetailViewModelTest {
         runCurrent()
 
         assertThat(card2.useCount).isEqualTo(0)
+    }
+
+    /** A card screen whose clock reads 12:00 on 2026-12-02 in Budapest (11:00Z), for its usage line (#292). */
+    private fun usageOf(card: LoyaltyCard, cardLoadGate: CompletableDeferred<Unit>? = null): DetailViewModel {
+        repository.cards.value += card
+        repository.cardLoadGate = cardLoadGate
+        return DetailViewModel(
+            SavedStateHandle(route = Detail(cardId = card.id, color = "#336699")), repository, photos,
+            clock = Clock.fixed(Instant.parse("2026-12-02T11:00:00Z"), ZoneOffset.UTC), zone = ZoneId.of("Europe/Budapest"),
+        )
+    }
+
+    @Test
+    fun usage_isNullBeforeTheCardHasLoaded_andOnceItIsGone() = runTest { // #292: no usage row then
+        val gate = CompletableDeferred<Unit>()
+        val viewModel = usageOf(aLoyaltyCard(id = cardId(2), useCount = 3), cardLoadGate = gate)
+
+        viewModel.usage.test {
+            assertThat(awaitItem()).isNull()
+            gate.complete(Unit)
+            assertThat(awaitItem()).isNotNull()
+            repository.cards.value = emptyList()
+            assertThat(awaitItem()).isNull()
+        }
+    }
+
+    @Test
+    fun usage_ofAnUnusedCard_hasNoWhen_andIsNotResettable() = runTest { // #292
+        val viewModel = usageOf(aLoyaltyCard(id = cardId(2), useCount = 0, lastUsedAt = null))
+
+        viewModel.usage.test {
+            assertThat(expectMostRecentItem()).isEqualTo(Usage(useCount = 0, last = null, resettable = false))
+        }
+    }
+
+    @Test
+    fun usage_withUsesAndADate_saysWhenInThePhonesZone() = runTest { // #292: 22:59Z on Dec 1 is 23:59 that day in Budapest
+        val viewModel = usageOf(aLoyaltyCard(id = cardId(2), useCount = 3, lastUsedAt = Instant.parse("2026-12-01T22:59:00Z")))
+
+        viewModel.usage.test {
+            assertThat(expectMostRecentItem()).isEqualTo(Usage(useCount = 3, last = LastUse.Yesterday, resettable = true))
+        }
+    }
+
+    @Test
+    fun usage_withUsesButNoDate_hasNoWhen() = runTest { // #292: an imported archive
+        val viewModel = usageOf(aLoyaltyCard(id = cardId(2), useCount = 3, lastUsedAt = null))
+
+        viewModel.usage.test {
+            assertThat(expectMostRecentItem()).isEqualTo(Usage(useCount = 3, last = null, resettable = true))
+        }
+    }
+
+    @Test
+    fun usage_ofNoUsesWithAStrayDate_hasNoWhen_butIsResettable() = runTest { // #292: Reset clears the date
+        val viewModel = usageOf(aLoyaltyCard(id = cardId(2), useCount = 0, lastUsedAt = Instant.parse("2026-12-01T22:59:00Z")))
+
+        viewModel.usage.test {
+            assertThat(expectMostRecentItem()).isEqualTo(Usage(useCount = 0, last = null, resettable = true))
+        }
     }
 
     @Test

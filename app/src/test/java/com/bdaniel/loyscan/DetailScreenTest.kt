@@ -81,6 +81,12 @@ import com.google.common.collect.Range
 import com.bdaniel.loyscan.testing.ShownTexts
 import org.robolectric.shadows.ShadowToast
 import androidx.compose.ui.test.isDialog
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.SemanticsMatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -131,7 +137,10 @@ class DetailScreenTest {
         restorationTester: StateRestorationTester? = null,
         wrap: @Composable (@Composable () -> Unit) -> Unit = { it() },
     ) {
-        val viewModel = DetailViewModel(SavedStateHandle(route = Detail(cardId = card.id, color = color, added = added)), repository, photos)
+        val viewModel = DetailViewModel(
+            SavedStateHandle(route = Detail(cardId = card.id, color = color, added = added)), repository, photos,
+            clock = NOW_IN_BUDAPEST, zone = BUDAPEST,
+        )
         val content = @Composable {
             wrap {
                 SharedTransitionLayout {
@@ -348,11 +357,166 @@ class DetailScreenTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
     fun atFontScale2_onANarrowScreen_noTextIsClippedOrOverlaps() { // #108
         setScreen(
-            card = card.copy(note = "PIN hint: birthday"),
+            // With uses, so the usage row is at its longest (#292).
+            card = card.copy(note = "PIN hint: birthday", useCount = 12, lastUsedAt = YESTERDAY_EVENING),
             wrap = { content -> WithFontScale(2f, content) },
         )
 
         composeRule.assertTextFitsAndDoesNotOverlap()
+    }
+
+    @Test
+    @Config(qualifiers = "hu-w320dp-h470dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_inHungarian_theUsageRowFits() { // #292: the longer Hungarian texts
+        setScreen(
+            card = card.copy(useCount = 12, lastUsedAt = YESTERDAY_EVENING),
+            wrap = { content -> WithFontScale(2f, content) },
+        )
+
+        composeRule.assertTextFitsAndDoesNotOverlap()
+    }
+
+    private fun assertUsageLine(text: String) {
+        composeRule.onNodeWithTag(USAGE_ROW_TAG).performScrollTo()
+        composeRule.onNode(hasText(text) and hasAnyAncestor(hasTestTag(USAGE_ROW_TAG)), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theUsageLine_saysHowOftenAndWhen_underTheNoteAndPhotos() { // #292
+        setScreen(card = card.copy(note = "PIN hint", frontPhotoPath = "front", useCount = 3, lastUsedAt = YESTERDAY_EVENING))
+
+        assertUsageLine("Used 3 times · last yesterday")
+        val row = composeRule.onNodeWithTag(USAGE_ROW_TAG).getUnclippedBoundsInRoot()
+        assertThat(row.top).isAtLeast(composeRule.onNodeWithContentDescription("Front photo").getUnclippedBoundsInRoot().bottom)
+        assertThat(row.top).isAtLeast(composeRule.onNodeWithTag(CARD_NOTE_TAG).getUnclippedBoundsInRoot().bottom)
+    }
+
+    @Test
+    fun theUsageLine_saysEachDay_onBothSidesOfLocalMidnight() { // #292: now is 12:00 on Dec 2 in Budapest
+        val repository = FakeLoyaltyCardRepository(listOf(card.copy(useCount = 3)))
+        setScreen(repository = repository)
+        fun lastUsedAt(at: String) {
+            repository.cards.value = listOf(card.copy(useCount = 3, lastUsedAt = Instant.parse(at)))
+        }
+
+        lastUsedAt("2026-12-01T23:00:00Z") // 00:00 on Dec 2
+        assertUsageLine("Used 3 times · last today")
+        lastUsedAt("2026-12-01T22:59:00Z") // 23:59 on Dec 1
+        assertUsageLine("Used 3 times · last yesterday")
+        lastUsedAt("2026-11-30T23:00:00Z") // 00:00 on Dec 1
+        assertUsageLine("Used 3 times · last yesterday")
+        lastUsedAt("2026-11-30T22:59:00Z") // 23:59 on Nov 30
+        assertUsageLine("Used 3 times · last 2 days ago")
+        lastUsedAt("2026-11-25T23:00:00Z") // 00:00 on Nov 26
+        assertUsageLine("Used 3 times · last 6 days ago")
+        lastUsedAt("2026-11-25T22:59:00Z") // 23:59 on Nov 25: the short date
+        assertUsageLine("Used 3 times · last 11/25/26")
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theUsageLine_saysEachDay() { // #292
+        val repository = FakeLoyaltyCardRepository(listOf(card.copy(useCount = 1, lastUsedAt = YESTERDAY_EVENING)))
+        setScreen(repository = repository)
+        fun usage(useCount: Int, at: String?) {
+            repository.cards.value = listOf(card.copy(useCount = useCount, lastUsedAt = at?.let(Instant::parse)))
+        }
+
+        assertUsageLine("Egyszer használtad · utoljára tegnap")
+        usage(3, "2026-12-01T23:00:00Z")
+        assertUsageLine("3 alkalommal használtad · utoljára ma")
+        usage(3, "2026-11-30T22:59:00Z")
+        assertUsageLine("3 alkalommal használtad · utoljára 2 napja")
+        usage(3, "2026-11-25T22:59:00Z")
+        assertUsageLine("3 alkalommal használtad · utoljára 2026. 11. 25.")
+        usage(3, null)
+        assertUsageLine("3 alkalommal használtad")
+        usage(0, null)
+        assertUsageLine("Még nem használtad")
+    }
+
+    @Test
+    fun aCardUsedOnce_saysOnce() { // #292
+        setScreen(card = card.copy(useCount = 1, lastUsedAt = YESTERDAY_EVENING))
+
+        assertUsageLine("Used once · last yesterday")
+    }
+
+    @Test
+    fun anUnusedCard_saysNotUsedYet_withResetUsageDisabled() { // #292
+        setScreen(card = card.copy(useCount = 0, lastUsedAt = null))
+
+        assertUsageLine("Not used yet")
+        composeRule.onNodeWithText("Reset usage").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aCardWithUsesButNoDate_saysOnlyHowOften() { // #292: an imported archive
+        setScreen(card = card.copy(useCount = 3, lastUsedAt = null))
+
+        assertUsageLine("Used 3 times")
+    }
+
+    @Test
+    fun aCardWithNoUsesButAStrayDate_saysNotUsedYet() { // #292: an imported archive
+        setScreen(card = card.copy(useCount = 0, lastUsedAt = YESTERDAY_EVENING))
+
+        assertUsageLine("Not used yet")
+    }
+
+    @Test
+    fun talkBack_readsTheUsageLine_withoutTheDot_andResetUsage_asAButton() { // #292
+        setScreen(card = card.copy(useCount = 3, lastUsedAt = YESTERDAY_EVENING))
+
+        composeRule.onNodeWithContentDescription("Used 3 times, last yesterday").assertExists()
+        composeRule.onNode(hasText("Reset usage") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).assertExists()
+    }
+
+    @Test
+    fun theBarcode_keepsItsPlaceAndSize_asTheCardGetsUses() { // #292
+        val repository = FakeLoyaltyCardRepository(listOf(card.copy(useCount = 0, lastUsedAt = null)))
+        setScreen(repository = repository)
+        val unused = composeRule.onNodeWithTag(BARCODE_SURFACE_TAG).getUnclippedBoundsInRoot()
+
+        repository.cards.value = listOf(card.copy(useCount = 3, lastUsedAt = YESTERDAY_EVENING))
+        composeRule.onNode(hasText("Used 3 times · last yesterday"), useUnmergedTree = true).assertExists()
+
+        assertThat(composeRule.onNodeWithTag(BARCODE_SURFACE_TAG).getUnclippedBoundsInRoot()).isEqualTo(unused)
+        // Under the number, so the barcode has the sheet's top as before.
+        assertThat(composeRule.onNodeWithTag(USAGE_ROW_TAG).getUnclippedBoundsInRoot().top)
+            .isAtLeast(composeRule.onNodeWithText("0042").getUnclippedBoundsInRoot().bottom)
+    }
+
+    @Test
+    fun scanMode_showsNoUsageLine() { // #292: barcode and number only
+        setScreen(card = card.copy(useCount = 3, lastUsedAt = YESTERDAY_EVENING))
+        composeRule.onNodeWithContentDescription("Barcode").performTouchInput { doubleClick() }
+
+        val inScanMode = hasAnyAncestor(hasTestTag("scanMode"))
+        composeRule.onNode(hasText("0042") and inScanMode, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNode(hasText("Used 3 times", substring = true) and inScanMode, useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNode(hasText("Reset usage") and inScanMode, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun beforeTheCardHasLoaded_thereIsNoUsageRow() { // #292
+        setScreen(repository = notLoadedYet())
+
+        composeRule.onNodeWithTag(STORE_HEADER_TAG).assertExists()
+        composeRule.onNodeWithTag(USAGE_ROW_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCardThatIsGone_hasNoUsageRow() { // #292
+        val repository = FakeLoyaltyCardRepository(listOf(card.copy(useCount = 3)))
+        setScreen(repository = repository)
+        composeRule.onNodeWithTag(USAGE_ROW_TAG).assertExists()
+
+        repository.cards.value = emptyList()
+
+        composeRule.onNodeWithText("This card is no longer available.").assertIsDisplayed()
+        composeRule.onNodeWithTag(USAGE_ROW_TAG).assertDoesNotExist()
     }
 
     @Test
@@ -1584,6 +1748,12 @@ class DetailScreenTest {
     }
 
     private companion object {
+        /** 12:00 on 2026-12-02 in Budapest (UTC+1 in winter): the usage line's "now" (#292). */
+        val NOW_IN_BUDAPEST: Clock = Clock.fixed(Instant.parse("2026-12-02T11:00:00Z"), ZoneOffset.UTC)
+        val BUDAPEST: ZoneId = ZoneId.of("Europe/Budapest")
+        /** 23:59 on 2026-12-01 in Budapest: yesterday. */
+        val YESTERDAY_EVENING: Instant = Instant.parse("2026-12-01T22:59:00Z")
+
         val TILE_SIZE = 80.dp
         /** Material 3's baseline light `surfaceVariant` (the test isn't in the app's theme), written out by hand. */
         val BASELINE_LIGHT_SURFACE_VARIANT = 0xFFE7E0EC.toInt()

@@ -242,4 +242,26 @@
     <string name="relock_30_seconds">30 seconds</string>
     <string name="relock_1_minute">1 minute</string>
     <string name="relock_5_minutes">5 minutes</string>
+
+    <!-- The card screen's usage line (#292); the spoken forms are what TalkBack reads, without the dot. -->
+    <string name="card_not_used_yet">Not used yet</string>
+    <plurals name="card_used_times">
+        <item quantity="one">Used once</item>
+        <item quantity="other">Used %d times</item>
+    </plurals>
+    <plurals name="card_used_times_last">
+        <item quantity="one">Used once · last %2$s</item>
+        <item quantity="other">Used %1$d times · last %2$s</item>
+    </plurals>
+    <plurals name="card_used_times_last_spoken">
+        <item quantity="one">Used once, last %2$s</item>
+        <item quantity="other">Used %1$d times, last %2$s</item>
+    </plurals>
+    <string name="last_used_today">today</string>
+    <string name="last_used_yesterday">yesterday</string>
+    <plurals name="last_used_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <string name="reset_usage">Reset usage</string>
 </resources>

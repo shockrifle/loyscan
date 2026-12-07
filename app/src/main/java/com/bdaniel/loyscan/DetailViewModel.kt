@@ -7,7 +7,9 @@ import androidx.navigation.toRoute
 import com.bdaniel.loyscan.data.photos.CardPhotos
 import com.bdaniel.loyscan.data.photos.withoutMissing
 import com.bdaniel.loyscan.data.repository.LoyaltyCardRepository
+import com.bdaniel.loyscan.domain.LastUse
 import com.bdaniel.loyscan.domain.LoyaltyCard
+import com.bdaniel.loyscan.domain.lastUse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -24,6 +26,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -34,7 +39,11 @@ class DetailViewModel(
     private val loyaltyCardRepository: LoyaltyCardRepository,
     private val photos: CardPhotos,
     /** How long the screen must stay resumed before the opening counts as a use (#292). */
-    private val useDelay: Duration,
+    private val useDelay: Duration = USE_DELAY,
+    /** Now, for when the card was last used ([usage]). */
+    private val clock: Clock = Clock.systemUTC(),
+    /** The phone's zone: [usage] counts calendar days in it. */
+    private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
 
     @Inject
@@ -42,7 +51,9 @@ class DetailViewModel(
         savedStateHandle: SavedStateHandle,
         loyaltyCardRepository: LoyaltyCardRepository,
         photos: CardPhotos,
-    ) : this(savedStateHandle, loyaltyCardRepository, photos, USE_DELAY)
+        clock: Clock,
+        zone: ZoneId,
+    ) : this(savedStateHandle, loyaltyCardRepository, photos, USE_DELAY, clock, zone)
 
     private val route = savedStateHandle.toRoute<Detail>()
     private val cardId = route.cardId
@@ -72,6 +83,26 @@ class DetailViewModel(
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = LoyaltyCard.EMPTY
             )
+
+    /**
+     * How often and when the card was used, for the line under its note and photos (#292); `null` before the card has
+     * loaded and once it is gone.
+     */
+    val usage: StateFlow<Usage?> =
+        stored
+            .map { card -> card?.let { usageOf(it.useCount, it.lastUsedAt) } }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = null
+            )
+
+    private fun usageOf(useCount: Int, lastUsedAt: Instant?) = Usage(
+        useCount = useCount,
+        // A date without uses (an imported archive) isn't said: the card reads as not used yet.
+        last = lastUsedAt?.takeIf { useCount > 0 }?.let { lastUse(it, clock.instant(), zone) },
+        resettable = useCount > 0 || lastUsedAt != null,
+    )
 
     private val _deletion = MutableStateFlow(Deletion.NONE)
 
@@ -155,3 +186,9 @@ class DetailViewModel(
         val USE_DELAY = 2.seconds
     }
 }
+
+/**
+ * A card's usage as its screen says it (#292): [last] is set only with uses and a date. [resettable] while there is
+ * anything to reset, a stray date without uses included.
+ */
+data class Usage(val useCount: Int, val last: LastUse?, val resettable: Boolean)

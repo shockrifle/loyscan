@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-07 · the card screen's usage row: how often and when, by calendar day in the phone's zone (a `ZoneId` beside the UTC clock) · [[card-detail]], [[architecture]] · #292 slice 2
 - 2026-12-07 · the repository resets a card's usage (returning the usage before) and restores it; the fake's reset/restore switches · [[architecture]], [[tdd]] · #292 slice 2
 - 2026-12-07 · review of PR #305: a failed delete lets the opening count after a fresh 2 s; a use that can't be written is logged, not a crash; the fake's `recordUseFailure` · [[card-detail]], [[tdd]] · #292
 - 2026-12-07 · a card counts a use only once its screen has been resumed for 2 s in a row (a pause restarts them, once per ViewModel); the fake's `recordUseGate` · [[card-detail]], [[card-list]], [[card-widget]], [[card-transition]], [[architecture]], [[tdd]], [[add-card]] · #292 slice 1
