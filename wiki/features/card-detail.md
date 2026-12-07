@@ -94,10 +94,27 @@ UUID string.
   ([[2026-10-12-data-model-v2]]). A GS1 scan (`BarcodeFormat.isGs1`: the `GS1_` formats, DataBar) with no matching rule is shown as printed under
   GS1 barcodes, `(01)09501101020917(10)12AB`; any other scanned content shows each run of control characters as a
   space ([[2026-10-21-gs1-scans-shown-as-hri]], #42).
-- **Opening a card counts a use** (except right after adding or editing it, `Detail.countUse = false`, [[add-card]], [[edit-card]]): `DetailViewModel`'s `init` calls `LoyaltyCardRepository.recordUse(cardId)`, which
-  adds 1 to `useCount` and sets `lastUsedAt` to now in one `UPDATE` (`LoyaltyCardDao.recordUse`). Once per
-  ViewModel, so a rotation doesn't count again (a restore after process death does). `updatedAt` is left alone: a
-  use isn't an edit of the card. These fields feed the list's "most / recently used" sort (#7).
+- **A card left open counts a use** (#292; except right after adding or editing it, `Detail.countUse = false`, [[add-card]], [[edit-card]]):
+  once the card screen has been resumed for 2 s in a row (`DetailViewModel.USE_DELAY`), `DetailViewModel` calls
+  `LoyaltyCardRepository.recordUse(cardId)`, which adds 1 to `useCount` and sets `lastUsedAt` to now in one `UPDATE`
+  (`LoyaltyCardDao.recordUse`). A misclick, or a card opened only to look at it, isn't a use at a till: until #292 the
+  `init` counted every opening. `DetailScreen` drives it with `LifecycleResumeEffect` (`onResumed` starts the 2 s,
+  `onPaused` cancels them), so it follows the `NavBackStackEntry` as full brightness does: it starts once the enter
+  transition has finished, and a pause (Edit's form on top, Home, another app, a rotation) before 2 s counts nothing,
+  and the next resume starts 2 s afresh. Back, a widget tap on another card (which closes this one, [[card-widget]]) and
+  Delete (from its confirm, even while the screen stays resumed) end it. Scan mode, the photo viewer and the delete
+  dialog are part of the screen: the 2 s run on. Once per ViewModel, which outlives a rotation; the flag is set before
+  the write, which runs `NonCancellable`, so a pause during the write can't count it twice (a restore after process
+  death counts again). `updatedAt` is left alone: a use isn't an edit of the card. These fields feed the list's
+  "most / recently used" sort (#7). Tests: `DetailViewModelTest.aUse_isCountedOnlyOnceTheScreenHasBeenResumedFor2s_onTheRoutedCardOnly`,
+  `pausedBefore2s_countsNothing_andTheReturnStartsAFresh2s`, `closedBefore2s_countsNothing`,
+  `deletedBefore2s_countsNothing_whileTheDeleteRuns`, `aSecond2s_afterAPauseAndAReturn_countsNothingMore`,
+  `aPauseWhileTheUseIsBeingWritten_doesNotCountItAgain` (the fake's `recordUseGate` holds the call after its write),
+  `aCardJustAddedOrEdited_countsNoUse_howeverLongItIsResumed`; `DetailScreenTest.aUse_isCountedOnceTheScreenHasBeenResumedFor2s`,
+  `pausedBefore2s_countsNoUse_andTheReturnStartsAFresh2s`, `withScanModeOpen_the2sRunOn`,
+  `withThePhotoViewerOpen_the2sRunOn`, `withTheDeleteDialogOpen_the2sRunOn` (time moves with the main looper:
+  `idleFor`); end to end `AppNavigationTest.aCardLeftOpenFor2s_countsOneUse`,
+  `editingACardAtOnce_countsNoUseWhileTheFormIsOpen_andBackStartsAFresh2s`, `aCardTurnedAfterItsUseCounted_countsNoSecondUse`.
 - **Barcode:** below the label and store name, a group of its own 24dp below them (16dp on a phone in landscape, #234) ([[design-system]], #108), on a white
   surface with the theme's medium corners and 16dp padding in both themes (`DetailScreenTest.theBarcode_isAGroupOfItsOwn_insetFromTheSheet`). The number
   follows 12dp under it, and the note and photos form the next group; the barcode

@@ -1,5 +1,8 @@
 package com.bdaniel.loyscan
 
+import org.robolectric.Shadows.shadowOf
+import androidx.lifecycle.Lifecycle
+import android.os.Looper
 import androidx.compose.ui.graphics.Color
 import com.bdaniel.loyscan.testing.writeSolidPng
 import com.bdaniel.loyscan.testing.writeSquareOnClearPng
@@ -927,6 +930,78 @@ class DetailScreenTest {
         sendTheBar()
         val photo = composeRule.onNode(hasContentDescription("Front photo") and hasAnyAncestor(hasTestTag(PHOTO_VIEWER_TAG)), useUnmergedTree = true)
         assertThat(photo.fetchSemanticsNode().boundsInRoot.bottom).isAtMost(screen.bottom - bar)
+    }
+
+    /** Lets [millis] of the main looper's time pass, which the card screen's ViewModel runs on here (no test dispatcher). */
+    private fun stayFor(millis: Long) {
+        composeRule.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(millis))
+    }
+
+    @Test
+    fun aUse_isCountedOnceTheScreenHasBeenResumedFor2s() { // #292
+        val repository = FakeLoyaltyCardRepository(listOf(card))
+        setScreen(repository = repository)
+
+        stayFor(1_900)
+        assertThat(repository.cards.value.single().useCount).isEqualTo(0)
+        stayFor(100)
+
+        assertThat(repository.cards.value.single().useCount).isEqualTo(1)
+    }
+
+    @Test
+    fun pausedBefore2s_countsNoUse_andTheReturnStartsAFresh2s() { // #292: Edit, Home, another app pause the screen
+        val repository = FakeLoyaltyCardRepository(listOf(card))
+        setScreen(repository = repository)
+
+        stayFor(1_900)
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        stayFor(10_000)
+        assertThat(repository.cards.value.single().useCount).isEqualTo(0)
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        stayFor(1_900)
+        assertThat(repository.cards.value.single().useCount).isEqualTo(0)
+        stayFor(100)
+
+        assertThat(repository.cards.value.single().useCount).isEqualTo(1)
+    }
+
+    @Test
+    fun withScanModeOpen_the2sRunOn() { // #292: scan mode is part of the card screen
+        val repository = FakeLoyaltyCardRepository(listOf(card))
+        setScreen(repository = repository)
+
+        composeRule.onNodeWithContentDescription("Barcode").performTouchInput { doubleClick() }
+        composeRule.onNodeWithTag("scanMode").assertExists()
+        stayFor(2_000)
+
+        assertThat(repository.cards.value.single().useCount).isEqualTo(1)
+    }
+
+    @Test
+    fun withThePhotoViewerOpen_the2sRunOn() { // #292
+        val withAPhoto = card.copy(frontPhotoPath = "front")
+        val repository = FakeLoyaltyCardRepository(listOf(withAPhoto))
+        setScreen(card = withAPhoto, repository = repository)
+
+        composeRule.onNodeWithContentDescription("Front photo").performScrollTo().performClick()
+        composeRule.onNodeWithTag(PHOTO_VIEWER_TAG).assertExists()
+        stayFor(2_000)
+
+        assertThat(repository.cards.value.single().useCount).isEqualTo(1)
+    }
+
+    @Test
+    fun withTheDeleteDialogOpen_the2sRunOn() { // #292: the dialog's window doesn't pause the screen
+        val repository = FakeLoyaltyCardRepository(listOf(card))
+        setScreen(repository = repository)
+
+        composeRule.onNodeWithContentDescription("Delete").performClick()
+        composeRule.onNodeWithText("Delete this card?").assertIsDisplayed()
+        stayFor(2_000)
+
+        assertThat(repository.cards.value.single().useCount).isEqualTo(1)
     }
 
     @Test

@@ -183,8 +183,9 @@ navigation (the share flow, [[add-card]], #77). The widget follows that pattern 
   instance's `onNewIntent` rather than stack a second one. `AppNavigation` collects the channel and calls
   `NavController.openCard(cardId, color)` (`Navigation.kt`), which opens `Detail(cardId, color)` **over the list, in
   place of whatever was open above it** (`popUpTo<CardList>()`), so Back returns to the list (#213). A tap for the card
-  already on top does nothing: no second entry, no reload, and no use counted; any other tap counts a use at a till, as
-  tapping the card in the list does (#4). The tap opens in the running task; unlike a share it doesn't forward to a
+  already on top does nothing: no second entry, no reload, and no use counted; any other tap opens a card that counts a use
+  once its screen has stayed open 2 s, as tapping the card in the list does (#4, #292; [[card-detail]]). The card it
+  replaces is closed, not paused, so a use it hadn't counted yet isn't counted. The tap opens in the running task; unlike a share it doesn't forward to a
   LoyScan of its own.
 - **Until #213** the card was pushed over whatever was open (`launchSingleTop`), so a half-filled form survived a tap
   (#11, #83), but another card's screen kept showing that card ([[2026-11-24-widget-tap-reused-the-open-card]]).

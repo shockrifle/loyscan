@@ -40,6 +40,12 @@ class FakeLoyaltyCardRepository(
     /** When set, [delete] and [deleteAll] suspend until it completes, as a Room delete in progress does. */
     var deleteGate: CompletableDeferred<Unit>? = null
 
+    /**
+     * When set, [recordUse] suspends until it completes, after writing: a use whose row is written but whose call hasn't
+     * returned yet, so a caller cancelled meanwhile has still counted it (#292).
+     */
+    var recordUseGate: CompletableDeferred<Unit>? = null
+
     /** When set, [getAllWithStore] emits nothing until it completes, as Room before its first query returns. */
     var loadGate: CompletableDeferred<Unit>? = null
 
@@ -63,6 +69,7 @@ class FakeLoyaltyCardRepository(
     /** Like the Room repository: counts a use at [now] on the card with this id, if there is one. */
     override suspend fun recordUse(id: String) {
         cards.value = cards.value.map { if (it.id == id) it.copy(useCount = it.useCount + 1, lastUsedAt = now) else it }
+        recordUseGate?.await()
     }
 
     override suspend fun add(card: LoyaltyCard) {
