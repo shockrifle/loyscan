@@ -56,7 +56,7 @@ Catalogue stores have no Edit button and can't be renamed, recoloured or deleted
   `CustomStoreViewModelTest.editingAStore_showsHowItsLogoIsDrawn`), and
   **Change logo**, which opens the store's logo screen over the form (`CustomStoreDirections.toStoreLogo`); Back
   returns to the form with its unsaved edits, and a logo set there shows at once. Save leaves the logo as it is
-  (`updateCustom` doesn't write it; `RoomStoreRepositoryTest.update_keepsACustomStoresLogo`). The new-store form has a slot of its own, which holds the logo until Create (#188, [[store-logo]]).
+  (`updateCustom` doesn't write it; `RoomStoreRepositoryTest.update_keepsACustomStoresLogo`). The new-store form has a slot of its own, which holds the logo until Create (#188, [[store-logo]]), with Remove background and its Undo (#252).
 - **Back with changes asks first** (#209), on the new-store form too: a name (trimmed) or colour that differs
   from the store as stored, or from a new store's defaults, makes Back (system, gesture or the arrow) ask "Save
   changes?" (editing) or "Discard this store?" (creating), with **Discard** and **Save**, which is the form's Save or

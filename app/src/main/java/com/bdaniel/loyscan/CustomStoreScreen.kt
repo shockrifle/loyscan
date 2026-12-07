@@ -41,6 +41,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import com.bdaniel.loyscan.ui.LeaveFormDialog
 import com.bdaniel.loyscan.ui.LogoSearch
 import com.bdaniel.loyscan.ui.PhotoCropScreen
+import com.bdaniel.loyscan.ui.BackgroundRemovalScreen
 import com.bdaniel.loyscan.ui.rememberLogoSearch
 import com.bdaniel.loyscan.ui.scanner.PicturePicker
 import com.bdaniel.loyscan.ui.scanner.rememberPicturePicker
@@ -194,6 +195,8 @@ fun CustomStoreScreen(
                         state = state,
                         onChoose = pick::pick,
                         onSearch = { logoSearch.open(state.name.trim()) },
+                        onRemoveBackground = viewModel::openRemoveBackground,
+                        onUndoBackground = viewModel::undoRemoveBackground,
                         onRemove = viewModel::removeLogo,
                     )
                 }
@@ -220,16 +223,33 @@ fun CustomStoreScreen(
                 useWholeLabel = stringResource(R.string.use_whole_image),
             )
         }
+        state.backgroundCut?.let { cut -> // the logo screen's Remove background panel (#252), on the form's colour
+            BackgroundRemovalScreen(
+                preview = cut,
+                brandColor = state.color,
+                working = state.logoWorking,
+                onTolerance = viewModel::onCutTolerance,
+                onCancel = viewModel::cancelRemoveBackground,
+                onApply = viewModel::applyRemoveBackground,
+            )
+        }
     }
 }
 
 /**
  * The new store's logo (#188): the tile as typed, with the logo held for it; Choose image (then the square crop), Find a
- * logo online (a search for "<name> logo", so not before a name is typed) and, with a logo, Remove logo. There are no card
- * photos to use yet.
+ * logo online (a search for "<name> logo", so not before a name is typed) and, with a logo, Remove background (#252),
+ * Undo remove background after it, and Remove logo. There are no card photos to use yet.
  */
 @Composable
-private fun NewStoreLogoSlot(state: CustomStoreState, onChoose: () -> Unit, onSearch: () -> Unit, onRemove: () -> Unit) {
+private fun NewStoreLogoSlot(
+    state: CustomStoreState,
+    onChoose: () -> Unit,
+    onSearch: () -> Unit,
+    onRemoveBackground: () -> Unit,
+    onUndoBackground: () -> Unit,
+    onRemove: () -> Unit,
+) {
     Text(stringResource(R.string.logo), style = MaterialTheme.typography.titleSmall)
     LogoPreview(name = state.name, color = state.color, logo = state.logo, logoTreatment = state.logoTreatment)
     if (state.logoWorking) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -245,6 +265,16 @@ private fun NewStoreLogoSlot(state: CustomStoreState, onChoose: () -> Unit, onSe
     }
     OutlinedButton(onClick = onSearch, enabled = state.name.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.find_logo_online), textAlign = TextAlign.Center)
+    }
+    if (state.canRemoveBackground) {
+        OutlinedButton(onClick = onRemoveBackground, enabled = state.canChangeLogo, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.remove_background), textAlign = TextAlign.Center)
+        }
+    }
+    if (state.canUndoBackground) {
+        TextButton(onClick = onUndoBackground, enabled = state.canChangeLogo, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.undo_remove_background), textAlign = TextAlign.Center)
+        }
     }
     if (state.logo != null) {
         TextButton(onClick = onRemove, enabled = state.canChangeLogo, modifier = Modifier.fillMaxWidth()) {

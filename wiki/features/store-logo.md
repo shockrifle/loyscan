@@ -137,8 +137,8 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
 - **The new-store form's slot** (#188, [[2026-11-20-other-card-scan-first]]; `CustomStoreScreen`'s `NewStoreLogoSlot`,
   `CustomStoreViewModel.onLogoPicked` / `confirmLogoCrop` / `cancelLogoCrop` / `removeLogo` / `discard`): the tile
   as typed (name, colour, logo), **Choose image** (the same picker, SVG too, and the same square crop, over the form),
-  **Find a logo online** (a search for "<name> logo", so it waits for a name to be typed), and **Remove logo** while
-  one is held; no "Use a card's photo", as there are no cards yet. The cropped logo is a temporary file in the photos'
+  **Find a logo online** (a search for "<name> logo", so it waits for a name to be typed), and while one is held
+  **Remove background** (below), **Undo remove background** after it, and **Remove logo**; no "Use a card's photo", as there are no cards yet. The cropped logo is a temporary file in the photos'
   directory, named in the form's `SavedStateHandle` (`newLogo`, and the picture under the crop as `cropLogo`), so it
   survives process death; one whose file is gone by then (swept) is no logo. Create saves it with the store
   (`StoreRepository.add`), drawn as the contrast check (#240, below) chooses for the colour the store is saved with;
@@ -241,7 +241,10 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   `create_withACut_savesTheStoreWithIt_andDeletesTheOriginal`, `whileCreateRuns_thereIsNoUndo_andACreateThatFailsKeepsIt`,
   `aFormRestoredWhileItsCreateRan_offersNoUndo_andDeletesNothing`,
   `withThePanelOpen_orAnApplyRunning_createAndTheLogoButtonsWait_butThePanelWorks`,
-  `anApplyThatFails_keepsTheHeldLogo_saysSo_andLeavesNoFile`).
+  `anApplyThatFails_keepsTheHeldLogo_saysSo_andLeavesNoFile`), `CustomStoreScreenTest`
+  (`aHeldLogo_offersRemoveBackground_andApplyThenUndoBringsItBack`, `removeBackground_opensThePanel_onTheFormsColour`
+  (pixels), `systemBack_inThePanel_closesIt_withoutAskingToDiscard`, `inHungarian_theRemoveBackgroundPanel_andUndo_areTranslated`,
+  `atFontScale2_onANarrowScreen_thePanel_andTheSlotWithUndo_fit`).
 - `StorePickerScreenTest.aCatalogueStoresLogoButton_…`, `aFrequentlyAddedStore_hasItsLogoButtonInItsSectionToo`;
   `AddCardDirectionsTest.aStoresLogoButton_opensItsLogoScreenOverThePicker_andBackReturnsToIt`;
   end to end `AppNavigationTest.aCatalogueStoresLogoScreen_opensFromThePicker_andBackReturnsToIt`.
