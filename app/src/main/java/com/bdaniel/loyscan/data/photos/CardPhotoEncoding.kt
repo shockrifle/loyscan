@@ -72,16 +72,41 @@ internal fun encodeStoreLogo(source: File, target: File, crop: PhotoCrop = Photo
  * The ARGB pixels of the logo [file] (#240), sampled down by a power of two to [LOGO_CHECK_SIDE] to twice that on its
  * long side; `null` when it isn't a picture.
  */
-internal fun decodeLogoPixels(file: File): IntArray? {
+internal fun decodeLogoPixels(file: File): IntArray? = decodeLogo(file, LOGO_CHECK_SIDE)?.pixels
+
+/**
+ * The logo [file] as a picture (#252), sampled down by a power of two only when its long side is at least twice
+ * [MAX_LOGO_SIDE]; `null` when it isn't a picture.
+ */
+internal fun decodeLogoPicture(file: File): LogoPicture? = decodeLogo(file, MAX_LOGO_SIDE)
+
+/** The logo [file] sampled down by a power of two to [minSide] to twice that on its long side, never enlarged. */
+private fun decodeLogo(file: File, minSide: Int): LogoPicture? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     file.inputStream().use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     val options = BitmapFactory.Options().apply {
-        inSampleSize = sampleSize(max(bounds.outWidth, bounds.outHeight), LOGO_CHECK_SIDE)
+        inSampleSize = sampleSize(max(bounds.outWidth, bounds.outHeight), minSide)
         inPreferredConfig = Bitmap.Config.ARGB_8888
     }
     val bitmap = file.inputStream().use { BitmapFactory.decodeStream(it, null, options) } ?: return null
-    return IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+    try {
+        val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+        return LogoPicture(bitmap.width, bitmap.height, pixels)
+    } finally {
+        bitmap.recycle()
+    }
+}
+
+/** Writes [picture] to [target] as a logo's PNG (#252), keeping its transparency. Throws an [IOException] if it can't. */
+internal fun encodeLogoPicture(picture: LogoPicture, target: File) {
+    val bitmap = Bitmap.createBitmap(picture.pixels, picture.width, picture.height, Bitmap.Config.ARGB_8888)
+    try {
+        val encoded = target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        if (!encoded) throw IOException("Couldn't encode the logo")
+    } finally {
+        bitmap.recycle()
+    }
 }
 
 /** The shared encoding of [encodeCardPhoto] and [encodeStoreLogo]; [background] fills the canvas first, `null` leaves it transparent. */

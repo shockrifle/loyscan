@@ -381,6 +381,68 @@ class FileCardPhotosTest {
     }
 
     @Test
+    fun readLogo_givesAStoredLogosPixels_atItsFullSize() = runTest { // #252: the background is cut from them
+        val pixels = intArrayOf(0xFFFF0000.toInt(), 0x80FFFFFF.toInt(), 0x00000000, 0xFF0000FF.toInt(), 0xFFFFFFFF.toInt(), 0xFF00FF00.toInt())
+        File(directory.apply { mkdirs() }, "logo").outputStream().use {
+            Bitmap.createBitmap(pixels, 3, 2, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+
+        val logo = photos.readLogo("logo")!!
+
+        assertThat(logo.width to logo.height).isEqualTo(3 to 2)
+        assertThat(logo.pixels.toList()).containsExactly(
+            0xFFFF0000.toInt(), 0x80FFFFFF.toInt(), 0x00000000, 0xFF0000FF.toInt(), 0xFFFFFFFF.toInt(), 0xFF00FF00.toInt(),
+        ).inOrder()
+    }
+
+    @Test
+    fun readLogo_ofALogoLargerThanALogoIs_isSampledDown() = runTest { // one restored from a backup is copied in undecoded
+        File(directory.apply { mkdirs() }, "logo").outputStream().use {
+            Bitmap.createBitmap(2048, 1024, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+
+        val logo = photos.readLogo("logo")!!
+
+        assertThat(logo.width to logo.height).isEqualTo(512 to 256)
+    }
+
+    @Test
+    fun readLogo_ofAMissingOrUnreadableFile_isNull() = runTest {
+        File(directory.apply { mkdirs() }, "broken").writeText("not a picture")
+
+        assertThat(photos.readLogo("missing")).isNull()
+        assertThat(photos.readLogo("broken")).isNull()
+        assertThat(photos.readLogo("../outside")).isNull()
+    }
+
+    @Test
+    fun storeLogo_writesAPng_inThePhotoDirectory_thatReadsBackAsThePicture() = runTest { // #252: the cut is the new logo
+        val half = 0x80FF0000.toInt()
+        val picture = LogoPicture(2, 2, intArrayOf(0xFFFF0000.toInt(), 0x00000000, half, 0xFFFFFFFF.toInt()))
+
+        val logo = photos.storeLogo(picture)
+
+        assertThat(directory.list()).asList().containsExactly(logo)
+        assertThat(photos.file(logo).mimeType()).isEqualTo("image/png")
+        val read = photos.readLogo(logo)!!.pixels
+        assertThat(read[0]).isEqualTo(0xFFFF0000.toInt())
+        assertThat(read[1] ushr 24).isEqualTo(0)
+        assertThat(read[3]).isEqualTo(0xFFFFFFFF.toInt())
+        // Half clear: a bitmap is premultiplied, so its colour comes back within a step or two.
+        assertThat(read[2] ushr 24).isEqualTo(0x80)
+        assertThat(read[2] shr 16 and 0xFF).isAtLeast(0xFD)
+        assertThat(read[2] and 0xFFFF).isEqualTo(0)
+    }
+
+    @Test
+    fun storeLogo_whereItCantBeWritten_throws() = runTest {
+        directory.parentFile!!.mkdirs()
+        directory.writeText("a file where the directory should be")
+
+        assertThrows(IOException::class.java) { runBlocking { photos.storeLogo(LogoPicture(1, 1, intArrayOf(0))) } }
+    }
+
+    @Test
     fun stagePhoto_copiesAStoredPhotoForTheCrop_andKeepsTheOriginal() = runTest { // #151: a card's photo as a logo
         val photo = importWhole(Uri.fromFile(aPicture(40, 20)))
         val original = photos.file(photo).readBytes()

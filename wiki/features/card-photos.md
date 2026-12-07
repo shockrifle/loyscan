@@ -144,7 +144,10 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   `stagePhoto` copies a stored photo (a card's front photo) to a new staged file, through the same copy as `stage`, so
   `cropLogo`, which deletes its source, deletes the copy and the card keeps its photo. `logoPixels` reads a stored
   logo's pixels, sampled down to 128–255 px on its long side, for the contrast check when it is saved (#240,
-  [[store-logo]]); `null` for a file that can't be read, so the logo is saved As is.
+  [[store-logo]]); `null` for a file that can't be read, so the logo is saved As is. For Remove background (#252),
+  `readLogo` reads a stored logo whole as a `LogoPicture` (sampled down only above 1023 px, a logo restored from a
+  backup as it was; `null` when it can't be read, out of memory too) and `storeLogo` writes a cut as a new logo's PNG,
+  leaving nothing on a failure.
 - **Orphans:** a process killed with a form open (swiped from Recents) skips `onCleared`. On every database open
   `CardPhotoSweepCallback` (`data/local/db/`, added in `di/DatabaseModule.kt`) deletes photo files that no card (and no
   store, as its logo) names and that are over a day old; newer ones may belong to a form still open or about to be restored.
@@ -217,6 +220,9 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   `stagePhoto_…` (a copy, the original kept; a missing file, a non-picture or a bad name leaves nothing),
   `cropLogo_ofAStagedPhotoCopy_keepsTheCardsPhoto`; `logoPixels_areAStoredLogosColours_withTheirOpacity`,
   `logoPixels_ofALargeLogo_areSampledDown`, `logoPixels_ofAMissingOrUnreadableFile_areNull` (#240);
+  `readLogo_givesAStoredLogosPixels_atItsFullSize`, `readLogo_ofALogoLargerThanALogoIs_isSampledDown`,
+  `readLogo_ofAMissingOrUnreadableFile_isNull`, `storeLogo_writesAPng_inThePhotoDirectory_thatReadsBackAsThePicture`,
+  `storeLogo_whereItCantBeWritten_throws` (#252);
   `RoomStoreRepositoryTest.setLogo_…`, `delete_deletesTheStoresLogo`, `delete_ofACatalogueStore_keepsItsLogo`;
   `CardPhotoSweepCallbackTest.reopen_keepsAnOldLogoAStoreNames`.
 - `CardPhotoSweepCallbackTest` (on-disk database, closed and reopened), `DatabaseModuleTest.opening_sweepsAnOldPhotoNoCardNames`,
