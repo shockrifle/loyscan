@@ -73,21 +73,16 @@ class BackgroundCut internal constructor(
         for (i in edge) if (!reached[i] && passable(i)) { reached[i] = true; queue[tail++] = i }
         var head = 0
         while (head < tail) {
-            val i = queue[head++]
-            val x = i % width
-            val y = i / width
-            for (n in neighbours(i, x, y, width, height)) {
-                if (n >= 0 && !reached[n] && passable(n)) { reached[n] = true; queue[tail++] = n }
+            forEachNeighbour(queue[head++], width, height) { n ->
+                if (!reached[n] && passable(n)) { reached[n] = true; queue[tail++] = n }
             }
         }
         val out = pixels.copyOf()
         for (k in 0 until tail) {
             val i = queue[k]
             out[i] = 0
-            val x = i % width
-            val y = i / width
-            for (n in neighbours(i, x, y, width, height)) {
-                if (n >= 0 && !reached[n] && out[n] == pixels[n]) out[n] = ramped(pixels[n], distance[n], tolerance)
+            forEachNeighbour(i, width, height) { n ->
+                if (!reached[n] && out[n] == pixels[n]) out[n] = ramped(pixels[n], distance[n], tolerance)
             }
         }
         return LogoPicture(width, height, out)
@@ -108,12 +103,15 @@ class BackgroundCut internal constructor(
         return (alpha shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
     }
 
-    private fun neighbours(i: Int, x: Int, y: Int, width: Int, height: Int) = intArrayOf(
-        if (x > 0) i - 1 else -1,
-        if (x < width - 1) i + 1 else -1,
-        if (y > 0) i - width else -1,
-        if (y < height - 1) i + width else -1,
-    )
+    /** Calls [action] with each of pixel [i]'s four neighbours inside the picture; inline, so nothing is allocated per pixel. */
+    private inline fun forEachNeighbour(i: Int, width: Int, height: Int, action: (Int) -> Unit) {
+        val x = i % width
+        val y = i / width
+        if (x > 0) action(i - 1)
+        if (x < width - 1) action(i + 1)
+        if (y > 0) action(i - width)
+        if (y < height - 1) action(i + width)
+    }
 }
 
 /** How far past the tolerance, in ΔE, a pixel next to the cut keeps part of its opacity: the cut's soft edge. */
