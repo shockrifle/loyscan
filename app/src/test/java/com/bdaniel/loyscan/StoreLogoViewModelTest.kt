@@ -552,12 +552,40 @@ class StoreLogoViewModelTest {
     }
 
     @Test
-    fun anAlreadyTransparentLogo_orOneThatCantBeRead_hasNoBackgroundToRemove() = runTest { // #252
-        val viewModel = viewModelWithALogoOnWhite(picture = ALREADY_CLEAR)
-        assertThat(viewModel.state.value.canRemoveBackground).isFalse()
+    fun anyLogo_canHaveItsBackgroundRemoved_evenOneAlreadyTransparent_orUnreadable() = runTest { // #252 slice 2
+        assertThat(viewModelWithALogoOnWhite(picture = ALREADY_CLEAR).state.value.canRemoveBackground).isTrue()
 
         photos.logos.remove("logo")
-        assertThat(viewModelWithALogoOnWhite(picture = null).state.value.canRemoveBackground).isFalse()
+        assertThat(viewModelWithALogoOnWhite(picture = null).state.value.canRemoveBackground).isTrue()
+    }
+
+    @Test
+    fun aLogoThatCantBeRead_orHasNoVisiblePixel_opensThePanel_withNothingToApply() = runTest { // #252 slice 2
+        for (picture in listOf(null, LogoPicture(2, 1, intArrayOf(0, 0)))) {
+            photos.logos.remove("logo")
+            val viewModel = viewModelWithALogoOnWhite(picture = picture)
+
+            viewModel.openRemoveBackground()
+            viewModel.applyRemoveBackground()
+
+            assertThat(viewModel.state.value.backgroundCut).isEqualTo(BackgroundCutPreview(picture = null, tolerance = 10f))
+            assertThat(photos.storedLogos).isEmpty()
+            assertThat(shop().logo).isEqualTo("logo")
+        }
+    }
+
+    @Test
+    fun aLogoAlreadyOnTransparency_isCutToNothing_andThatCanBeApplied() = runTest { // #252 slice 2, owner's choice
+        val viewModel = viewModelWithALogoOnWhite(picture = ALREADY_CLEAR)
+        viewModel.openRemoveBackground()
+
+        // Red, its own colour, is the only opaque one on its box's edge, so it is the background.
+        assertThat(viewModel.state.value.backgroundCut?.picture?.pixels?.toList()).containsExactlyElementsIn(List(9) { 0 })
+        viewModel.applyRemoveBackground()
+
+        assertThat(photos.storedLogos.single().pixels.toList()).containsExactlyElementsIn(List(9) { 0 })
+        assertThat(shop().logo).isEqualTo("cut-1")
+        assertThat(viewModel.state.value.canUndoBackground).isTrue()
     }
 
     @Test
@@ -957,7 +985,7 @@ class StoreLogoViewModelTest {
 
         val ON_WHITE = LogoPicture(3, 3, intArrayOf(WHITE, WHITE, WHITE, WHITE, BRAND, NEAR_WHITE, WHITE, WHITE, WHITE))
 
-        /** Five of its eight edge pixels are clear: a logo already on transparency. */
+        /** A red logo already on transparency: five of its box's eight edge pixels are clear. */
         val ALREADY_CLEAR = LogoPicture(3, 3, intArrayOf(RED, 0, RED, 0, RED, 0, RED, 0, 0))
 
         val A_TREATMENT = LogoTreatment(style = LogoStyle.SINGLE_COLOUR, tint = "#C62828", outline = true)

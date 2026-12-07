@@ -61,7 +61,10 @@ data class StoreLogoState(
     val cardPhotos: List<CardPhotoChoice> = emptyList(),
     /** [cardPhotos] has loaded: an empty list before then says nothing about the store's cards. */
     val cardPhotosLoaded: Boolean = false,
-    /** The logo has a plain background to cut away (#252): it can be read, and its box edge isn't mostly clear. */
+    /**
+     * The store has a logo to cut the background of (#252), whatever the logo (slice 2): one that can't be read opens the
+     * panel with no preview, and nothing to apply.
+     */
     val canRemoveBackground: Boolean = false,
     /** The Remove background panel, `null` while it is closed (#252). */
     val backgroundCut: BackgroundCutPreview? = null,
@@ -128,7 +131,7 @@ class StoreLogoViewModel @Inject constructor(
     private val cropping = savedStateHandle.getStateFlow<String?>(CROP_LOGO, null)
     private val progress = MutableStateFlow(Progress())
 
-    /** The store's logo, read and ready to cut (#252); `null` cut when it can't be read or has no plain background. */
+    /** The store's logo, read and ready to cut (#252); `null` cut when it can't be read or is all clear. */
     private val logoCut: StateFlow<LogoCut?> = found
         .map { (it as? Found.Store)?.store?.logo }
         .distinctUntilChanged()
@@ -156,7 +159,7 @@ class StoreLogoViewModel @Inject constructor(
     private val background: StateFlow<BackgroundState> = combine(found, logoCut, cutTolerance, cutPicture, canUndo) { found, cut, tolerance, picture, canUndo ->
         val logo = (found as? Found.Store)?.store?.logo
         BackgroundState(
-            canRemove = cut?.cut != null && logo != null && cut.logo == logo,
+            canRemove = logo != null,
             preview = tolerance?.let { BackgroundCutPreview(picture, it) },
             canUndo = canUndo,
         )
@@ -365,7 +368,7 @@ class StoreLogoViewModel @Inject constructor(
         return preselectedTreatment(pixels, brand)
     }
 
-    /** Opens the Remove background panel (#252) on the logo cut at [START_CUT_TOLERANCE]; only when it has a background to cut. */
+    /** Opens the Remove background panel (#252) on the logo cut at [START_CUT_TOLERANCE], while the store has a logo. */
     fun openRemoveBackground() {
         if (!canChange() || !background.value.canRemove) return
         savedStateHandle[CUT_TOLERANCE] = START_CUT_TOLERANCE

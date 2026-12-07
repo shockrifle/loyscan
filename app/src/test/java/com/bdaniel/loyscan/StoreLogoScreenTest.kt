@@ -609,11 +609,23 @@ class StoreLogoScreenTest {
     }
 
     @Test
-    fun aLogoAlreadyOnTransparency_offersRemoveBackground_disabled() { // #252
+    fun aLogoAlreadyOnTransparency_offersRemoveBackground_enabled() { // #252 slice 2
         givenALogoOnWhite(LogoPicture(3, 3, intArrayOf(RED, 0, RED, 0, RED, 0, RED, 0, 0)))
         setScreen()
 
-        composeRule.onNodeWithText("Remove background").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("Remove background").performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun aLogoThatCantBeRead_opensThePanel_withApplyDisabled() { // #252 slice 2
+        givenALogoOnWhite(null)
+        setScreen()
+
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Apply").assertIsNotEnabled()
+        composeRule.onNodeWithText("Cancel").assertIsEnabled().performClick()
+        composeRule.onNodeWithTag(BACKGROUND_REMOVAL_TAG).assertDoesNotExist()
     }
 
     @Test
@@ -782,9 +794,9 @@ class StoreLogoScreenTest {
     }
 
     /** The shop with a 3 × 3 logo the cut reads: white around a brand-coloured middle (#252). */
-    private fun givenALogoOnWhite(picture: LogoPicture = LogoPicture(3, 3, IntArray(9) { if (it == 4) BRAND else WHITE })) {
+    private fun givenALogoOnWhite(picture: LogoPicture? = LogoPicture(3, 3, IntArray(9) { if (it == 4) BRAND else WHITE })) {
         givenALogo()
-        photos.logos["logo"] = picture
+        picture?.let { photos.logos["logo"] = it }
     }
 
     /** The texts drawn in the preview. Its node merges them, so they are read from the unmerged tree. */
