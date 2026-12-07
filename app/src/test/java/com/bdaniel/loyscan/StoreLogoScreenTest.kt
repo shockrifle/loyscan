@@ -26,6 +26,14 @@ import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.performSemanticsAction
+import com.bdaniel.loyscan.data.photos.LogoPicture
+import com.bdaniel.loyscan.testing.SystemBack
+import com.bdaniel.loyscan.ui.BACKGROUND_PREVIEW_TAG
+import com.bdaniel.loyscan.ui.BACKGROUND_REMOVAL_TAG
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.Color
@@ -591,6 +599,178 @@ class StoreLogoScreenTest {
         assertThat(preview[0, 0]).isNotEqualTo(brand)
     }
 
+    @Test
+    fun aLogoOnAPlainBackground_offersRemoveBackground() { // #252
+        givenALogoOnWhite()
+        setScreen()
+
+        composeRule.onNodeWithText("Remove background").performScrollTo().assertIsEnabled()
+        composeRule.onNodeWithText("Undo remove background").assertDoesNotExist()
+    }
+
+    @Test
+    fun aLogoAlreadyOnTransparency_offersRemoveBackground_disabled() { // #252
+        givenALogoOnWhite(LogoPicture(3, 3, intArrayOf(RED, 0, RED, 0, RED, 0, RED, 0, 0)))
+        setScreen()
+
+        composeRule.onNodeWithText("Remove background").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun withoutALogo_thereIsNoRemoveBackground() { // #252
+        setScreen()
+
+        composeRule.onNodeWithText("Remove background").assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    fun removeBackground_opensThePanel_showingTheCutLogoOnTheBrandColour() { // #252
+        givenALogoOnWhite()
+        setScreen()
+
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Move the slider until only the logo is left.").assertIsDisplayed()
+        // The logo's white corner is cut, so the brand colour shows there; its middle is the brand-coloured part.
+        val preview = composeRule.onNodeWithTag(BACKGROUND_PREVIEW_TAG).captureToImage().toPixelMap()
+        assertThat(preview[preview.width / 6, preview.height / 6]).isEqualTo(Color(0xFF336699))
+        assertThat(preview[preview.width / 2, preview.height / 2]).isEqualTo(Color(0xFF336699))
+    }
+
+    @Test
+    fun theTolerance_isASlider_readOutWithItsValue_andMovingItRecuts() { // #252
+        givenALogoOnWhite()
+        setScreen()
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+        val slider = composeRule.onNodeWithContentDescription("Tolerance")
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "10"))
+
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(25f) }
+
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "25"))
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(25f, 0f..40f)))
+    }
+
+    @Test
+    fun cancel_closesThePanel_andKeepsTheLogo() { // #252
+        givenALogoOnWhite()
+        setScreen()
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Cancel").performClick()
+
+        composeRule.onNodeWithTag(BACKGROUND_REMOVAL_TAG).assertDoesNotExist()
+        assertThat(stores.stores.value.single().logo).isEqualTo("logo")
+        assertThat(photos.storedLogos).isEmpty()
+    }
+
+    @Test
+    fun systemBack_inThePanel_cancelsIt() { // #252: Back closes the panel, not the screen
+        givenALogoOnWhite()
+        val back = SystemBack(composeRule)
+        setScreen(capture = { back.capture() })
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        back.onTheScreen()
+
+        composeRule.onNodeWithTag(BACKGROUND_REMOVAL_TAG).assertDoesNotExist()
+        assertThat(backs).isEqualTo(0)
+    }
+
+    @Test
+    fun apply_savesTheCutAsTheLogo_andUndoBringsTheLogoBack() { // #252
+        givenALogoOnWhite()
+        setScreen()
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Apply").performClick()
+
+        composeRule.onNodeWithTag(BACKGROUND_REMOVAL_TAG).assertDoesNotExist()
+        assertThat(stores.stores.value.single().logo).isEqualTo("cut-1")
+        composeRule.onNodeWithText("Undo remove background").performScrollTo().performClick()
+        assertThat(stores.stores.value.single().logo).isEqualTo("staged-1") // the original's copy
+        composeRule.onNodeWithText("Undo remove background").assertDoesNotExist()
+    }
+
+    @Test
+    fun whileApplying_thePanelShowsProgress_andItsButtonsWait() { // #252
+        givenALogoOnWhite()
+        stores.setLogoGate = kotlinx.coroutines.CompletableDeferred()
+        setScreen()
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Apply").performClick()
+
+        composeRule.onNodeWithText("Apply").assertIsNotEnabled()
+        composeRule.onNodeWithText("Cancel").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Tolerance").assertIsNotEnabled()
+        composeRule.onNode(
+            hasAnyAncestor(hasTestTag(BACKGROUND_REMOVAL_TAG)) and
+                SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate),
+        ).assertExists()
+    }
+
+    @Test
+    fun afterApply_backDeletesTheCopyKeptForUndo() { // #252: Undo ends when the screen is left
+        givenALogoOnWhite()
+        setScreen()
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+        composeRule.onNodeWithText("Apply").performClick()
+        assertThat(photos.stored).contains("staged-1")
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        assertThat(backs).isEqualTo(1)
+        assertThat(photos.stored).doesNotContain("staged-1")
+    }
+
+    @Test
+    fun afterApply_systemBackDeletesTheCopyKeptForUndo() { // #252
+        givenALogoOnWhite()
+        val back = SystemBack(composeRule)
+        setScreen(capture = { back.capture() })
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+        composeRule.onNodeWithText("Apply").performClick()
+
+        back.onTheScreen()
+
+        assertThat(backs).isEqualTo(1)
+        assertThat(photos.stored).doesNotContain("staged-1")
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theRemoveBackgroundPanel_andUndo_areTranslated() { // #252
+        givenALogoOnWhite()
+        setScreen()
+        val shown = ShownTexts(composeRule)
+        composeRule.onNodeWithText("Háttér eltávolítása").performScrollTo().performClick()
+        shown.collect()
+        composeRule.onNodeWithText("Alkalmaz").performClick()
+        composeRule.onNodeWithText("Háttér visszaállítása").performScrollTo()
+        shown.collect()
+
+        shown.assertSeen("Háttér eltávolítása", "Tűrés", "Húzd a csúszkát, amíg csak a logó marad.", "Mégse", "Alkalmaz", "Háttér visszaállítása")
+        shown.assertEveryTextIsTranslated("Shop", "S", "10") // the initials show until the logo loads
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_thePanelsTextsFit() { // #252
+        givenALogoOnWhite()
+        setScreen(fontScale = 2f)
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        composeRule.assertTextFitsAndDoesNotOverlap(under = hasTestTag(BACKGROUND_REMOVAL_TAG))
+    }
+
+    /** The shop with a 3 × 3 logo the cut reads: white around a brand-coloured middle (#252). */
+    private fun givenALogoOnWhite(picture: LogoPicture = LogoPicture(3, 3, IntArray(9) { if (it == 4) BRAND else WHITE })) {
+        givenALogo()
+        photos.logos["logo"] = picture
+    }
+
     /** The texts drawn in the preview. Its node merges them, so they are read from the unmerged tree. */
     private fun textsInThePreview() =
         composeRule.onAllNodes(hasAnyAncestor(hasTestTag(STORE_LOGO_PREVIEW_TAG)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
@@ -628,12 +808,19 @@ class StoreLogoScreenTest {
 
     private fun testLogoSearch() = LogoSearch { searches += it }
 
-    private fun setScreen(fontScale: Float = 1f) {
+    private fun setScreen(fontScale: Float = 1f, capture: @androidx.compose.runtime.Composable () -> Unit = {}) {
         val viewModel = StoreLogoViewModel(SavedStateHandle(route = StoreLogo("shop")), stores, cards, photos, Dispatchers.Unconfined)
         composeRule.setContent {
+            capture()
             WithFontScale(fontScale) {
                 StoreLogoScreen(directions(), viewModel, testPicker(), testLogoSearch())
             }
         }
+    }
+
+    private companion object {
+        val RED = 0xFFFF0000.toInt()
+        val WHITE = 0xFFFFFFFF.toInt()
+        val BRAND = 0xFF336699.toInt()
     }
 }

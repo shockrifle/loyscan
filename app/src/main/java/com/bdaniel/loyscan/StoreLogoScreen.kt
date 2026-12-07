@@ -6,6 +6,7 @@ import com.bdaniel.loyscan.domain.LogoStyle
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SegmentedButton
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -56,6 +57,7 @@ import coil.compose.AsyncImage
 import com.bdaniel.loyscan.ui.CARD_ASPECT_RATIO
 import com.bdaniel.loyscan.ui.CardPhoto
 import com.bdaniel.loyscan.ui.LogoSearch
+import com.bdaniel.loyscan.ui.BackgroundRemovalScreen
 import com.bdaniel.loyscan.ui.PhotoCropScreen
 import com.bdaniel.loyscan.ui.hiltImageLoader
 import com.bdaniel.loyscan.ui.rememberLogoSearch
@@ -69,7 +71,8 @@ import com.bdaniel.loyscan.ui.theme.icons.Icons
 /**
  * A store's logo (#151), reached from the store picker or a custom store's edit form: a preview of the store's tile,
  * "Choose image" (the system photo picker, then a square crop that can zoom out so a wide logo fits whole), "Find a
- * logo online" (a web image search in the browser) and, with a logo, "Remove logo". The [picker] and [logoSearch] are
+ * logo online" (a web image search in the browser) and, with a logo, "Remove background" (#252, a panel over the screen,
+ * then "Undo remove background" until the screen is left) and "Remove logo". The [picker] and [logoSearch] are
  * parameters, fakes in tests.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,6 +90,9 @@ fun StoreLogoScreen(
     // the list has loaded, or a question restored after process death would close before its cards come (#151 review).
     val noCardPhotos = state.cardPhotosLoaded && state.cardPhotos.isEmpty()
     LaunchedEffect(noCardPhotos) { if (noCardPhotos) choosingCard = false }
+    // Leaving the screen ends Undo (#252): the copy of the logo before the cut is deleted.
+    val leave = { viewModel.leave(); directions.toBack() }
+    BackHandler(enabled = state.canUndoBackground, onBack = leave)
 
     Box {
         Scaffold(
@@ -94,7 +100,7 @@ fun StoreLogoScreen(
                 TopAppBar(
                     title = { Text(stringResource(R.string.store_logo)) },
                     navigationIcon = {
-                        IconButton(onClick = directions.toBack) {
+                        IconButton(onClick = leave) {
                             Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
                     },
@@ -154,6 +160,20 @@ fun StoreLogoScreen(
                     Text(stringResource(R.string.find_logo_online), textAlign = TextAlign.Center)
                 }
                 if (store.logo != null) {
+                    OutlinedButton(
+                        onClick = viewModel::openRemoveBackground,
+                        enabled = state.canChange && state.canRemoveBackground,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.remove_background), textAlign = TextAlign.Center)
+                    }
+                }
+                if (state.canUndoBackground) {
+                    TextButton(onClick = viewModel::undoRemoveBackground, enabled = state.canChange, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.undo_remove_background), textAlign = TextAlign.Center)
+                    }
+                }
+                if (store.logo != null) {
                     TextButton(onClick = viewModel::removeLogo, enabled = state.canChange, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.remove_logo), textAlign = TextAlign.Center)
                     }
@@ -176,6 +196,16 @@ fun StoreLogoScreen(
                 aspectRatio = 1f,
                 zoomOutToFit = true,
                 useWholeLabel = stringResource(R.string.use_whole_image),
+            )
+        }
+        state.backgroundCut?.let { cut ->
+            BackgroundRemovalScreen(
+                preview = cut,
+                brandColor = state.store?.color.orEmpty(),
+                working = state.working,
+                onTolerance = viewModel::onCutTolerance,
+                onCancel = viewModel::cancelRemoveBackground,
+                onApply = viewModel::applyRemoveBackground,
             )
         }
     }
