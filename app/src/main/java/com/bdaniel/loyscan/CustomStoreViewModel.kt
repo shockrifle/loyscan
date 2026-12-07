@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.toArgb
 import com.bdaniel.loyscan.data.photos.PhotoCrop
+import com.bdaniel.loyscan.data.photos.LogoPicture
 import com.bdaniel.loyscan.ui.preselectedTreatment
 import com.bdaniel.loyscan.ui.toBrandColorOrNull
 import androidx.lifecycle.SavedStateHandle
@@ -21,6 +22,8 @@ import com.bdaniel.loyscan.domain.matchingScan
 import com.bdaniel.loyscan.domain.namedExactly
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import com.bdaniel.loyscan.di.ComputationDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -112,12 +115,19 @@ data class CustomStoreState(
     val logoFailed: Boolean = false,
     /** A Create was handed the new store's logo (#188), maybe on the form before process death: it is the store's now. */
     val logoHanded: Boolean = false,
+    /** The new-store form holds a logo whose background can be cut (#252), whatever the logo. */
+    val canRemoveBackground: Boolean = false,
+    /** The Remove background panel over the form, `null` while it is closed (#252). */
+    val backgroundCut: BackgroundCutPreview? = null,
+    /** The held logo is a cut whose original can still be brought back (#252). */
+    val canUndoBackground: Boolean = false,
 ) {
     val canSave: Boolean get() =
-        ready && name.isNotBlank() && !saving && createdStoreId == null && !saved && !logoWorking && cropping == null
+        ready && name.isNotBlank() && !saving && createdStoreId == null && !saved && !logoWorking && cropping == null &&
+            backgroundCut == null
     /** A picture can be chosen for the new store's logo, or the held one removed (#188); never on the edit form. */
     val canChangeLogo: Boolean get() =
-        !editing && !logoWorking && cropping == null && !saving && createdStoreId == null && !logoHanded
+        !editing && !logoWorking && cropping == null && !saving && createdStoreId == null && !logoHanded && backgroundCut == null
 }
 
 /**
@@ -134,6 +144,7 @@ class CustomStoreViewModel @Inject constructor(
     cardRepository: LoyaltyCardRepository,
     private val photos: CardPhotos,
     private val clock: Clock,
+    @param:ComputationDispatcher private val computation: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val route = savedStateHandle.toRoute<CustomStore>()
@@ -186,6 +197,38 @@ class CustomStoreViewModel @Inject constructor(
     private val handedLogo = savedStateHandle.getStateFlow<String?>(HANDED_LOGO, null)
     private val logoProgress = MutableStateFlow(LogoProgress())
 
+    // Remove background on the held logo (#252): the panel's tolerance, and the held logo it replaced, kept for Undo.
+    // Both in the saved state, set to null rather than removed (a removed key's flow stops updating).
+    private val cutTolerance = savedStateHandle.getStateFlow<Float?>(CUT_TOLERANCE, null)
+    private val undoLogo = savedStateHandle.getStateFlow<String?>(UNDO_LOGO, null)
+
+    /** The held logo, read and ready to cut; collected eagerly, as Apply reads it without a subscriber. */
+    private val logoCut: StateFlow<LogoCut?> = newLogo.logoCuts(photos, computation).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val cutPicture: StateFlow<LogoPicture?> =
+        cutPictures(logoCut, cutTolerance, computation).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /**
+     * Undo is there while an original is kept and its file is there, the form holds a logo, and Create neither runs nor
+     * has been handed the logo (a form restored while its Create ran has).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val canUndo: StateFlow<Boolean> =
+        combine(undoLogo, newLogo, handedLogo, progress) { original, held, handed, progress ->
+            original.takeIf { held != null && handed == null && !progress.saving && progress.createdStoreId == null }
+        }
+            .mapLatest { original -> original != null && photos.exists(original) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val background: Flow<BackgroundState> =
+        combine(newLogo, logoCut, cutTolerance, cutPicture, canUndo) { held, cut, tolerance, picture, canUndo ->
+            BackgroundState(
+                canRemove = route.storeId == null && held != null,
+                preview = tolerance?.let { BackgroundCutPreview(picture.takeIf { cut?.logo == held }, it) },
+                canUndo = canUndo,
+            )
+        }
+
     /** Set by [discard]: a crop still being stored then is deleted, not held. */
     private var discarded = false
 
@@ -214,8 +257,8 @@ class CustomStoreViewModel @Inject constructor(
         }
 
     val state: StateFlow<CustomStoreState> =
-        combine(edited, name, color, combine(progress, cardCount, deletion, ::Triple), combine(stores, logo, ::Pair)) {
-                edited, name, color, (progress, cardCount, deletion), (stores, logo) ->
+        combine(edited, name, color, combine(progress, cardCount, deletion, ::Triple), combine(stores, logo, background, ::Triple)) {
+                edited, name, color, (progress, cardCount, deletion), (stores, logo, background) ->
             val inputs = inputs(edited, name, color)
             val scanSuggestions = scanned?.let { (content, format) -> stores.orEmpty().matchingScan(content, format) }.orEmpty()
             CustomStoreState(
@@ -253,6 +296,9 @@ class CustomStoreViewModel @Inject constructor(
                 logoWorking = logo.progress.working,
                 logoFailed = logo.progress.failed,
                 logoHanded = logo.handed,
+                canRemoveBackground = background.canRemove,
+                backgroundCut = background.preview,
+                canUndoBackground = background.canUndo,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -282,6 +328,7 @@ class CustomStoreViewModel @Inject constructor(
         if (name.isEmpty() || current.saving || current.createdStoreId != null || current.saved) return
         // A picture still being copied in or framed would be left behind (#188).
         if (logoProgress.value.working || savedStateHandle.get<String>(CROP_LOGO) != null) return
+        if (savedStateHandle.get<Float>(CUT_TOLERANCE) != null) return // the Remove background panel is open (#252)
         val store = when (edited) {
             // Where its typed cards start (#187); an edited store keeps its own.
             Edited.New -> Store.EMPTY.copy(id = UUID.randomUUID().toString(), isCustom = true, defaultBarcodeFormat = BarcodeFormat.CODE_128)
@@ -298,7 +345,12 @@ class CustomStoreViewModel @Inject constructor(
         viewModelScope.launch {
             progress.value = try {
                 withContext(NonCancellable) { // a save still running when the form closes is finished (#65)
-                    if (edited is Edited.Found) storeRepository.update(store) else storeRepository.add(withLogo(store, logo))
+                    if (edited is Edited.Found) {
+                        storeRepository.update(store)
+                    } else {
+                        storeRepository.add(withLogo(store, logo))
+                        endUndo() // the store has the cut: the original before it goes (#252)
+                    }
                 }
                 if (edited is Edited.Found) Progress(saved = true) else Progress(createdStoreId = store.id)
             } catch (e: CancellationException) {
@@ -353,6 +405,7 @@ class CustomStoreViewModel @Inject constructor(
                         val replaced = savedStateHandle.get<String>(NEW_LOGO)
                         savedStateHandle[NEW_LOGO] = logo
                         replaced?.let { photos.discard(listOf(it)) }
+                        endUndo() // a new logo: the one before a cut is no longer the one to go back to (#252)
                     }
                 }
                 LogoProgress()
@@ -378,6 +431,7 @@ class CustomStoreViewModel @Inject constructor(
         val held = savedStateHandle.get<String>(NEW_LOGO) ?: return
         savedStateHandle[NEW_LOGO] = null
         photos.discard(listOf(held))
+        endUndo() // the original before a cut goes too (#252)
     }
 
     /**
@@ -389,9 +443,14 @@ class CustomStoreViewModel @Inject constructor(
         val current = progress.value
         if (current.saving || current.createdStoreId != null || savedStateHandle.get<String>(HANDED_LOGO) != null) return
         discarded = true
-        val files = listOfNotNull(savedStateHandle.get<String>(NEW_LOGO), savedStateHandle.get<String>(CROP_LOGO))
+        val files = listOfNotNull(
+            savedStateHandle.get<String>(NEW_LOGO),
+            savedStateHandle.get<String>(CROP_LOGO),
+            savedStateHandle.get<String>(UNDO_LOGO), // the original before a cut (#252)
+        )
         savedStateHandle[NEW_LOGO] = null
         savedStateHandle[CROP_LOGO] = null
+        savedStateHandle[UNDO_LOGO] = null
         if (files.isNotEmpty()) photos.discard(files)
     }
 
@@ -399,7 +458,88 @@ class CustomStoreViewModel @Inject constructor(
     private fun canChangeLogo(): Boolean {
         val current = progress.value
         return route.storeId == null && !logoProgress.value.working && savedStateHandle.get<String>(CROP_LOGO) == null &&
-            !current.saving && current.createdStoreId == null && savedStateHandle.get<String>(HANDED_LOGO) == null
+            !current.saving && current.createdStoreId == null && savedStateHandle.get<String>(HANDED_LOGO) == null &&
+            savedStateHandle.get<Float>(CUT_TOLERANCE) == null
+    }
+
+    /** The Remove background panel is open and nothing runs (#252): its slider, Cancel and Apply work. */
+    private fun panelIdle(): Boolean {
+        val current = progress.value
+        return savedStateHandle.get<Float>(CUT_TOLERANCE) != null && !logoProgress.value.working && !current.saving &&
+            current.createdStoreId == null && savedStateHandle.get<String>(HANDED_LOGO) == null
+    }
+
+    /** Opens the Remove background panel (#252) on the held logo cut at [START_CUT_TOLERANCE], whatever the logo. */
+    fun openRemoveBackground() {
+        if (!canChangeLogo() || savedStateHandle.get<String>(NEW_LOGO) == null) return
+        savedStateHandle[CUT_TOLERANCE] = START_CUT_TOLERANCE
+    }
+
+    /** Cuts the panel's preview at [tolerance], kept within 0 to [MAX_CUT_TOLERANCE] (#252). */
+    fun onCutTolerance(tolerance: Float) {
+        if (!panelIdle()) return
+        savedStateHandle[CUT_TOLERANCE] = tolerance.coerceIn(0f, MAX_CUT_TOLERANCE)
+    }
+
+    /** Closes the Remove background panel; nothing is written (#252). */
+    fun cancelRemoveBackground() {
+        if (!panelIdle()) return
+        savedStateHandle[CUT_TOLERANCE] = null
+    }
+
+    /**
+     * Holds the logo cut at the panel's tolerance instead of the held one (#252), drawn as the contrast check chooses, as
+     * any held logo. The held file itself is kept for [undoRemoveBackground] (no copy: the form owns it); a second Apply
+     * deletes the original before it, so Undo goes back one step. One step that isn't cancelled, as a crop's: a failure
+     * keeps the held logo and deletes what it wrote; an Apply finishing once the form is gone deletes the cut, which
+     * nothing names. The panel closes either way.
+     */
+    fun applyRemoveBackground() {
+        val tolerance = savedStateHandle.get<Float>(CUT_TOLERANCE) ?: return
+        if (!panelIdle()) return
+        val held = savedStateHandle.get<String>(NEW_LOGO) ?: return
+        val cut = logoCut.value?.takeIf { it.logo == held }?.cut ?: return
+        logoProgress.value = LogoProgress(working = true)
+        viewModelScope.launch {
+            val written = mutableListOf<String>()
+            logoProgress.value = try {
+                withContext(NonCancellable) {
+                    val picture = withContext(computation) { cut.at(tolerance.toDouble()) }
+                    val logo = photos.storeLogo(picture).also { written += it }
+                    if (discarded || closed) {
+                        photos.discard(listOf(logo)) // the form was left meanwhile: nothing will hold it
+                    } else {
+                        endUndo() // an earlier cut's original: Undo goes back one step
+                        savedStateHandle[UNDO_LOGO] = held
+                        savedStateHandle[NEW_LOGO] = logo
+                    }
+                }
+                LogoProgress()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Couldn't remove the logo's background")
+                photos.discard(written) // nothing names them
+                LogoProgress(failed = true)
+            }
+            savedStateHandle[CUT_TOLERANCE] = null
+        }
+    }
+
+    /** Holds the logo the last [applyRemoveBackground] replaced again (#252); the cut is deleted. */
+    fun undoRemoveBackground() {
+        if (!canChangeLogo() || !canUndo.value) return
+        val original = savedStateHandle.get<String>(UNDO_LOGO) ?: return
+        val cut = savedStateHandle.get<String>(NEW_LOGO)
+        savedStateHandle[NEW_LOGO] = original
+        savedStateHandle[UNDO_LOGO] = null
+        cut?.let { photos.discard(listOf(it)) }
+    }
+
+    /** Ends Undo (#252): the original kept for it is deleted. */
+    private fun endUndo() {
+        savedStateHandle.get<String>(UNDO_LOGO)?.let { photos.discard(listOf(it)) }
+        savedStateHandle[UNDO_LOGO] = null
     }
 
     /**
@@ -463,6 +603,12 @@ class CustomStoreViewModel @Inject constructor(
 
     private class HeldLogo(val name: String, val pixels: IntArray?)
 
+    private data class BackgroundState(
+        val canRemove: Boolean = false,
+        val preview: BackgroundCutPreview? = null,
+        val canUndo: Boolean = false,
+    )
+
     private data class LogoProgress(val working: Boolean = false, val failed: Boolean = false)
 
     private data class LogoInputs(val cropping: String?, val held: HeldLogo?, val progress: LogoProgress, val handed: Boolean)
@@ -494,5 +640,7 @@ class CustomStoreViewModel @Inject constructor(
         private const val CROP_LOGO = "cropLogo"
         private const val NEW_LOGO = "newLogo"
         private const val HANDED_LOGO = "handedLogo"
+        private const val CUT_TOLERANCE = "cutTolerance"
+        private const val UNDO_LOGO = "undoLogo"
     }
 }
