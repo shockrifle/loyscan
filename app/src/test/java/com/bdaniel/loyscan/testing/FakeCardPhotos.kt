@@ -4,6 +4,7 @@ import android.net.Uri
 import java.io.InputStream
 import java.io.OutputStream
 import com.bdaniel.loyscan.data.photos.CardPhotos
+import com.bdaniel.loyscan.data.photos.LogoPicture
 import com.bdaniel.loyscan.data.photos.PhotoCapture
 import com.bdaniel.loyscan.data.photos.PhotoCrop
 import kotlinx.coroutines.CompletableDeferred
@@ -54,7 +55,11 @@ class FakeCardPhotos(vararg stored: String) : CardPhotos {
         importFailure?.let { throw it }
         if (name !in stored) throw java.io.FileNotFoundException(name)
         stagedPhotos += name
-        return "staged-${staged.size + stagedPhotos.size}".also { stored += it }
+        return "staged-${staged.size + stagedPhotos.size}".also { copy ->
+            stored += copy
+            logos[name]?.let { logos[copy] = it } // a copy reads as what it copied (#252)
+            logoPixels[name]?.let { logoPixels[copy] = it }
+        }
     }
 
     /** The crops made so far, in order: the staged name and the frame it was cropped to. */
@@ -88,6 +93,34 @@ class FakeCardPhotos(vararg stored: String) : CardPhotos {
     val logoPixels = mutableMapOf<String, IntArray>()
 
     override suspend fun logoPixels(name: String): IntArray? = logoPixels[name]
+
+    /**
+     * The pictures [readLogo] gives for a logo's name, a stored one only (#252); any other is `null`, as a file that
+     * can't be read. A logo [storeLogo] stores is added here, and its pixels to [logoPixels], so it reads back.
+     */
+    val logos = mutableMapOf<String, LogoPicture>()
+
+    override suspend fun readLogo(name: String): LogoPicture? = logos[name]?.takeIf { name in stored }
+
+    /** The pictures stored as logos so far, in order (#252); one is named `cut-1`, `cut-2`… */
+    val storedLogos = mutableListOf<LogoPicture>()
+
+    /** When set, [storeLogo] throws it and stores nothing, as a logo that can't be written. */
+    var storeLogoFailure: Exception? = null
+
+    /** When set, [storeLogo] suspends until it completes, as encoding a logo does. */
+    var storeLogoGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun storeLogo(picture: LogoPicture): String {
+        storeLogoGate?.await()
+        storeLogoFailure?.let { throw it }
+        storedLogos += picture
+        return "cut-${storedLogos.size}".also {
+            stored += it
+            logos[it] = picture
+            logoPixels[it] = picture.pixels
+        }
+    }
 
     override suspend fun delete(names: Collection<String>) {
         stored -= names.toSet()

@@ -72,6 +72,19 @@ interface CardPhotos {
      */
     suspend fun logoPixels(name: String): IntArray?
 
+    /**
+     * The stored logo [name] as a picture (#252), for its background to be cut: at its full size, which is at most
+     * [MAX_LOGO_SIDE] for a logo the app stored; one larger (restored from a backup as it was) is sampled down by a power
+     * of two to at most twice that. `null` when it can't be read, whatever the reason.
+     */
+    suspend fun readLogo(name: String): LogoPicture?
+
+    /**
+     * Stores [picture] as a new logo (#252): a PNG that keeps its transparency, in the photos' directory. Returns its
+     * name. Throws if it can't be written; nothing is left behind then.
+     */
+    suspend fun storeLogo(picture: LogoPicture): String
+
     /** Deletes these photos. A name without a file, or one that isn't a photo's name, is skipped. */
     suspend fun delete(names: Collection<String>)
 
@@ -239,6 +252,36 @@ class FileCardPhotos(
         } catch (e: OutOfMemoryError) { // the logo is saved without the check
             Timber.w(e, "Couldn't read the logo's pixels")
             null
+        }
+    }
+
+    override suspend fun readLogo(name: String): LogoPicture? = withContext(ioDispatcher) {
+        try {
+            decodeLogoPicture(file(name))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Couldn't read the logo")
+            null
+        } catch (e: OutOfMemoryError) { // nothing to cut: Remove background isn't offered
+            Timber.w(e, "Couldn't read the logo")
+            null
+        }
+    }
+
+    /** Writes the picture to a new file on the IO dispatcher; a half-written one left by a failure or a cancel is deleted. */
+    override suspend fun storeLogo(picture: LogoPicture): String {
+        val name = UUID.randomUUID().toString()
+        val file = file(name)
+        try {
+            withContext(ioDispatcher) {
+                directory.mkdirs()
+                encodeLogoPicture(picture, file)
+            }
+            return name
+        } catch (e: Throwable) {
+            withContext(NonCancellable + ioDispatcher) { file.delete() }
+            throw e
         }
     }
 
