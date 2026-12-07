@@ -71,6 +71,7 @@ import com.bdaniel.loyscan.testing.cardId
 import com.bdaniel.loyscan.testing.SOME_INSTANT
 import com.bdaniel.loyscan.testing.aStore
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -923,7 +924,7 @@ class CustomStoreScreenTest {
     }
 
     private fun setScreen(route: CustomStore = CustomStore(), fontScale: Float = 1f) {
-        val viewModel = CustomStoreViewModel(SavedStateHandle(route = route), stores, cards, photos, Clock.fixed(SOME_INSTANT, ZoneOffset.UTC))
+        val viewModel = CustomStoreViewModel(SavedStateHandle(route = route), stores, cards, photos, Clock.fixed(SOME_INSTANT, ZoneOffset.UTC), Dispatchers.Unconfined)
         val directions = CustomStoreDirections(
             onCreated = { id, passedOver -> scanned += id; passedOverOnCreate += passedOver },
             useStore = { id, passedOver -> usedStores += id; passedOverOnUse += passedOver },

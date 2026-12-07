@@ -23,7 +23,12 @@ import com.bdaniel.loyscan.testing.keep
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import com.bdaniel.loyscan.data.photos.LogoPicture
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -1166,10 +1171,370 @@ class CustomStoreViewModelTest {
         assertThat(photos.stored).contains("logo-1")
     }
 
+
+    // Remove background on the held logo (#252 slice 2). The logo cropped first is `logo-1`, read as LOGO_ON_WHITE; a cut
+    // is stored as `cut-1`, `cut-2`…
+
+    @Test
+    fun aHeldLogo_offersRemoveBackground_andItOpensOnTheCutAtTolerance10() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        assertThat(viewModel.state.value.canRemoveBackground).isFalse()
+        holdALogoOnWhite(viewModel)
+        assertThat(viewModel.state.value.canRemoveBackground).isTrue()
+
+        viewModel.openRemoveBackground()
+
+        val cut = viewModel.state.value.backgroundCut!!
+        assertThat(cut.tolerance).isEqualTo(10f)
+        assertThat(cut.picture?.pixels?.toList()).containsExactly(0, 0, 0, 0, BRAND, 0, 0, 0, 0).inOrder()
+        assertThat(viewModel.state.value.canChangeLogo).isFalse()
+        assertThat(viewModel.state.value.canSave).isFalse()
+    }
+
+    @Test
+    fun theEditForm_hasNoRemoveBackground() = runTest {
+        val viewModel = editViewModel().also { subscribe(it) }
+
+        viewModel.openRemoveBackground()
+
+        assertThat(viewModel.state.value.canRemoveBackground).isFalse()
+        assertThat(viewModel.state.value.backgroundCut).isNull()
+    }
+
+    @Test
+    fun aHeldLogoThatCantBeRead_opensThePanel_withNothingToApply() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        holdALogoOnWhite(viewModel, picture = null)
+
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        assertThat(viewModel.state.value.backgroundCut).isEqualTo(BackgroundCutPreview(picture = null, tolerance = 10f))
+        assertThat(photos.storedLogos).isEmpty()
+        assertThat(viewModel.state.value.logo).isEqualTo("logo-1")
+    }
+
+    @Test
+    fun theSliderRecutsWithin0And40_andCancelClosesThePanel_writingNothing() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+
+        viewModel.onCutTolerance(55f)
+        assertThat(viewModel.state.value.backgroundCut?.tolerance).isEqualTo(40f)
+        viewModel.onCutTolerance(0f)
+        // #F5F5F5 is ΔE 3.4625 from white: at 0 it is in the ramp, alpha 88, its grey un-mixed to 226 (as on the logo screen).
+        assertThat(viewModel.state.value.backgroundCut?.picture?.pixels?.get(5)).isEqualTo(0x58E2E2E2)
+        viewModel.cancelRemoveBackground()
+
+        assertThat(viewModel.state.value.backgroundCut).isNull()
+        assertThat(viewModel.state.value.logo).isEqualTo("logo-1")
+        assertThat(photos.stored).containsExactly("logo-1")
+        assertThat(viewModel.state.value.canUndoBackground).isFalse()
+    }
+
+    @Test
+    fun theOpenPanel_andItsTolerance_areBackAfterProcessDeath() = runTest {
+        val handle = SavedStateHandle(route = CustomStore(manualEntry = true))
+        val first = viewModel(handle).also { subscribe(it) }
+        holdALogoOnWhite(first)
+        first.openRemoveBackground()
+        first.onCutTolerance(25f)
+
+        val restored = viewModel(snapshotOf(handle)).also { subscribe(it) }
+
+        assertThat(restored.state.value.backgroundCut?.tolerance).isEqualTo(25f)
+        assertThat(restored.state.value.backgroundCut?.picture).isNotNull()
+    }
+
+    @Test
+    fun applying_holdsTheCut_drawnAsTheContrastCheckChooses_andKeepsTheOriginalForUndo() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        viewModel.onColorChange("#336699")
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+
+        viewModel.applyRemoveBackground()
+
+        val state = viewModel.state.value
+        assertThat(photos.storedLogos.single().pixels.toList()).containsExactly(0, 0, 0, 0, BRAND, 0, 0, 0, 0).inOrder()
+        assertThat(state.logo).isEqualTo("cut-1")
+        // What is left is the brand-coloured middle: it blends into the form's colour, so it is Recoloured white.
+        assertThat(state.logoTreatment).isEqualTo(LogoTreatment(style = LogoStyle.RECOLOUR, tint = "#FFFFFF"))
+        assertThat(state.backgroundCut).isNull()
+        assertThat(state.canUndoBackground).isTrue()
+        assertThat(state.logoWorking).isFalse()
+        assertThat(photos.stored).containsExactly("logo-1", "cut-1")
+    }
+
+    @Test
+    fun undo_bringsTheHeldLogoBack_andDeletesTheCut() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.undoRemoveBackground()
+
+        assertThat(viewModel.state.value.logo).isEqualTo("logo-1")
+        assertThat(viewModel.state.value.canUndoBackground).isFalse()
+        assertThat(photos.stored).containsExactly("logo-1")
+    }
+
+    @Test
+    fun undo_isBackAfterProcessDeath() = runTest {
+        val handle = SavedStateHandle(route = CustomStore(manualEntry = true))
+        val first = viewModel(handle).also { subscribe(it) }
+        holdALogoOnWhite(first)
+        first.openRemoveBackground()
+        first.applyRemoveBackground()
+
+        val restored = viewModel(snapshotOf(handle)).also { subscribe(it) }
+        assertThat(restored.state.value.canUndoBackground).isTrue()
+        restored.undoRemoveBackground()
+
+        assertThat(restored.state.value.logo).isEqualTo("logo-1")
+        assertThat(photos.stored).containsExactly("logo-1")
+    }
+
+    @Test
+    fun anOriginalWhoseFileIsGone_offersNoUndo() = runTest {
+        val handle = SavedStateHandle(route = CustomStore(manualEntry = true))
+        val viewModel = viewModel(handle).also { subscribe(it) }
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+        photos.stored -= "logo-1" // swept while the form was away
+
+        val restored = viewModel(snapshotOf(handle)).also { subscribe(it) }
+
+        assertThat(restored.state.value.canUndoBackground).isFalse()
+        restored.undoRemoveBackground()
+        assertThat(restored.state.value.logo).isEqualTo("cut-1")
+    }
+
+    @Test
+    fun aSecondApply_keepsOnlyTheLatestStep() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        assertThat(viewModel.state.value.logo).isEqualTo("cut-2")
+        assertThat(photos.stored).containsExactly("cut-1", "cut-2")
+        viewModel.undoRemoveBackground()
+        assertThat(viewModel.state.value.logo).isEqualTo("cut-1")
+        assertThat(photos.stored).containsExactly("cut-1")
+    }
+
+    @Test
+    fun aNewCrop_endsUndo_onceItIsHeld_andAFailedOneKeepsIt() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.onLogoPicked(picked)
+        photos.cropFailure = IllegalStateException("decode failed")
+        viewModel.confirmLogoCrop(square)
+        assertThat(viewModel.state.value.canUndoBackground).isTrue()
+        assertThat(photos.stored).containsExactly("logo-1", "cut-1")
+
+        photos.cropFailure = null
+        viewModel.onLogoPicked(picked)
+        viewModel.confirmLogoCrop(square)
+
+        assertThat(viewModel.state.value.logo).isEqualTo("logo-3")
+        assertThat(viewModel.state.value.canUndoBackground).isFalse()
+        assertThat(photos.stored).containsExactly("logo-3")
+    }
+
+    @Test
+    fun removingTheLogo_deletesTheCut_andTheOriginal() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.removeLogo()
+
+        assertThat(viewModel.state.value.logo).isNull()
+        assertThat(viewModel.state.value.canUndoBackground).isFalse()
+        assertThat(photos.stored).isEmpty()
+    }
+
+    @Test
+    fun discard_deletesTheCut_andTheOriginal() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.discard()
+
+        assertThat(photos.stored).isEmpty()
+    }
+
+    @Test
+    fun anApplyFinishingAfterADiscard_orAfterTheFormIsCleared_deletesTheCut() = runTest {
+        for (discards in listOf(true, false)) {
+            photos.stored.clear()
+            photos.storedLogos.clear()
+            photos.croppedLogos.clear()
+            val owner = ViewModelStore()
+            val viewModel = owner.keep { newForm() }
+            holdALogoOnWhite(viewModel)
+            viewModel.openRemoveBackground()
+            photos.storeLogoGate = CompletableDeferred()
+            viewModel.applyRemoveBackground()
+            if (discards) viewModel.discard()
+            owner.clear()
+
+            photos.storeLogoGate!!.complete(Unit)
+
+            assertWithMessage("discards: $discards").that(photos.storedLogos).hasSize(1)
+            // Without a Discard the saved state still names the held original (a form restored after its activity was
+            // destroyed, #95, still has it); the cut nothing names is deleted either way.
+            assertWithMessage("discards: $discards").that(photos.stored).isEqualTo(if (discards) emptySet() else setOf("logo-1"))
+        }
+    }
+
+    @Test
+    fun create_withACut_savesTheStoreWithIt_andDeletesTheOriginal() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        viewModel.onNameChange("My Shop")
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+
+        viewModel.save()
+
+        assertThat(stores.stores.value.single { it.name == "My Shop" }.logo).isEqualTo("cut-1")
+        assertThat(photos.stored).containsExactly("cut-1")
+        assertThat(viewModel.state.value.canUndoBackground).isFalse()
+    }
+
+    @Test
+    fun whileCreateRuns_thereIsNoUndo_andACreateThatFailsKeepsIt() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        viewModel.onNameChange("My Shop")
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+        viewModel.applyRemoveBackground()
+        stores.addGate = CompletableDeferred()
+        stores.addFailure = IllegalStateException("insert failed")
+
+        viewModel.save()
+        assertThat(viewModel.state.value.canUndoBackground).isFalse()
+        viewModel.undoRemoveBackground()
+        stores.addGate!!.complete(Unit)
+
+        assertThat(viewModel.state.value.saveFailed).isTrue()
+        assertThat(viewModel.state.value.logo).isEqualTo("cut-1")
+        assertThat(viewModel.state.value.canUndoBackground).isTrue()
+        assertThat(photos.stored).containsExactly("logo-1", "cut-1")
+    }
+
+    @Test
+    fun aFormRestoredWhileItsCreateRan_offersNoUndo_andDeletesNothing() = runTest {
+        val handle = SavedStateHandle(route = CustomStore(manualEntry = true))
+        val first = viewModel(handle).also { subscribe(it) }
+        first.onNameChange("My Shop")
+        holdALogoOnWhite(first)
+        first.openRemoveBackground()
+        first.applyRemoveBackground()
+        stores.addGate = CompletableDeferred()
+        first.save()
+        val snapshot = snapshotOf(handle) // the activity saves its state while Create runs
+
+        val restored = viewModel(snapshot).also { subscribe(it) }
+
+        assertThat(restored.state.value.canUndoBackground).isFalse()
+        restored.undoRemoveBackground()
+        restored.discard()
+        assertThat(photos.stored).containsExactly("logo-1", "cut-1")
+    }
+
+    @Test
+    fun withThePanelOpen_orAnApplyRunning_createAndTheLogoButtonsWait_butThePanelWorks() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        viewModel.onNameChange("My Shop")
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+
+        viewModel.save()
+        viewModel.removeLogo()
+        viewModel.onLogoPicked(picked)
+        assertThat(stores.stores.value.none { it.name == "My Shop" }).isTrue()
+        assertThat(viewModel.state.value.logo).isEqualTo("logo-1")
+        assertThat(photos.staged).hasSize(1) // only the held logo's picture
+        viewModel.onCutTolerance(20f)
+        assertThat(viewModel.state.value.backgroundCut?.tolerance).isEqualTo(20f)
+
+        photos.storeLogoGate = CompletableDeferred()
+        viewModel.applyRemoveBackground()
+        assertThat(viewModel.state.value.logoWorking).isTrue()
+        viewModel.cancelRemoveBackground()
+        viewModel.onCutTolerance(30f)
+        viewModel.save()
+        viewModel.removeLogo()
+        assertThat(viewModel.state.value.backgroundCut?.tolerance).isEqualTo(20f)
+        assertThat(stores.stores.value.none { it.name == "My Shop" }).isTrue()
+
+        photos.storeLogoGate!!.complete(Unit)
+        assertThat(viewModel.state.value.logo).isEqualTo("cut-1")
+        assertThat(viewModel.state.value.backgroundCut).isNull()
+    }
+
+    @Test
+    fun anApplyThatFails_keepsTheHeldLogo_saysSo_andLeavesNoFile() = runTest {
+        val viewModel = newForm().also { subscribe(it) }
+        holdALogoOnWhite(viewModel)
+        viewModel.openRemoveBackground()
+        photos.storeLogoFailure = IllegalStateException("disk full")
+
+        viewModel.applyRemoveBackground()
+
+        val state = viewModel.state.value
+        assertThat(state.logo).isEqualTo("logo-1")
+        assertThat(state.logoFailed).isTrue()
+        assertThat(state.backgroundCut).isNull()
+        assertThat(state.canUndoBackground).isFalse()
+        assertThat(photos.stored).containsExactly("logo-1")
+    }
+
+    /** Keeps [viewModel]'s state collected, so `state.value` follows it as the screen would see it. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun TestScope.subscribe(viewModel: CustomStoreViewModel) {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+    }
+
+    /** Picks and crops a picture, read back as [picture]: the form then holds `logo-<n>`. */
+    private fun holdALogoOnWhite(viewModel: CustomStoreViewModel, picture: LogoPicture? = LOGO_ON_WHITE) {
+        val next = "logo-${photos.croppedLogos.size + 1}"
+        picture?.let { photos.logos[next] = it; photos.logoPixels[next] = it.pixels }
+        viewModel.onLogoPicked(picked)
+        viewModel.confirmLogoCrop(square)
+    }
+
+    /** The activity's saved state, as a process death restores it. */
+    private fun snapshotOf(handle: SavedStateHandle) = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+
     private fun editViewModel(storeId: String = custom.id) = viewModel(SavedStateHandle(route = CustomStore(storeId)))
 
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
-        CustomStoreViewModel(handle, stores, cards, photos, Clock.fixed(now, ZoneOffset.UTC))
+        CustomStoreViewModel(handle, stores, cards, photos, Clock.fixed(now, ZoneOffset.UTC), mainDispatcherRule.testDispatcher)
 
     private fun newForm() = viewModel(SavedStateHandle(route = CustomStore(manualEntry = true)))
+
+    private companion object {
+        const val BRAND = 0xFF336699.toInt()
+        const val WHITE = 0xFFFFFFFF.toInt()
+        const val NEAR_WHITE = 0xFFF5F5F5.toInt()
+
+        /** The brand colour framed by white, with one near-white pixel, as on the logo screen's tests. */
+        val LOGO_ON_WHITE = LogoPicture(3, 3, intArrayOf(WHITE, WHITE, WHITE, WHITE, BRAND, NEAR_WHITE, WHITE, WHITE, WHITE))
+    }
 }

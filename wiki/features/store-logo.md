@@ -133,8 +133,7 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   arrow, or system Back while a copy is kept, `keepsUndoCopy`, also once Undo isn't offered, the store gone; review of
   PR #301) ends it and deletes the copy; a second Apply keeps only the latest step.
   `onCleared` deletes nothing (#95): an Apply finishing after the screen is gone deletes its copy, and a process killed
-  with one kept leaves it to the photo orphan sweep ([[card-photos]]). The new-store form's slot doesn't offer it yet
-  (#252's second slice).
+  with one kept leaves it to the photo orphan sweep ([[card-photos]]). The new-store form's slot offers it too (below).
 - **The new-store form's slot** (#188, [[2026-11-20-other-card-scan-first]]; `CustomStoreScreen`'s `NewStoreLogoSlot`,
   `CustomStoreViewModel.onLogoPicked` / `confirmLogoCrop` / `cancelLogoCrop` / `removeLogo` / `discard`): the tile
   as typed (name, colour, logo), **Choose image** (the same picker, SVG too, and the same square crop, over the form),
@@ -152,6 +151,20 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   nothing to ask about, is deleted when it is done (`onCleared` marks the form gone). `onCleared` deletes
   nothing (#95); a process killed with a logo held leaves it to the photo orphan sweep ([[card-photos]] → Orphans).
   A held logo whose file is gone is no change; a form restored while its Create ran offers no logo change.
+  **Remove background** (#252 slice 2; `CustomStoreViewModel.openRemoveBackground` / `onCutTolerance` /
+  `cancelRemoveBackground` / `applyRemoveBackground` / `undoRemoveBackground`, the cut read by `logoCuts` /
+  `cutPictures` in `BackgroundCuts.kt`, shared with the logo screen) is offered while a logo is held, whatever the
+  logo, and opens the same panel on the form's current colour (`cutTolerance` in the form's saved state). **Apply**
+  holds the cut instead (drawn as the contrast check chooses, as any held logo) and keeps the held file itself as the
+  original (`undoLogo`; no copy, as the form owns the file); **Undo remove background** holds it again and deletes the
+  cut. Undo is offered while that original's file is there and Create neither runs nor has been handed the logo; a
+  Create that fails brings it back. The original is deleted when Create saves the store with the cut, on Discard, Use
+  <store>, Remove logo (with the cut), a new crop once it is held (a failed crop keeps Undo), and by a second Apply
+  (one step back only). With the panel open or an Apply running, Create and the logo buttons wait; Back closes the
+  panel and writes nothing. A failed Apply closes the panel, says "The picture couldn't be used. Try again.", keeps the
+  held logo and deletes what it wrote; an Apply finishing once the form is gone deletes the cut, which nothing names
+  (the original stays named in the saved state for a restored form, else the orphan sweep takes it). A form restored
+  while its Create ran offers no Undo and deletes nothing.
   The edit form keeps its own slot and **Change logo** ([[edit-store]]). The strings are the logo screen's.
 - **A store that is gone** says "This store is no longer available." and offers nothing.
 - **A logo whose file is missing** is no logo, here, on the tiles and in the card screen's band, which show the initials (`CardPhotos.withoutMissing`). The
@@ -217,6 +230,18 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   end `AppNavigationTest.aNewStoreWithALogo_isCreatedWithIt_andItsCardsTileShowsIt` and
   `backFromANewStoreWithALogo_andDiscard_deletesTheLogoFile` (the system photo picker answered with Robolectric's
   `ShadowActivity.receiveResult`, the picture served with `ShadowContentResolver.registerInputStream`, real files).
+- Remove background on the new-store form (#252 slice 2): `CustomStoreViewModelTest`
+  (`aHeldLogo_offersRemoveBackground_andItOpensOnTheCutAtTolerance10`, `theEditForm_hasNoRemoveBackground`,
+  `aHeldLogoThatCantBeRead_opensThePanel_withNothingToApply`, `theSliderRecutsWithin0And40_andCancelClosesThePanel_writingNothing`,
+  `theOpenPanel_andItsTolerance_areBackAfterProcessDeath`,
+  `applying_holdsTheCut_drawnAsTheContrastCheckChooses_andKeepsTheOriginalForUndo`, `undo_bringsTheHeldLogoBack_andDeletesTheCut`,
+  `undo_isBackAfterProcessDeath`, `anOriginalWhoseFileIsGone_offersNoUndo`, `aSecondApply_keepsOnlyTheLatestStep`,
+  `aNewCrop_endsUndo_onceItIsHeld_andAFailedOneKeepsIt`, `removingTheLogo_deletesTheCut_andTheOriginal`,
+  `discard_deletesTheCut_andTheOriginal`, `anApplyFinishingAfterADiscard_orAfterTheFormIsCleared_deletesTheCut`,
+  `create_withACut_savesTheStoreWithIt_andDeletesTheOriginal`, `whileCreateRuns_thereIsNoUndo_andACreateThatFailsKeepsIt`,
+  `aFormRestoredWhileItsCreateRan_offersNoUndo_andDeletesNothing`,
+  `withThePanelOpen_orAnApplyRunning_createAndTheLogoButtonsWait_butThePanelWorks`,
+  `anApplyThatFails_keepsTheHeldLogo_saysSo_andLeavesNoFile`).
 - `StorePickerScreenTest.aCatalogueStoresLogoButton_…`, `aFrequentlyAddedStore_hasItsLogoButtonInItsSectionToo`;
   `AddCardDirectionsTest.aStoresLogoButton_opensItsLogoScreenOverThePicker_andBackReturnsToIt`;
   end to end `AppNavigationTest.aCatalogueStoresLogoScreen_opensFromThePicker_andBackReturnsToIt`.
