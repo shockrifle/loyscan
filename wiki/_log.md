@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-07 · a card counts a use only once its screen has been resumed for 2 s in a row (a pause restarts them, once per ViewModel); the fake's `recordUseGate` · [[card-detail]], [[card-list]], [[card-widget]], [[card-transition]], [[architecture]], [[tdd]], [[add-card]] · #292 slice 1
 - 2026-12-07 · review of PR #302: the new-store form doesn't offer Remove background for a held logo whose file is gone · [[store-logo]] · #252
 - 2026-12-07 · the new-store form's slot offers Remove background (the logo screen's panel, on the form's colour) and Undo; the decision page notes the held file kept as the original · [[store-logo]], [[edit-store]], [[2026-12-07-remove-logo-background]] · #252 slice 2
 - 2026-12-07 · the new-store form's ViewModel: Remove background on the held logo, Undo with the held file kept as the original, and what ends it; the cut flows shared (`BackgroundCuts.kt`) · [[store-logo]] · #252 slice 2

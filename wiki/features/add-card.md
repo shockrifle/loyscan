@@ -318,7 +318,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
 - `CardFormViewModelTest.aSaveThatEndsAfterTheFormWasCleared_isNotSavedAgainByTheRestoredForm`,
   `aFormRestoredAfterItsCardWasSaved_savesLaterChangesToThatCard`, `twoAddForms_saveTwoCards` (#99): the restored
   form is built from a snapshot of the handle taken before the save, as the activity's saved state is.
-- `DetailViewModelTest.opening_aCardJustAdded_countsNoUse`.
+- `DetailViewModelTest.aCardJustAddedOrEdited_countsNoUse_howeverLongItIsResumed`.
 - `AppNavigationTest`: picker → scanner → back, adding a card by hand end to end, and for a new custom store;
   "Add another" → picker → back to the new card (`addingACard_offersAnother_…`).
 - "Add another": `AddCardDirectionsTest` (`savingTheForm_…_offeringToAddAnother`, `addAnotherOnTheNewCard_…`,

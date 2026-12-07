@@ -56,6 +56,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -186,6 +187,12 @@ fun SharedTransitionScope.DetailScreen(
     }
     // At the till the barcode must be readable, whatever the user's brightness setting.
     FullBrightness()
+    // The opening counts as a use only once this screen has stayed resumed a while (#292): the back-stack entry is
+    // paused under Edit, and with the app when it is left.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onResumed()
+        onPauseOrDispose { viewModel.onPaused() }
+    }
     // The route's colour draws the transition's first frames, before Room emits; the stored one from then on, so an
     // edit of the store made while this card was on the back stack shows on return (#226).
     val shownColor = if (card.id.isEmpty()) color else card.store.color

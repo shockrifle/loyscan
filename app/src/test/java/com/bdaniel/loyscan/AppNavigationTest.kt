@@ -1,5 +1,6 @@
 package com.bdaniel.loyscan
 
+import android.os.Looper
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
@@ -169,6 +170,59 @@ class AppNavigationTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.waitForIdle()
         assertThat(darkStatusBarIcons).isTrue()
+    }
+
+    /** The fixture card's uses, read back through the repository. */
+    private val goldCardUses get() = runBlocking { cardRepository.getAllWithStore().first().single().useCount }
+
+    /** Lets [millis] of the main looper's time pass, where the card screen's 2 s run (#292). */
+    private fun stayFor(millis: Long) {
+        composeRule.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(millis))
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun aCardLeftOpenFor2s_countsOneUse() { // #292
+        waitForText("Gold card")
+        composeRule.onNodeWithText("Gold card").performClick()
+        waitForText("0042")
+
+        stayFor(2_000)
+
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { goldCardUses == 1 }
+    }
+
+    @Test
+    fun editingACardAtOnce_countsNoUseWhileTheFormIsOpen_andBackStartsAFresh2s() { // #292
+        waitForText("Gold card")
+        composeRule.onNodeWithText("Gold card").performClick()
+        waitForText("0042")
+        composeRule.onNodeWithContentDescription("Edit").performClick()
+        waitForTheCardFormToLoad()
+
+        stayFor(5_000)
+        assertThat(goldCardUses).isEqualTo(0)
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForTheCardFormToClose()
+        stayFor(2_000)
+
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { goldCardUses == 1 }
+    }
+
+    @Test
+    fun aCardTurnedAfterItsUseCounted_countsNoSecondUse() { // #292: the ViewModel outlives the rotation
+        waitForText("Gold card")
+        composeRule.onNodeWithText("Gold card").performClick()
+        waitForText("0042")
+        stayFor(2_000)
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { goldCardUses == 1 }
+
+        composeRule.activityRule.scenario.recreate()
+        waitForText("0042")
+        stayFor(5_000)
+
+        assertThat(goldCardUses).isEqualTo(1)
     }
 
     @Test

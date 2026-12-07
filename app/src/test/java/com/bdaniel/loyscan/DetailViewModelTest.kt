@@ -17,15 +17,20 @@ import com.bdaniel.loyscan.testing.cardId
 import com.bdaniel.loyscan.testing.keep
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Example of a ViewModel that reads its navigation route. `SavedStateHandle(route = ...)` is backed by a Bundle,
  * so this runs on Robolectric.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class DetailViewModelTest {
 
@@ -63,25 +68,131 @@ class DetailViewModelTest {
         }
     }
 
+    /** The card screen's ViewModel for [cardId] 2, as the app builds it: with the real [DetailViewModel.USE_DELAY]. */
+    private fun openCard2(useCount: Int = 0, countUse: Boolean = true): DetailViewModel {
+        repository.cards.value += aLoyaltyCard(id = cardId(2), useCount = useCount)
+        return DetailViewModel(SavedStateHandle(route = Detail(cardId = cardId(2), color = "#336699", countUse = countUse)), repository, photos)
+    }
+
+    private val card2 get() = repository.cards.value.single { it.id == cardId(2) }
+
     @Test
-    fun opening_countsOneUseOfTheRoutedCardOnly() = runTest {
-        repository.cards.value += aLoyaltyCard(id = cardId(2), useCount = 4)
+    fun aUse_isCountedOnlyOnceTheScreenHasBeenResumedFor2s_onTheRoutedCardOnly() = runTest { // #292
+        val viewModel = openCard2(useCount = 4)
 
-        DetailViewModel(SavedStateHandle(route = Detail(cardId = cardId(2), color = "#336699")), repository, photos)
+        viewModel.onResumed()
+        advanceTimeBy(1.9.seconds)
+        runCurrent()
+        assertThat(card2.useCount).isEqualTo(4)
+        advanceTimeBy(0.1.seconds)
+        runCurrent()
 
-        val (other, opened) = repository.cards.value
-        assertThat(opened.useCount).isEqualTo(5)
-        assertThat(opened.lastUsedAt).isEqualTo(SOME_INSTANT)
-        assertThat(other.useCount).isEqualTo(0)
+        assertThat(card2.useCount).isEqualTo(5)
+        assertThat(card2.lastUsedAt).isEqualTo(SOME_INSTANT)
+        assertThat(repository.cards.value.single { it.id == cardId(1) }.useCount).isEqualTo(0)
     }
 
     @Test
-    fun opening_aCardJustAdded_countsNoUse() {
-        repository.cards.value += aLoyaltyCard(id = cardId(2))
+    fun openingAlone_countsNoUse_untilTheScreenIsResumed() = runTest { // #292
+        openCard2()
 
-        DetailViewModel(SavedStateHandle(route = Detail(cardId = cardId(2), color = "#336699", countUse = false)), repository, photos)
+        advanceTimeBy(10.seconds)
+        runCurrent()
 
-        assertThat(repository.cards.value.last().useCount).isEqualTo(0)
+        assertThat(card2.useCount).isEqualTo(0)
+    }
+
+    @Test
+    fun pausedBefore2s_countsNothing_andTheReturnStartsAFresh2s() = runTest { // #292: Edit, Home, another app
+        val viewModel = openCard2()
+
+        viewModel.onResumed()
+        advanceTimeBy(1.9.seconds)
+        viewModel.onPaused()
+        advanceTimeBy(10.seconds)
+        runCurrent()
+        assertThat(card2.useCount).isEqualTo(0)
+        viewModel.onResumed()
+        advanceTimeBy(1.9.seconds)
+        runCurrent()
+        assertThat(card2.useCount).isEqualTo(0)
+        advanceTimeBy(0.1.seconds)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(1)
+    }
+
+    @Test
+    fun closedBefore2s_countsNothing() = runTest { // #292: Back clears the ViewModel
+        val store = ViewModelStore()
+        val viewModel = store.keep { openCard2() }
+
+        viewModel.onResumed()
+        advanceTimeBy(1.9.seconds)
+        store.clear()
+        advanceTimeBy(10.seconds)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(0)
+    }
+
+    @Test
+    fun deletedBefore2s_countsNothing_whileTheDeleteRuns() = runTest { // #292: the screen stays resumed until it is gone
+        val viewModel = openCard2()
+        repository.deleteGate = CompletableDeferred()
+
+        viewModel.onResumed()
+        advanceTimeBy(1.seconds)
+        viewModel.delete()
+        viewModel.onResumed()
+        advanceTimeBy(10.seconds)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(0)
+    }
+
+    @Test
+    fun aSecond2s_afterAPauseAndAReturn_countsNothingMore() = runTest { // #292: a rotation pauses and resumes too
+        val viewModel = openCard2()
+
+        viewModel.onResumed()
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        viewModel.onPaused()
+        viewModel.onResumed()
+        advanceTimeBy(10.seconds)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(1)
+    }
+
+    @Test
+    fun aPauseWhileTheUseIsBeingWritten_doesNotCountItAgain() = runTest { // #292
+        val viewModel = openCard2()
+        repository.recordUseGate = CompletableDeferred()
+
+        viewModel.onResumed()
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        viewModel.onPaused()
+        viewModel.onResumed()
+        advanceTimeBy(10.seconds)
+        runCurrent()
+        repository.recordUseGate?.complete(Unit)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(1)
+    }
+
+    @Test
+    fun aCardJustAddedOrEdited_countsNoUse_howeverLongItIsResumed() = runTest {
+        val viewModel = openCard2(countUse = false)
+
+        viewModel.onResumed()
+        advanceTimeBy(60.seconds)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(0)
     }
 
     @Test

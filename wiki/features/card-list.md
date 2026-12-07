@@ -40,8 +40,8 @@ tiles, one per row in `loyalty_cards`, live-updating from Room. Sort, search and
   (`aPhotoTile_andAPlainTile_haveTheSameSize`).
 - On a phone the list is held in portrait, where a tile always fits the grid; screens 600dp or wider rotate
   ([[2026-10-28-portrait-on-phones]], #63).
-- Grid items are keyed by card id, so a re-sort moves tiles rather than rebinding them. A use counted on opening a
-  card can re-sort the list; on the way back, the opened card's tile is put back where it was tapped
+- Grid items are keyed by card id, so a re-sort moves tiles rather than rebinding them. A use counted on a card left
+  open (2 s on its screen, #292, [[card-detail]]) can re-sort the list; on the way back, the opened card's tile is put back where it was tapped
   ([[card-transition]] → Returning to a list the use re-sorted, #61).
 - Tile (`CardItem`: the `Card`, its click, selection, shared element and TalkBack description around `CardTileFace`,
   which draws the rest): a `Card` containing a box in bank-card (ID-1, 85.60 × 53.98 mm) proportions filled with the brand

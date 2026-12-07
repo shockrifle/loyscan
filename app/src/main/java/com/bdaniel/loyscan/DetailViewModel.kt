@@ -10,7 +10,9 @@ import com.bdaniel.loyscan.data.repository.LoyaltyCardRepository
 import com.bdaniel.loyscan.domain.LoyaltyCard
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,21 +25,36 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 @HiltViewModel
-class DetailViewModel @Inject constructor(
+class DetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val loyaltyCardRepository: LoyaltyCardRepository,
     private val photos: CardPhotos,
+    /** How long the screen must stay resumed before the opening counts as a use (#292). */
+    private val useDelay: Duration,
 ) : ViewModel() {
+
+    @Inject
+    constructor(
+        savedStateHandle: SavedStateHandle,
+        loyaltyCardRepository: LoyaltyCardRepository,
+        photos: CardPhotos,
+    ) : this(savedStateHandle, loyaltyCardRepository, photos, USE_DELAY)
 
     private val route = savedStateHandle.toRoute<Detail>()
     private val cardId = route.cardId
 
-    init {
-        // Once per opened card: the ViewModel outlives rotation, so turning the phone doesn't count again.
-        if (route.countUse) viewModelScope.launch { loyaltyCardRepository.recordUse(cardId) }
-    }
+    /**
+     * This opening's use is counted, or never will be: once per ViewModel, which outlives a rotation. Not right after
+     * adding or editing the card (`Detail.countUse`).
+     */
+    private var useSettled = !route.countUse
+
+    /** Counts the use once the screen has been resumed for [useDelay] in a row; [onPaused] cancels it. */
+    private var useTimer: Job? = null
 
     /** The card as stored; `null` when no card has the route's id. */
     private val stored = loyaltyCardRepository.getByIdWithStore(cardId)
@@ -75,6 +92,9 @@ class DetailViewModel @Inject constructor(
     fun delete() {
         if (_deletion.value == Deletion.DELETING || _deletion.value == Deletion.DELETED) return
         _deletion.value = Deletion.DELETING
+        // A card being deleted wasn't used at a till, even when the screen stays resumed past [useDelay] meanwhile.
+        useSettled = true
+        onPaused()
         viewModelScope.launch {
             _deletion.value = try {
                 // A delete still running when the card closes (Back) is finished (#65).
@@ -89,8 +109,34 @@ class DetailViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The card screen is resumed: a misclick or a glance (Back, Edit or another app within [useDelay]) isn't a use at a
+     * till, so the use counts only once it has stayed resumed that long (#292). Overlays (scan mode, the photo viewer,
+     * the delete dialog) keep it resumed.
+     */
+    fun onResumed() {
+        if (useSettled || useTimer?.isActive == true) return
+        useTimer = viewModelScope.launch {
+            delay(useDelay)
+            // Settled before the write, which a pause can't cancel: a pause during it mustn't count it again.
+            useSettled = true
+            withContext(NonCancellable) { loyaltyCardRepository.recordUse(cardId) }
+        }
+    }
+
+    /** The card screen is paused (covered, or the app left): the next [onResumed] starts [useDelay] afresh. */
+    fun onPaused() {
+        useTimer?.cancel()
+        useTimer = null
+    }
+
     /** The delete dialog was closed: a failure is forgotten, so the dialog opens afresh next time. */
     fun dismissDeletion() {
         if (_deletion.value == Deletion.FAILED) _deletion.value = Deletion.NONE
+    }
+
+    companion object {
+        /** How long a card's screen stays resumed before its opening counts as a use (#292). */
+        val USE_DELAY = 2.seconds
     }
 }
