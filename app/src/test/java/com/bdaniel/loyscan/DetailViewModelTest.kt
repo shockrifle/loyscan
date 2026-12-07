@@ -152,6 +152,56 @@ class DetailViewModelTest {
     }
 
     @Test
+    fun aDeleteThatFails_before2s_letsTheOpeningCountAfterAFresh2s() = runTest { // #292, review of PR #305: the card stays
+        val viewModel = openCard2()
+        repository.deleteFailure = IllegalStateException("disk full")
+
+        viewModel.onResumed()
+        advanceTimeBy(1.seconds)
+        viewModel.delete()
+        runCurrent()
+        assertThat(viewModel.deletion.value).isEqualTo(Deletion.FAILED)
+        advanceTimeBy(1.9.seconds)
+        runCurrent()
+        assertThat(card2.useCount).isEqualTo(0)
+        advanceTimeBy(0.1.seconds)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(1)
+    }
+
+    @Test
+    fun aDeleteThatFails_whileTheScreenIsPaused_waitsForTheNextResume() = runTest { // #292
+        val viewModel = openCard2()
+        repository.deleteFailure = IllegalStateException("disk full")
+
+        viewModel.onResumed()
+        viewModel.onPaused()
+        viewModel.delete()
+        advanceTimeBy(10.seconds)
+        runCurrent()
+        assertThat(card2.useCount).isEqualTo(0)
+        viewModel.onResumed()
+        advanceTimeBy(2.seconds)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(1)
+    }
+
+    @Test
+    fun aUseThatCantBeWritten_doesNotCrashTheScreen() = runTest { // #292, review of PR #305: as a failed delete (#49)
+        val viewModel = openCard2()
+        repository.recordUseFailure = IllegalStateException("disk full")
+
+        viewModel.onResumed()
+        advanceTimeBy(2.seconds)
+        runCurrent()
+
+        assertThat(card2.useCount).isEqualTo(0)
+        assertThat(viewModel.deletion.value).isEqualTo(Deletion.NONE)
+    }
+
+    @Test
     fun aSecond2s_afterAPauseAndAReturn_countsNothingMore() = runTest { // #292: a rotation pauses and resumes too
         val viewModel = openCard2()
 

@@ -1,8 +1,5 @@
 package com.bdaniel.loyscan
 
-import org.robolectric.Shadows.shadowOf
-import androidx.lifecycle.Lifecycle
-import android.os.Looper
 import androidx.compose.ui.graphics.Color
 import com.bdaniel.loyscan.testing.writeSolidPng
 import com.bdaniel.loyscan.testing.writeSquareOnClearPng
@@ -30,6 +27,7 @@ import androidx.compose.ui.platform.LocalResources
 import java.util.Locale
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -66,6 +64,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.testing.invoke
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -87,6 +86,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.Shadows.shadowOf
 import com.bdaniel.loyscan.testing.assertTextFitsAndDoesNotOverlap
 import com.bdaniel.loyscan.testing.WithFontScale
 import androidx.compose.ui.test.onRoot

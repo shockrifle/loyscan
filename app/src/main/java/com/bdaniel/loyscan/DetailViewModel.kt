@@ -56,6 +56,9 @@ class DetailViewModel(
     /** Counts the use once the screen has been resumed for [useDelay] in a row; [onPaused] cancels it. */
     private var useTimer: Job? = null
 
+    /** Between [onResumed] and [onPaused]: a failed delete starts the [useDelay] again only then. */
+    private var resumed = false
+
     /** The card as stored; `null` when no card has the route's id. */
     private val stored = loyaltyCardRepository.getByIdWithStore(cardId)
 
@@ -92,9 +95,10 @@ class DetailViewModel(
     fun delete() {
         if (_deletion.value == Deletion.DELETING || _deletion.value == Deletion.DELETED) return
         _deletion.value = Deletion.DELETING
-        // A card being deleted wasn't used at a till, even when the screen stays resumed past [useDelay] meanwhile.
+        // A card being deleted isn't used at a till, even when the screen stays resumed past [useDelay] meanwhile.
+        val useWasSettled = useSettled
         useSettled = true
-        onPaused()
+        useTimer?.cancel()
         viewModelScope.launch {
             _deletion.value = try {
                 // A delete still running when the card closes (Back) is finished (#65).
@@ -104,6 +108,9 @@ class DetailViewModel(
                 throw e
             } catch (e: Exception) { // a failed delete mustn't crash the screen, as a failed save mustn't (#49)
                 Timber.e(e, "Couldn't delete the card")
+                // The card stays: its opening can still count, after a fresh [useDelay] (review of PR #305).
+                useSettled = useWasSettled
+                if (resumed) onResumed()
                 Deletion.FAILED
             }
         }
@@ -115,17 +122,25 @@ class DetailViewModel(
      * the delete dialog) keep it resumed.
      */
     fun onResumed() {
+        resumed = true
         if (useSettled || useTimer?.isActive == true) return
         useTimer = viewModelScope.launch {
             delay(useDelay)
             // Settled before the write, which a pause can't cancel: a pause during it mustn't count it again.
             useSettled = true
-            withContext(NonCancellable) { loyaltyCardRepository.recordUse(cardId) }
+            try {
+                withContext(NonCancellable) { loyaltyCardRepository.recordUse(cardId) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) { // a use that can't be written mustn't crash the card, as a failed delete mustn't (#49)
+                Timber.e(e, "Couldn't count the card's use")
+            }
         }
     }
 
     /** The card screen is paused (covered, or the app left): the next [onResumed] starts [useDelay] afresh. */
     fun onPaused() {
+        resumed = false
         useTimer?.cancel()
         useTimer = null
     }

@@ -102,13 +102,16 @@ UUID string.
   `onPaused` cancels them), so it follows the `NavBackStackEntry` as full brightness does: it starts once the enter
   transition has finished, and a pause (Edit's form on top, Home, another app, a rotation) before 2 s counts nothing,
   and the next resume starts 2 s afresh. Back, a widget tap on another card (which closes this one, [[card-widget]]) and
-  Delete (from its confirm, even while the screen stays resumed) end it. Scan mode, the photo viewer and the delete
+  Delete (from its confirm, even while the screen stays resumed) end it; a delete that fails leaves the card, so the 2 s
+  start again (at once if the screen is resumed, else on its next resume). A use that can't be written is logged with
+  Timber rather than crashing the card, as a failed delete is (#49), and isn't tried again. Scan mode, the photo viewer and the delete
   dialog are part of the screen: the 2 s run on. Once per ViewModel, which outlives a rotation; the flag is set before
   the write, which runs `NonCancellable`, so a pause during the write can't count it twice (a restore after process
   death counts again). `updatedAt` is left alone: a use isn't an edit of the card. These fields feed the list's
   "most / recently used" sort (#7). Tests: `DetailViewModelTest.aUse_isCountedOnlyOnceTheScreenHasBeenResumedFor2s_onTheRoutedCardOnly`,
   `pausedBefore2s_countsNothing_andTheReturnStartsAFresh2s`, `closedBefore2s_countsNothing`,
-  `deletedBefore2s_countsNothing_whileTheDeleteRuns`, `aSecond2s_afterAPauseAndAReturn_countsNothingMore`,
+  `deletedBefore2s_countsNothing_whileTheDeleteRuns`, `aDeleteThatFails_before2s_letsTheOpeningCountAfterAFresh2s`,
+  `aDeleteThatFails_whileTheScreenIsPaused_waitsForTheNextResume`, `aUseThatCantBeWritten_doesNotCrashTheScreen`, `aSecond2s_afterAPauseAndAReturn_countsNothingMore`,
   `aPauseWhileTheUseIsBeingWritten_doesNotCountItAgain` (the fake's `recordUseGate` holds the call after its write),
   `aCardJustAddedOrEdited_countsNoUse_howeverLongItIsResumed`; `DetailScreenTest.aUse_isCountedOnceTheScreenHasBeenResumedFor2s`,
   `pausedBefore2s_countsNoUse_andTheReturnStartsAFresh2s`, `withScanModeOpen_the2sRunOn`,
