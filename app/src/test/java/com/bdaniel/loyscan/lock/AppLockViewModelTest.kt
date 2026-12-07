@@ -279,4 +279,53 @@ class AppLockViewModelTest {
 
         assertThat(viewModel.state.value).isEqualTo(LockState.UNLOCKED)
     }
+
+    @Test
+    fun withTheLockOn_andAPhoneThatCanAuthenticate_theWindowIsHidden() {
+        lockOn()
+        val viewModel = AppLockViewModel(preferences, time)
+
+        viewModel.onStarted(canAuthenticate = true)
+
+        assertThat(viewModel.hidesWindow.value).isTrue()
+    }
+
+    @Test
+    fun withTheLockOff_orAPhoneThatCantAuthenticate_theWindowIsNotHidden() {
+        val off = AppLockViewModel(preferences, time).apply { onStarted(canAuthenticate = true) }
+        assertThat(off.hidesWindow.value).isFalse()
+
+        lockOn()
+        val unable = AppLockViewModel(preferences, time).apply { onStarted(canAuthenticate = false) }
+        assertThat(unable.hidesWindow.value).isFalse()
+    }
+
+    @Test
+    fun beforeTheActivityHasStarted_theWindowIsNotHidden() { // whether the phone can authenticate isn't known yet
+        lockOn()
+
+        assertThat(AppLockViewModel(preferences, time).hidesWindow.value).isFalse()
+    }
+
+    @Test
+    fun turningTheLockOnOrOff_hidesOrShowsTheWindowAtOnce() {
+        val viewModel = AppLockViewModel(preferences, time).apply { onStarted(canAuthenticate = true) }
+
+        preferences.appLock.value = true
+        assertThat(viewModel.hidesWindow.value).isTrue()
+
+        preferences.appLock.value = false
+        assertThat(viewModel.hidesWindow.value).isFalse()
+    }
+
+    @Test
+    fun aPhoneThatLostItsScreenLock_showsTheWindowAtItsNextStart() {
+        lockOn()
+        val viewModel = unlockedAfterAColdStart()
+        viewModel.onStopped(changingConfigurations = false)
+
+        viewModel.onStarted(canAuthenticate = false)
+
+        assertThat(viewModel.hidesWindow.value).isFalse()
+    }
 }

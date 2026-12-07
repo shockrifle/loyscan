@@ -2,7 +2,8 @@
 
 An optional lock on LoyScan (off by default): with it on, LoyScan shows a lock screen instead of the app until the
 phone recognises its owner, by a fingerprint or face or by the screen lock's PIN, pattern or password. It locks on a
-fresh start and on a return after the chosen time away, never on a rotation. Issue
+fresh start and on a return after the chosen time away, never on a rotation. While it is on, recents shows no LoyScan
+content and screenshots are blocked (`FLAG_SECURE`). Issue
 [#20](https://github.com/shockrifle/loyscan/issues/20), delivered in slices. The choices and why:
 [[2026-12-04-app-lock]].
 
@@ -10,7 +11,7 @@ fresh start and on a return after the chosen time away, never on a rotation. Iss
 - `MainActivity.kt`: `setContent` puts the whole app (`SharedTransitionLayout { AppNavigation(…) }`) inside
   `AppLockGate`; `onStart` / `onStop` report to the activity's `AppLockViewModel`, with whether the phone can
   authenticate and whether the stop is a rotation's (`isChangingConfigurations`). `ShareActivity` inherits all of it,
-  so a share's task has its own lock.
+  so a share's task has its own lock. `onCreate` follows `AppLockViewModel.hidesWindow` to add or clear `FLAG_SECURE`.
 - `lock/AppLockViewModel.kt`: when to lock (`LockState`: `UNDECIDED`, `LOCKED`, `UNLOCKED`).
 - `lock/AppLockGate.kt`: the app, the lock screen, or nothing.
 - `lock/Authenticator.kt`: the phone's prompt behind an interface; `lock/BiometricAuthenticator.kt` is the real one.
@@ -41,6 +42,10 @@ fresh start and on a return after the chosen time away, never on a rotation. Iss
   a half-filled form) is kept by a `SaveableStateHolder` and comes back on unlock, as do its screens' ViewModels.
   A widget tap or a share that arrives meanwhile waits in `MainActivity`'s channels, which `AppNavigation` reads once it
   is composed again.
+- **Recents and screenshots.** While the lock is on and the phone can authenticate, locked or not, the window has
+  `FLAG_SECURE` (`MainActivity` and `ShareActivity`): recents shows a blank picture and screenshots and screen recording
+  are blocked, on every Android version. Turning the lock on or off on Settings sets or clears it at once. With the lock
+  off, or on a phone that can't authenticate (as of the activity's last start), the flag is clear.
 - **The home-screen widget** isn't affected: it still shows the cards' names ([[card-widget]]).
 - Texts are string resources in English and Hungarian (`app_lock_locked`, `app_lock_unlock`, `app_lock_prompt_title`;
   [[add-a-string]]), and on Settings `app_lock`, `app_lock_note`, `app_lock_unavailable`, `app_lock_not_working`,
@@ -52,7 +57,9 @@ fresh start and on a return after the chosen time away, never on a rotation. Iss
   the prompt opens by itself once per lock; a return sooner or as long as the chosen time; Immediately; a rotation, also
   long after an early return; a clock that went back; the lock turned off meanwhile; a phone that can no longer
   authenticate; a trip LoyScan starts itself (under 5 minutes, 5 minutes, the chosen time when longer), and that its
-  mark is dropped once LoyScan resumes or the start fails.
+  mark is dropped once LoyScan resumes or the start fails; when the window is hidden (lock on and the phone able, not
+  before the activity starts, followed at once when the setting changes, and dropped at a start that can't
+  authenticate).
 - `lock/AppLockGateTest`: the lock screen and none of the app, the prompt at once; recognised → the app; a cancel leaves
   the lock screen and Unlock asks again; the app keeps its state across a lock; 2× font; Hungarian.
 - `lock/AuthenticatorTest`: what the prompt accepts and which phone status means it can authenticate.
@@ -60,7 +67,9 @@ fresh start and on a return after the chosen time away, never on a rotation. Iss
 - `AppLockFlowTest` (end to end, real Hilt, navigation and Room): a fresh start, a cancel, lock off, a phone that
   can't authenticate, a return after and before the chosen time (the open card is back after unlocking), a rotation
   unlocked and locked, a widget tap and a share that arrive while locked, a trip to the browser and to a picker (not
-  time away), and one that failed to start (the next time away locks).
+  time away), and one that failed to start (the next time away locks); `FLAG_SECURE` with the lock on (`MainActivity`
+  and `ShareActivity`), clear with it off and on a phone that can't authenticate, and set and cleared at once by the
+  switch on Settings.
 - `data/repository/DataStoreUserPreferencesRepositoryTest`: the defaults, the stored values, an unknown delay.
 - `SettingsScreenTest` (the app lock's rows): off with no "Lock after" until turned on; on and off each ask first, a
   cancel changes nothing; the dialog stores the pick; a phone that can't authenticate, with the lock off and on; 2× font
