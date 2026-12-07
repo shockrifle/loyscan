@@ -63,6 +63,7 @@ import com.bdaniel.loyscan.ui.PHOTO_CROP_TAG
 import com.bdaniel.loyscan.ui.scanner.PicturePicker
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -309,7 +310,7 @@ class StoreLogoScreenTest {
     @Test
     fun aPictureInTheRoute_opensTheSquareCrop() { // #151: a picture shared to LoyScan
         photos.stored += "shared"
-        val viewModel = StoreLogoViewModel(SavedStateHandle(route = StoreLogo("shop", picture = "shared")), stores, cards, photos)
+        val viewModel = StoreLogoViewModel(SavedStateHandle(route = StoreLogo("shop", picture = "shared")), stores, cards, photos, Dispatchers.Unconfined)
         composeRule.setContent { StoreLogoScreen(directions(), viewModel, testPicker(), testLogoSearch()) }
 
         val frame = composeRule.onNodeWithTag(PHOTO_CROP_FRAME_TAG).fetchSemanticsNode().size
@@ -417,14 +418,14 @@ class StoreLogoScreenTest {
     fun theWhichCardQuestion_isStillOpenAfterProcessDeath_whenTheStoreLoadsBeforeTheCards() { // #151 review
         givenCardPhotos("Mine", "Partner's")
         val restoration = StateRestorationTester(composeRule)
-        var viewModel = StoreLogoViewModel(SavedStateHandle(route = StoreLogo("shop")), stores, cards, photos)
+        var viewModel = StoreLogoViewModel(SavedStateHandle(route = StoreLogo("shop")), stores, cards, photos, Dispatchers.Unconfined)
         restoration.setContent { StoreLogoScreen(directions(), viewModel, testPicker(), testLogoSearch()) }
         composeRule.onNodeWithText("Use a card's photo").performScrollTo().performClick()
 
         // A new process: a new ViewModel whose cards come after its store.
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         cards.loadGate = gate
-        viewModel = StoreLogoViewModel(SavedStateHandle(route = StoreLogo("shop")), stores, cards, photos)
+        viewModel = StoreLogoViewModel(SavedStateHandle(route = StoreLogo("shop")), stores, cards, photos, Dispatchers.Unconfined)
         restoration.emulateSavedInstanceStateRestore()
         composeRule.waitForIdle()
         gate.complete(Unit)
@@ -628,7 +629,7 @@ class StoreLogoScreenTest {
     private fun testLogoSearch() = LogoSearch { searches += it }
 
     private fun setScreen(fontScale: Float = 1f) {
-        val viewModel = StoreLogoViewModel(SavedStateHandle(route = StoreLogo("shop")), stores, cards, photos)
+        val viewModel = StoreLogoViewModel(SavedStateHandle(route = StoreLogo("shop")), stores, cards, photos, Dispatchers.Unconfined)
         composeRule.setContent {
             WithFontScale(fontScale) {
                 StoreLogoScreen(directions(), viewModel, testPicker(), testLogoSearch())

@@ -7,8 +7,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** In-memory [StoreRepository]. Set [stores] to drive what observers see. */
-class FakeStoreRepository(stores: List<Store> = emptyList()) : StoreRepository {
+/**
+ * In-memory [StoreRepository]. Set [stores] to drive what observers see. Given [photos], [setLogo] deletes the logo file
+ * it replaces, and a logo for no store, from them, as the Room repository does (#252).
+ */
+class FakeStoreRepository(stores: List<Store> = emptyList(), private val photos: FakeCardPhotos? = null) : StoreRepository {
 
     val stores = MutableStateFlow(stores)
 
@@ -52,11 +55,12 @@ class FakeStoreRepository(stores: List<Store> = emptyList()) : StoreRepository {
 
     /**
      * Like the Room repository: any store's logo, a new one drawn with [treatment], none As is, the same one again as it
-     * was (#240); the files are the photos fake's.
+     * was (#240); the files are the photos fake's, deleted there when it was given one.
      */
     override suspend fun setLogo(storeId: String, logo: String?, treatment: LogoTreatment) {
         setLogoGate?.await()
         setLogoFailure?.let { throw it }
+        val old = stores.value.firstOrNull { it.id == storeId }
         stores.value = stores.value.map {
             when {
                 it.id != storeId -> it
@@ -64,6 +68,12 @@ class FakeStoreRepository(stores: List<Store> = emptyList()) : StoreRepository {
                 else -> it.copy(logo = logo, logoTreatment = if (logo == null) LogoTreatment.AS_IS else treatment)
             }
         }
+        val dropped = when {
+            old == null -> listOfNotNull(logo)
+            old.logo == logo -> emptyList()
+            else -> listOfNotNull(old.logo)
+        }
+        photos?.delete(dropped)
     }
 
     /** When set, [setLogoTreatment] throws it instead of saving. */
