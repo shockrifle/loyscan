@@ -122,11 +122,15 @@ class DetailViewModel(
      */
     fun resetUsage() {
         usageReset = true
-        useTimer?.cancel()
+        val timer = useTimer?.apply { cancel() }
         val forgotten = undoForgotten
         viewModelScope.launch {
             val before = try {
-                withContext(NonCancellable) { loyaltyCardRepository.resetUsage(cardId) }
+                withContext(NonCancellable) {
+                    // A use already being written (its 2 s were up) lands first, so the reset clears it too.
+                    timer?.join()
+                    loyaltyCardRepository.resetUsage(cardId)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) { // a failed write mustn't crash the card, as a failed delete mustn't (#49)

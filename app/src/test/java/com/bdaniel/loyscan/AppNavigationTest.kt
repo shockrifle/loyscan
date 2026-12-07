@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.time.Instant
 import com.bdaniel.loyscan.ui.CARD_TILE_LOGO_TAG
 import androidx.compose.ui.test.hasClickAction
 import androidx.core.view.WindowCompat
@@ -44,6 +45,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bdaniel.loyscan.data.local.db.AppDatabase
 import com.bdaniel.loyscan.data.photos.FileCardPhotos
 import com.bdaniel.loyscan.domain.BarcodeFormat
+import com.bdaniel.loyscan.domain.CardUsage
 import com.bdaniel.loyscan.testing.STORE_ID
 import com.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
 import com.bdaniel.loyscan.data.repository.LoyaltyCardRepository
@@ -60,8 +62,6 @@ import dagger.hilt.android.testing.HiltTestApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import org.junit.Before
-import com.bdaniel.loyscan.domain.CardUsage
-import java.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
