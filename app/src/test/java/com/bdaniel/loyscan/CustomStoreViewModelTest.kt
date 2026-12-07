@@ -1192,6 +1192,18 @@ class CustomStoreViewModelTest {
     }
 
     @Test
+    fun aHeldLogoWhoseFileIsGone_offersNoRemoveBackground() = runTest { // PR #302 review: it is no logo
+        val handle = SavedStateHandle(route = CustomStore(manualEntry = true))
+        holdALogoOnWhite(viewModel(handle).also { subscribe(it) })
+        photos.stored -= "logo-1" // swept while the form was away
+
+        val restored = viewModel(snapshotOf(handle)).also { subscribe(it) }
+
+        assertThat(restored.state.value.logo).isNull()
+        assertThat(restored.state.value.canRemoveBackground).isFalse()
+    }
+
+    @Test
     fun theEditForm_hasNoRemoveBackground() = runTest {
         val viewModel = editViewModel().also { subscribe(it) }
 

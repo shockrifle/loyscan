@@ -296,7 +296,8 @@ class CustomStoreViewModel @Inject constructor(
                 logoWorking = logo.progress.working,
                 logoFailed = logo.progress.failed,
                 logoHanded = logo.handed,
-                canRemoveBackground = background.canRemove,
+                // A held logo whose file is gone is no logo (PR #302 review).
+                canRemoveBackground = background.canRemove && logo.held != null,
                 backgroundCut = background.preview,
                 canUndoBackground = background.canUndo,
             )

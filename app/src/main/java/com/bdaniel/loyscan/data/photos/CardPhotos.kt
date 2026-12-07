@@ -263,7 +263,7 @@ class FileCardPhotos(
         } catch (e: Exception) {
             Timber.w(e, "Couldn't read the logo")
             null
-        } catch (e: OutOfMemoryError) { // nothing to cut: Remove background isn't offered
+        } catch (e: OutOfMemoryError) { // nothing to cut: the panel opens with no preview
             Timber.w(e, "Couldn't read the logo")
             null
         }
