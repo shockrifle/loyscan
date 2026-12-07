@@ -30,6 +30,14 @@ class AppLockViewModel @Inject constructor(
     private val _state = MutableStateFlow(LockState.UNDECIDED)
     val state: StateFlow<LockState> = _state.asStateFlow()
 
+    private val _hidesWindow = MutableStateFlow(false)
+
+    /**
+     * Whether the window hides LoyScan in recents and blocks screenshots (`FLAG_SECURE`): while the lock is on and the
+     * phone can authenticate, whether locked or not, since recents takes its picture of the unlocked app.
+     */
+    val hidesWindow: StateFlow<Boolean> = _hidesWindow.asStateFlow()
+
     private var settings: Settings? = null
     private var canAuthenticate: Boolean? = null
     private var stoppedAt: Duration? = null
@@ -41,6 +49,7 @@ class AppLockViewModel @Inject constructor(
         viewModelScope.launch {
             combine(preferences.appLock, preferences.relockAfter, ::Settings).collect {
                 settings = it
+                decideHidesWindow()
                 decideColdStart()
             }
         }
@@ -49,6 +58,7 @@ class AppLockViewModel @Inject constructor(
     /** The activity started: a fresh start, a return from the background, or a rotation's new activity. */
     fun onStarted(canAuthenticate: Boolean) {
         this.canAuthenticate = canAuthenticate
+        decideHidesWindow()
         val away = stoppedAt?.let { time.now() - it }
         val trip = stoppedOnTrip
         stoppedAt = null
@@ -93,6 +103,10 @@ class AppLockViewModel @Inject constructor(
     /** The prompt's answer: unlocks when the user was recognised; a cancel leaves the lock screen. */
     fun onAuthenticated(recognised: Boolean) {
         if (recognised) _state.value = LockState.UNLOCKED
+    }
+
+    private fun decideHidesWindow() {
+        _hidesWindow.value = settings?.on == true && canAuthenticate == true
     }
 
     private fun decideColdStart() {

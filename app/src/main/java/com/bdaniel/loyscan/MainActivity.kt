@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentSender
 import android.net.Uri
 import android.os.Bundle
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.activity.enableEdgeToEdge
@@ -28,6 +29,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.toRoute
 import com.bdaniel.loyscan.lock.AppLockGate
 import com.bdaniel.loyscan.lock.AppLockViewModel
@@ -40,6 +42,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -79,6 +82,13 @@ open class MainActivity : FragmentActivity() {
             // A widget tap is a deliberate request for one card, so it opens it over the list, in place of whatever
             // is open (#11, #213).
             intent.openCard()?.let(openCards::trySend)
+        }
+        // While the lock is on, recents shows no content and screenshots are blocked (#20). Followed for the activity's
+        // whole life, not only while started, so the flag is in place before recents takes its picture.
+        lifecycleScope.launch {
+            appLock.hidesWindow.collect { hides ->
+                if (hides) window.addFlags(FLAG_SECURE) else window.clearFlags(FLAG_SECURE)
+            }
         }
         enableEdgeToEdge()
         setContent {

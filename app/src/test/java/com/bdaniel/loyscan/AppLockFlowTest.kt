@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -288,6 +289,62 @@ class AppLockFlowTest {
         waitForText("Choose store")
     }
 
+    @Test
+    fun withTheLockOn_theWindowIsSecure_soRecentsShowsNothingAndScreenshotsAreBlocked() {
+        lockOn()
+
+        open()
+
+        awaitSecure()
+    }
+
+    @Test
+    fun withTheLockOn_aSharesWindowIsSecureToo() {
+        lockOn()
+
+        scenario = ActivityScenario.launch<ShareActivity>(
+            Intent(ApplicationProvider.getApplicationContext(), ShareActivity::class.java),
+        )
+
+        awaitSecure()
+    }
+
+    @Test
+    fun withTheLockOff_theWindowIsNotSecure() {
+        open()
+
+        waitForText("My loyalty card")
+        assertThat(isSecure()).isFalse()
+    }
+
+    @Test
+    fun withTheLockOn_onAPhoneThatCantAuthenticate_theWindowIsNotSecure() {
+        lockOn()
+        authenticator.able = false
+
+        open()
+
+        waitForText("My loyalty card")
+        assertThat(isSecure()).isFalse()
+    }
+
+    @Test
+    fun theAppLockSwitchInSettings_securesTheWindowAtOnce_andTurningItOffClearsIt() {
+        open()
+        waitForText("My loyalty card")
+        composeRule.onNodeWithContentDescription("Settings").performClick()
+        waitForText("App lock")
+
+        composeRule.onNodeWithText("App lock").performClick()
+        recognise()
+        awaitSecure()
+
+        composeRule.onNodeWithText("App lock").performClick()
+        recognise()
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { composeRule.onAllNodes(hasText("Lock after")).fetchSemanticsNodes().isEmpty() }
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { !isSecure() }
+    }
+
     private fun lockOn(delay: RelockDelay = RelockDelay.SECONDS_30) = runBlocking {
         preferences.setAppLock(true)
         preferences.setRelockAfter(delay)
@@ -310,6 +367,14 @@ class AppLockFlowTest {
     private fun open() {
         scenario = ActivityScenario.launch(Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java))
     }
+
+    private fun isSecure(): Boolean {
+        var flags = 0
+        scenario!!.onActivity { flags = it.window.attributes.flags }
+        return flags and FLAG_SECURE != 0
+    }
+
+    private fun awaitSecure() = composeRule.waitUntil(WAIT_TIMEOUT_MS) { isSecure() }
 
     private fun recognise() = composeRule.runOnIdle { authenticator.answer(recognised = true) }
 

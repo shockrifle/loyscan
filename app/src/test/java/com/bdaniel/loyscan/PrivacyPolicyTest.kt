@@ -149,14 +149,14 @@ class PrivacyPolicyTest {
         val OTHER_LINES = mapOf(
             "en-US" to listOf(
                 "# LoyScan privacy policy",
-                "Last updated: 4 December 2026",
+                "Last updated: 7 December 2026",
                 "LoyScan is an Android app that keeps your loyalty cards on your phone. This policy says what it does with your data.",
                 "Android and Google Play may collect their own diagnostics, such as crash reports, as your phone's settings allow; LoyScan adds nothing to them.",
                 "If LoyScan starts handling your data differently, this policy is updated first, with a new date at the top.",
             ),
             "hu-HU" to listOf(
                 "# A LoyScan adatvédelmi tájékoztatója",
-                "Frissítve: 2026. december 4.",
+                "Frissítve: 2026. december 7.",
                 "A LoyScan egy Android-alkalmazás, amely a telefonodon tárolja a hűségkártyáidat. Ez a tájékoztató leírja, mit kezd az adataiddal.",
                 "Az Android és a Google Play a telefonod beállításai szerint gyűjthet saját diagnosztikai adatokat, például hibajelentéseket; a LoyScan ezekhez semmit sem tesz hozzá.",
                 "Ha a LoyScan másképp kezdi kezelni az adataidat, előbb ez a tájékoztató frissül, új dátummal az elején.",
@@ -271,10 +271,12 @@ class PrivacyPolicyTest {
                 CardWidgetContentTest::class.tests(CardWidgetContentTest::content_showsOneClickableTilePerCard_withItsInitialsAndLabel),
             ),
             ListingClaim(
-                "If you turn on the app lock, LoyScan asks for your fingerprint, face or screen lock when you open it, and again after the time away you choose; the widget still shows your cards' names.",
+                "If you turn on the app lock, LoyScan asks for your fingerprint, face or screen lock when you open it, and again after the time away you choose, and while your phone can ask, it hides LoyScan in recent apps and blocks screenshots; the widget still shows your cards' names.",
                 AppLockFlowTest::class.tests(
                     AppLockFlowTest::withTheLockOn_aFreshStartShowsTheLockScreenAndNoCard_untilTheUserIsRecognised,
                     AppLockFlowTest::aReturnAfterTheChosenTimeAway_locksAgain_andTheOpenCardIsBackAfterUnlocking,
+                    AppLockFlowTest::withTheLockOn_theWindowIsSecure_soRecentsShowsNothingAndScreenshotsAreBlocked,
+                    AppLockFlowTest::withTheLockOn_onAPhoneThatCantAuthenticate_theWindowIsNotSecure,
                 ) + AuthenticatorTest::class.tests(AuthenticatorTest::thePrompt_acceptsAWeakBiometricOrTheScreenLock_underTheGivenTitle) +
                     CardWidgetContentTest::class.tests(CardWidgetContentTest::content_showsOneClickableTilePerCard_withItsInitialsAndLabel),
             ),
