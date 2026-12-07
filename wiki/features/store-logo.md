@@ -29,6 +29,10 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   `ui/StoreLogoImage.kt` and `ui/LogoTreatments.kt` (`inSingleColour`, `recoloured`, `outlined`), and on the widget by `WidgetPictures`.
 - `data/repository/StoreRepository.kt` (`setLogo`), `data/photos/CardPhotos.kt` (`cropLogo`, `logoPixels`): storage, see the decision.
 - The contrast check on a new logo (#240): `StoreLogoViewModel.confirmCrop`, `preselectedTreatment` in `ui/LogoTreatments.kt`.
+- Remove background (#252, [[2026-12-07-remove-logo-background]]): the panel `ui/BackgroundRemovalScreen.kt`; the cut
+  `backgroundCut` in `ui/LogoBackground.kt`; `StoreLogoViewModel.openRemoveBackground` / `onCutTolerance` /
+  `cancelRemoveBackground` / `applyRemoveBackground` / `undoRemoveBackground` / `leave`; `CardPhotos.readLogo` /
+  `storeLogo` ([[card-photos]]); the cut runs on the `@ComputationDispatcher` (`di/DispatchersModule.kt`).
 
 ## Behaviour
 
@@ -37,8 +41,8 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   the store's initials when it has none or the logo can't load; never the store name, which a tile doesn't draw since
   #183 ([[card-list]]). It is full width, so the initials, which stop growing at a tile's size, look smaller on it than
   on a tile. TalkBack reads it as the store's name, as it reads a tile; "Every card of this store shows this logo."; **Choose image**,
-  **Use a card's photo** while a card of the store has a front photo, **Find a logo online**, and **Remove logo** while
-  it has one.
+  **Use a card's photo** while a card of the store has a front photo, **Find a logo online**, and while it has a logo
+  **Remove background** (#252, below), **Undo remove background** after it, and **Remove logo**.
 - **Choose image** opens the system photo picker (images only, no permission; the same `PicturePicker` as the card
   photos, [[card-photos]]). The pick is copied in at once (staged) and the crop screen opens on it with a square frame
   (`PhotoCropScreen(aspectRatio = 1f, zoomOutToFit = true)`). The picture can be zoomed out until it fits the square
@@ -105,6 +109,29 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   when the recoloured logo still blends in; As is otherwise. The screen then shows the saved choice. A logo whose
   pixels can't be read, or a brand colour that isn't one, is saved As is. Logos saved before are not checked again.
 - **Remove logo** clears it; the initials on colour come back and its file is deleted.
+- **Remove background** (#252, [[2026-12-07-remove-logo-background]]) cuts a plain background (a white box) away from
+  the logo. It is disabled for a logo that can't be read, or that is already transparent: more than half of the edge of
+  the box around its non-clear pixels is clear. It opens a full-screen panel over the screen, like the crop: "Remove
+  background", a square preview of the cut on the brand colour (drawn As is, each pixel sharp), "Move the slider until
+  only the logo is left.", a **Tolerance** slider (CIE76 ΔE 0–40, starting at 10; TalkBack reads "Tolerance" and the
+  value as a number) that re-cuts the preview as it moves, **Cancel** (or Back), which writes nothing, and **Apply**.
+  The preview takes the room the controls leave, so Apply is always on screen. The panel and its tolerance are in the
+  `SavedStateHandle` (`cutTolerance`), so they survive process death. The cut: the background colour is the most common
+  one among the opaque pixels along that box's edge (even without a majority); the pixels within the tolerance of it,
+  connected to the edge through such pixels or clear ones, turn clear, so a white letter inside the logo stays and the
+  clear bars of a logo framed zoomed out are passed through; the ring of pixels next to that region, within
+  tolerance + 10, keep part of their opacity, rising linearly, their colour un-mixed from the background's, so no pale
+  fringe shows on a dark tile. **Apply** (a progress bar in the panel, its controls waiting; one step that isn't
+  cancelled) keeps a copy of the logo (`CardPhotos.stagePhoto`), stores the cut as a new logo file (`storeLogo`) and
+  sets it, drawn as the contrast check (#240) chooses for it, without an Outline, as a new logo; the repository deletes
+  the original. A failure says "The picture couldn't be used. Try again.", leaves the logo as it was and deletes what it
+  wrote. **Undo remove background** then sets the copy back, drawn as the logo was (the keys `undoLogo`, `undoCut`,
+  `undoStyle`, `undoTint`, `undoOutline`, so it survives process death), while the store's logo is still that cut and the
+  copy is there; style, colour and Outline taps don't end it. A new crop, Remove logo, or leaving the screen (its Back
+  arrow, or system Back while Undo is offered) ends it and deletes the copy; a second Apply keeps only the latest step.
+  `onCleared` deletes nothing (#95): an Apply finishing after the screen is gone deletes its copy, and a process killed
+  with one kept leaves it to the photo orphan sweep ([[card-photos]]). The new-store form's slot doesn't offer it yet
+  (#252's second slice).
 - **The new-store form's slot** (#188, [[2026-11-20-other-card-scan-first]]; `CustomStoreScreen`'s `NewStoreLogoSlot`,
   `CustomStoreViewModel.onLogoPicked` / `confirmLogoCrop` / `cancelLogoCrop` / `removeLogo` / `discard`): the tile
   as typed (name, colour, logo), **Choose image** (the same picker, SVG too, and the same square crop, over the form),
@@ -127,7 +154,8 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
 - **A logo whose file is missing** is no logo, here, on the tiles and in the card screen's band, which show the initials (`CardPhotos.withoutMissing`). The
   store picker's badge isn't checked that way: a missing file fails to load, and the badge shows the initials (#186).
 - **Language:** every text is a string resource in English and Hungarian ("Bolt logója", "Kép kiválasztása",
-  "Logó keresése az interneten", "Az egész kép").
+  "Logó keresése az interneten", "Az egész kép"; for #252 "Háttér eltávolítása", "Tűrés", "Alkalmaz", "Háttér
+  visszaállítása").
 
 ## Tests
 
@@ -205,5 +233,22 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   `aNewLogoThatShows_replacingOneDrawnAnotherWay_isSavedAsIs`, `aNewLogoWhosePixelsCantBeRead_orOnABrandColourThatIsNotOne_isSavedAsIs`),
   `StoreLogoScreenTest.aNewLogoInTheBrandColour_isShownRecoloured`, `RoomStoreRepositoryTest.setLogo_aNewLogoWithATreatment_savesBoth`,
   `setLogo_aTreatmentForNoLogo_orForTheSameLogoAgain_isNotSaved`, and the `logoPixels_` tests ([[card-photos]]).
+- Remove background (#252): `ui/LogoBackgroundTest` (the cut on literal pictures, ΔE and the ramp worked out by hand);
+  `StoreLogoViewModelTest` (`aLogoOnAPlainBackground_canHaveItRemoved`, `anAlreadyTransparentLogo_orOneThatCantBeRead_hasNoBackgroundToRemove`,
+  `openingRemoveBackground_showsTheCutAtTolerance10`, `movingTheTolerance_recutsThePreview`, `theTolerance_staysWithin0And40`,
+  `cancellingRemoveBackground_closesThePanel_andChangesNothing`, `theOpenPanel_andItsTolerance_areBackAfterProcessDeath`,
+  `applying_savesTheCutAsTheLogo_drawnAsTheContrastCheckChooses_withoutTheOutline`, `applying_replacesTheOriginal_withACopyKeptForUndo`,
+  `undo_bringsTheLogoBack_drawnAsItWas`, `undo_isBackAfterProcessDeath`, `aKeptCopyThatIsGone_offersNoUndo`, `aStyleTap_keepsUndo`,
+  `aNewLogo_endsUndo_andDeletesTheKeptCopy`, `removingTheLogo_endsUndo_andDeletesTheKeptCopy`, `aLogoChangedElsewhere_endsUndo`,
+  `leaving_deletesTheKeptCopy`, `clearingTheViewModel_deletesNothing`, `anApplyFinishingAfterTheScreenIsLeft_deletesTheCopy`,
+  `whileApplying_thePanelWorks_andNothingElseStarts`, `anApplyThatFails_keepsTheLogo_andLeavesNoFile`,
+  `anApplyThatCantBeSaved_keepsTheLogo_andLeavesNoFile`, `anUndoThatFails_saysSo_andKeepsUndo`), `StoreLogoScreenTest`
+  (`aLogoOnAPlainBackground_offersRemoveBackground`, `aLogoAlreadyOnTransparency_offersRemoveBackground_disabled`,
+  `withoutALogo_thereIsNoRemoveBackground`, `removeBackground_opensThePanel_showingTheCutLogoOnTheBrandColour` (pixels,
+  seen red with the preview uncut), `theTolerance_isASlider_readOutWithItsValue_andMovingItRecuts`,
+  `cancel_closesThePanel_andKeepsTheLogo`, `systemBack_inThePanel_cancelsIt`, `apply_savesTheCutAsTheLogo_andUndoBringsTheLogoBack`,
+  `whileApplying_thePanelShowsProgress_andItsButtonsWait`, `afterApply_backDeletesTheCopyKeptForUndo`,
+  `afterApply_systemBackDeletesTheCopyKeptForUndo`, `inHungarian_theRemoveBackgroundPanel_andUndo_areTranslated`,
+  `atFontScale2_onANarrowScreen_thePanelsTextsFit`); the files in `FileCardPhotosTest` ([[card-photos]]).
 - `ui/LogoSearchTest`; the storage, sync, tile and band tests are listed on [[card-photos]], [[store-catalogue]],
   [[card-list]] and [[card-detail]].

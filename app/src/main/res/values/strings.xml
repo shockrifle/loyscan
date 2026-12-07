@@ -202,6 +202,11 @@
     <string name="find_logo_online">Find a logo online</string>
     <string name="remove_logo">Remove logo</string>
     <string name="logo_failed">The picture couldn\'t be used. Try again.</string>
+    <string name="remove_background">Remove background</string>
+    <string name="undo_remove_background">Undo remove background</string>
+    <string name="background_tolerance">Tolerance</string>
+    <string name="background_removal_hint">Move the slider until only the logo is left.</string>
+    <string name="apply">Apply</string>
     <string name="logo_picture">Logo picture</string>
     <string name="use_whole_image">Use whole image</string>
     <string name="logo">Logo</string>

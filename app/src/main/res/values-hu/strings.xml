@@ -198,6 +198,11 @@
     <string name="find_logo_online">Logó keresése az interneten</string>
     <string name="remove_logo">Logó eltávolítása</string>
     <string name="logo_failed">Nem sikerült felhasználni a képet. Próbáld újra.</string>
+    <string name="remove_background">Háttér eltávolítása</string>
+    <string name="undo_remove_background">Háttér visszaállítása</string>
+    <string name="background_tolerance">Tűrés</string>
+    <string name="background_removal_hint">Húzd a csúszkát, amíg csak a logó marad.</string>
+    <string name="apply">Alkalmaz</string>
     <string name="logo_picture">Logó képe</string>
     <string name="use_whole_image">Az egész kép</string>
     <string name="logo">Logó</string>
