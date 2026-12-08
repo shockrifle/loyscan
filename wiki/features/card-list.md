@@ -122,6 +122,22 @@ tiles, one per row in `loyalty_cards`, live-updating from Room. Sort, search and
     (`ListViewModelTest.deletingTheSelection_…`, `aFailedDelete_…`, `ListScreenTest.deletingTheSelection_…`,
     `AppNavigationTest.selectingCardsOnTheList_andDeletingThem_keepsTheOthers`). The cards' photo files are deleted
     with them ([[card-photos]]).
+  - **Reset usage** (#292) sets every selected card's `useCount` to 0 and `lastUsedAt` to null in one write
+    (`ListViewModel.resetSelectionUsage` → `LoyaltyCardRepository.resetUsages(ids)`: one `UPDATE … WHERE id IN`,
+    leaving `updatedAt` alone, as the card screen's reset does, [[card-detail]]), and the selection ends. It is offered
+    (`canResetUsage`) when a selected card has a use or a last-used date, so it also clears a stray date. The write
+    finishes even if the list is cleared meanwhile, and a second Reset while it runs is ignored, so Undo keeps the usage
+    from before the first. A failed write is logged, changes no card (the `UPDATE` is all or nothing) and keeps the
+    selection, so it can be tried again; it offers no Undo.
+    **Undo** (`ListViewModel.undo`, a `UsagesUndo` holding each card's usage before; its own instance per reset) puts
+    back each card's `useCount` and `lastUsedAt` in one transaction (`restoreUsages`): an edit made in between is
+    kept, a card deleted in between is skipped, and the selection stays ended. It is offered only when a card was
+    reset (selected cards all deleted elsewhere offer none), is replaced by another reset, and is ended by
+    `forgetUndo`, even for a reset still being written. Tests: `ListViewModelTest.canResetUsage_…`, `resettingUsage_…`,
+    `undoReset_…`, `aSelectedCardDeletedElsewhere_isNotCounted_…`, `aFailedReset_…`, `aSecondResetWhileTheFirstIsBeingWritten_…`,
+    `aResetStillRunningWhenTheListIsCleared_isStillDone`, `anotherReset_…`, `forgettingUndo_…`, `leavingTheList_…`,
+    `aFailedUndo_…`; the writes: `LoyaltyCardDaoTest.resetUsages_…`, `setUsages_…`,
+    `RoomLoyaltyCardRepositoryTest.resetUsages_…`, `restoreUsages_…`.
 - **Language** (#72): every text on the list is a string resource, in English or Hungarian by the phone's language;
   the store names and labels are the user's data and aren't translated ([[add-a-string]]). Tests:
   `ListScreenTest.inHungarian_everyTextOnTheList_isTranslated`.

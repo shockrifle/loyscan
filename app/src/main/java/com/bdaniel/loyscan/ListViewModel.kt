@@ -8,6 +8,7 @@ import com.bdaniel.loyscan.data.photos.withoutMissing
 import com.bdaniel.loyscan.data.repository.LoyaltyCardRepository
 import com.bdaniel.loyscan.data.repository.UserPreferencesRepository
 import com.bdaniel.loyscan.domain.CardSort
+import com.bdaniel.loyscan.domain.CardUsage
 import com.bdaniel.loyscan.domain.LoyaltyCard
 import com.bdaniel.loyscan.domain.search
 import com.bdaniel.loyscan.domain.sortedBy
@@ -142,8 +143,90 @@ class ListViewModel @Inject constructor(
         if (_deletion.value == Deletion.FAILED) _deletion.value = Deletion.NONE
     }
 
+    /**
+     * Whether Reset usage has anything to reset (#292): a selected card with a use or a last-used date, as on the card
+     * screen, so it also clears a stray date.
+     */
+    val canResetUsage: StateFlow<Boolean> =
+        combine(selection, cards) { selected, cards ->
+            cards.orEmpty().any { it.id in selected && (it.useCount > 0 || it.lastUsedAt != null) }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
+
+    private val _undo = MutableStateFlow<UsagesUndo?>(null)
+
+    /** What the last Reset usage cleared, for its Undo (#292); `null` once it is used, forgotten or there is none. */
+    val undo: StateFlow<UsagesUndo?> = _undo.asStateFlow()
+
+    /** A reset is being written: a second tap meanwhile is ignored, so the Undo keeps the usage from before the first. */
+    private var resettingUsage = false
+
+    /** Counts [forgetUndo]s: a reset still being written when Undo is forgotten (the list left) offers none. */
+    private var undoForgotten = 0
+
+    /**
+     * Sets the selected cards' usage to never used in one write (#292), ends the selection and offers the Undo. If the
+     * write fails, it is logged and the cards stay selected, so it can be tried again.
+     */
+    fun resetSelectionUsage() {
+        // From the saved state, as a delete takes them; cards deleted elsewhere since are skipped by the write.
+        val ids = storedSelection.value.toSet()
+        if (resettingUsage || ids.isEmpty()) return
+        resettingUsage = true
+        val forgotten = undoForgotten
+        viewModelScope.launch {
+            try {
+                // Finished even if the list is cleared meanwhile, as a delete is (#65).
+                val before = withContext(NonCancellable) { loyaltyCardRepository.resetUsages(ids) }
+                clearSelection()
+                // With every selected card gone, nothing was reset, so there is nothing to undo.
+                if (before.isNotEmpty() && forgotten == undoForgotten) _undo.value = UsagesUndo(before)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) { // a failed write mustn't crash the list, as a failed delete mustn't (#49)
+                Timber.e(e, "Couldn't reset the cards' usage")
+            } finally {
+                resettingUsage = false
+            }
+        }
+    }
+
+    /** Puts back each card's usage [undo] holds, if it is still the Undo on offer. */
+    fun undoReset(undo: UsagesUndo) {
+        if (_undo.value !== undo) return
+        _undo.value = null
+        viewModelScope.launch {
+            try {
+                withContext(NonCancellable) { loyaltyCardRepository.restoreUsages(undo.before) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Couldn't undo the usage reset")
+            }
+        }
+    }
+
+    /**
+     * Ends Undo: [undo]'s, if it is still the one on offer (its snackbar ended), or, without one, any (the list was
+     * left), a reset still being written included.
+     */
+    fun forgetUndo(undo: UsagesUndo? = null) {
+        if (undo != null && _undo.value !== undo) return
+        undoForgotten++
+        _undo.value = null
+    }
+
     private companion object {
         const val QUERY = "query"
         const val SELECTION = "selection"
     }
+}
+
+/** What Reset usage cleared on My cards, each card's usage by id, for its Undo (#292). Not a data class: each reset's Undo is its own. */
+class UsagesUndo(val before: Map<String, CardUsage>) {
+    /** How many cards were reset. */
+    val count: Int get() = before.size
 }
