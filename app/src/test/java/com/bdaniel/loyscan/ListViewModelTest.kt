@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import app.cash.turbine.test
 import com.bdaniel.loyscan.domain.CardSort
+import com.bdaniel.loyscan.domain.LoyaltyCard
 import com.bdaniel.loyscan.testing.FakeCardPhotos
 import com.bdaniel.loyscan.testing.FakeLoyaltyCardRepository
 import com.bdaniel.loyscan.testing.FakeUserPreferencesRepository
@@ -14,10 +15,15 @@ import com.bdaniel.loyscan.testing.cardId
 import com.bdaniel.loyscan.testing.keep
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import timber.log.Timber
 import java.io.IOException
+import java.time.Instant
 
 /** Example of a plain-JVM ViewModel test: fake repositories, Turbine on the exposed StateFlow. */
 class ListViewModelTest {
@@ -309,6 +315,212 @@ class ListViewModelTest {
 
         assertThat(repository.cards.value).containsExactly(berry)
         assertThat(viewModel.deletion.value).isEqualTo(Deletion.NONE)
+    }
+
+    // #292 slice 3: Reset usage for the selected cards, with Undo.
+    private val usedA = Instant.parse("2026-12-01T10:00:00Z")
+    private val usedB = Instant.parse("2026-11-20T08:30:00Z")
+    private val usedC = Instant.parse("2026-12-05T18:00:00Z")
+    private val four = aLoyaltyCard(id = cardId(11), store = aStore(id = "four", name = "Four"), useCount = 4, lastUsedAt = usedA)
+    private val none = aLoyaltyCard(id = cardId(12), store = aStore(id = "none", name = "None"), useCount = 0, lastUsedAt = null)
+    private val seven = aLoyaltyCard(id = cardId(13), store = aStore(id = "seven", name = "Seven"), useCount = 7, lastUsedAt = usedB)
+    private val unselected = aLoyaltyCard(id = cardId(14), store = aStore(id = "five", name = "Five"), useCount = 5, lastUsedAt = usedC)
+
+    private fun usages() = repository.cards.value.associate { it.id to (it.useCount to it.lastUsedAt) }
+
+    /** A ViewModel with [selected] selected, its flows followed as the screen would. */
+    private fun TestScope.selecting(vararg selected: LoyaltyCard, owner: ViewModelStore? = null): ListViewModel {
+        val viewModel = owner?.keep { viewModel() } ?: viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.selection.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.canResetUsage.collect {} }
+        selected.forEach { viewModel.toggleSelection(it.id) }
+        return viewModel
+    }
+
+    @Test
+    fun canResetUsage_isOnlyWhenASelectedCardHasAUseOrADate() = runTest {
+        val strayDate = aLoyaltyCard(id = cardId(15), store = aStore(id = "stray", name = "Stray"), useCount = 0, lastUsedAt = usedC)
+        repository.cards.value = listOf(four, none, strayDate)
+        val viewModel = selecting()
+        assertThat(viewModel.canResetUsage.value).isFalse()
+
+        viewModel.toggleSelection(none.id)
+        assertThat(viewModel.canResetUsage.value).isFalse()
+        viewModel.toggleSelection(strayDate.id)
+        assertThat(viewModel.canResetUsage.value).isTrue()
+        viewModel.clearSelection()
+        viewModel.toggleSelection(four.id)
+        assertThat(viewModel.canResetUsage.value).isTrue()
+    }
+
+    @Test
+    fun resettingUsage_zeroesTheSelectedCards_endsTheSelection_andOffersUndo() = runTest {
+        repository.cards.value = listOf(four, none, seven, unselected)
+        val viewModel = selecting(four, none, seven)
+
+        viewModel.resetSelectionUsage()
+
+        assertThat(usages()).containsExactly(
+            four.id, 0 to null, none.id, 0 to null, seven.id, 0 to null, unselected.id, 5 to usedC,
+        )
+        assertThat(viewModel.selection.value).isEmpty()
+        assertThat(viewModel.undo.value!!.count).isEqualTo(3)
+    }
+
+    @Test
+    fun undoReset_putsBackEachCardsOwnUsage_andTheSelectionStaysEnded() = runTest {
+        repository.cards.value = listOf(four, none, seven, unselected)
+        val viewModel = selecting(four, none, seven)
+        viewModel.resetSelectionUsage()
+
+        viewModel.undoReset(viewModel.undo.value!!)
+
+        assertThat(usages()).containsExactly(
+            four.id, 4 to usedA, none.id, 0 to null, seven.id, 7 to usedB, unselected.id, 5 to usedC,
+        )
+        assertThat(viewModel.undo.value).isNull()
+        assertThat(viewModel.selection.value).isEmpty()
+    }
+
+    @Test
+    fun aSelectedCardDeletedElsewhere_isNotCounted_andWithNoneLeftThereIsNoUndo() = runTest { // plan critic
+        repository.cards.value = listOf(four, seven)
+        val viewModel = selecting(four, seven)
+        repository.cards.value = listOf(four)
+
+        viewModel.resetSelectionUsage()
+
+        assertThat(viewModel.undo.value!!.count).isEqualTo(1)
+
+        viewModel.forgetUndo()
+        repository.cards.value = listOf(four.copy(useCount = 2), seven)
+        viewModel.toggleSelection(four.id)
+        repository.cards.value = listOf(seven)
+        viewModel.resetSelectionUsage()
+
+        assertThat(viewModel.undo.value).isNull()
+    }
+
+    @Test
+    fun aFailedReset_changesNothing_isLogged_offersNoUndo_andKeepsTheSelection() = runTest { // a failed write mustn't crash (#49)
+        val logged = mutableListOf<String>()
+        val tree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                logged += message
+            }
+        }
+        Timber.plant(tree)
+        try {
+            repository.resetUsageFailure = IllegalStateException("disk I/O error")
+            repository.cards.value = listOf(four, seven)
+            val viewModel = selecting(four, seven)
+
+            viewModel.resetSelectionUsage()
+
+            assertThat(usages()).containsExactly(four.id, 4 to usedA, seven.id, 7 to usedB)
+            assertThat(logged.single()).contains("disk I/O error")
+            assertThat(viewModel.undo.value).isNull()
+            assertThat(viewModel.selection.value).containsExactly(four.id, seven.id)
+
+            repository.resetUsageFailure = null
+            viewModel.resetSelectionUsage()
+
+            assertThat(usages()).containsExactly(four.id, 0 to null, seven.id, 0 to null)
+        } finally {
+            Timber.uproot(tree)
+        }
+    }
+
+    @Test
+    fun aSecondResetWhileTheFirstIsBeingWritten_isIgnored_soUndoPutsBackTheOriginals() = runTest { // a double tap
+        val gate = CompletableDeferred<Unit>()
+        repository.resetUsageGate = gate
+        repository.cards.value = listOf(four, seven)
+        val viewModel = selecting(four, seven)
+
+        viewModel.resetSelectionUsage()
+        viewModel.resetSelectionUsage()
+        gate.complete(Unit)
+        viewModel.undoReset(viewModel.undo.value!!)
+
+        assertThat(usages()).containsExactly(four.id, 4 to usedA, seven.id, 7 to usedB)
+    }
+
+    @Test
+    fun aResetStillRunningWhenTheListIsCleared_isStillDone() = runTest { // as a delete is (#65)
+        val gate = CompletableDeferred<Unit>()
+        repository.resetUsageGate = gate
+        repository.cards.value = listOf(four, seven)
+        val owner = ViewModelStore()
+        val viewModel = selecting(four, owner = owner)
+        viewModel.resetSelectionUsage()
+
+        owner.clear()
+        gate.complete(Unit)
+
+        assertThat(usages()).containsExactly(four.id, 0 to null, seven.id, 7 to usedB)
+    }
+
+    @Test
+    fun anotherReset_replacesTheUndo_andTheFirstOnesEndingLeavesIt() = runTest {
+        repository.cards.value = listOf(four, seven)
+        val viewModel = selecting(four)
+        viewModel.resetSelectionUsage()
+        val first = viewModel.undo.value!!
+
+        viewModel.toggleSelection(seven.id)
+        viewModel.resetSelectionUsage()
+        val second = viewModel.undo.value!!
+        viewModel.forgetUndo(first)
+        viewModel.undoReset(first)
+
+        assertThat(second).isNotSameInstanceAs(first)
+        assertThat(viewModel.undo.value).isSameInstanceAs(second)
+        assertThat(usages()).containsExactly(four.id, 0 to null, seven.id, 0 to null)
+        viewModel.undoReset(second)
+        assertThat(usages()).containsExactly(four.id, 0 to null, seven.id, 7 to usedB)
+    }
+
+    @Test
+    fun forgettingUndo_endsIt_andAnUndoOfAForgottenResetDoesNothing() = runTest { // the snackbar ended
+        repository.cards.value = listOf(four)
+        val viewModel = selecting(four)
+        viewModel.resetSelectionUsage()
+        val offered = viewModel.undo.value!!
+
+        viewModel.forgetUndo(offered)
+        viewModel.undoReset(offered)
+
+        assertThat(viewModel.undo.value).isNull()
+        assertThat(usages()).containsExactly(four.id, 0 to null)
+    }
+
+    @Test
+    fun leavingTheList_forgetsUndo_evenOfAResetStillBeingWritten() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        repository.resetUsageGate = gate
+        repository.cards.value = listOf(four)
+        val viewModel = selecting(four)
+        viewModel.resetSelectionUsage()
+
+        viewModel.forgetUndo()
+        gate.complete(Unit)
+
+        assertThat(usages()).containsExactly(four.id, 0 to null)
+        assertThat(viewModel.undo.value).isNull()
+    }
+
+    @Test
+    fun aFailedUndo_isLogged_andDoesNotCrash() = runTest {
+        repository.restoreUsageFailure = IllegalStateException("disk I/O error")
+        repository.cards.value = listOf(four)
+        val viewModel = selecting(four)
+        viewModel.resetSelectionUsage()
+
+        viewModel.undoReset(viewModel.undo.value!!)
+
+        assertThat(viewModel.undo.value).isNull()
+        assertThat(usages()).containsExactly(four.id, 0 to null)
     }
 
     @Test
