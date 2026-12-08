@@ -1,5 +1,6 @@
 package com.bdaniel.loyscan.data.repository
 
+import com.bdaniel.loyscan.data.local.db.dao.CardUsageRow
 import com.bdaniel.loyscan.data.local.db.dao.LoyaltyCardDao
 import com.bdaniel.loyscan.data.mapper.toDomainModel
 import com.bdaniel.loyscan.data.mapper.toEdit
@@ -31,6 +32,12 @@ class RoomLoyaltyCardRepository @Inject constructor(
 
     override suspend fun restoreUsage(id: String, usage: CardUsage) =
         loyaltyCardDao.setUsage(id, usage.useCount, usage.lastUsedAt)
+
+    override suspend fun resetUsages(ids: Set<String>): Map<String, CardUsage> =
+        loyaltyCardDao.resetUsages(ids).mapValues { (_, usage) -> CardUsage(usage.useCount, usage.lastUsedAt) }
+
+    override suspend fun restoreUsages(usages: Map<String, CardUsage>) =
+        loyaltyCardDao.setUsages(usages.mapValues { (_, usage) -> CardUsageRow(usage.useCount, usage.lastUsedAt) })
 
     override suspend fun add(card: LoyaltyCard) = loyaltyCardDao.insert(card.toEntity())
 

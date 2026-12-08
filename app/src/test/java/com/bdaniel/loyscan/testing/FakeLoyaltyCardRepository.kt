@@ -38,16 +38,16 @@ class FakeLoyaltyCardRepository(
     /** When set, [recordUse] throws it instead of counting, as a failed Room write does (#292). */
     var recordUseFailure: Exception? = null
 
-    /** When set, [resetUsage] throws it instead of resetting (#292). */
+    /** When set, [resetUsage] and [resetUsages] throw it instead of resetting (#292). */
     var resetUsageFailure: Exception? = null
 
-    /** When set, [resetUsage] suspends until it completes, before writing. */
+    /** When set, [resetUsage] and [resetUsages] suspend until it completes, before writing. */
     var resetUsageGate: CompletableDeferred<Unit>? = null
 
-    /** When set, [restoreUsage] throws it instead of writing (#292). */
+    /** When set, [restoreUsage] and [restoreUsages] throw it instead of writing (#292). */
     var restoreUsageFailure: Exception? = null
 
-    /** When set, [restoreUsage] suspends until it completes, before writing. */
+    /** When set, [restoreUsage] and [restoreUsages] suspend until it completes, before writing. */
     var restoreUsageGate: CompletableDeferred<Unit>? = null
 
     /** When set, [add] suspends until it completes, as a Room insert in progress does. */
@@ -106,6 +106,21 @@ class FakeLoyaltyCardRepository(
         restoreUsageGate?.await()
         restoreUsageFailure?.let { throw it }
         cards.value = cards.value.map { if (it.id == id) it.copy(useCount = usage.useCount, lastUsedAt = usage.lastUsedAt) else it }
+    }
+
+    /** Like the Room repository: each card's usage before, by id, unknown ids skipped; a failure changes no card. */
+    override suspend fun resetUsages(ids: Set<String>): Map<String, CardUsage> {
+        resetUsageGate?.await()
+        resetUsageFailure?.let { throw it }
+        val before = cards.value.filter { it.id in ids }.associate { it.id to CardUsage(it.useCount, it.lastUsedAt) }
+        cards.value = cards.value.map { if (it.id in ids) it.copy(useCount = 0, lastUsedAt = null) else it }
+        return before
+    }
+
+    override suspend fun restoreUsages(usages: Map<String, CardUsage>) {
+        restoreUsageGate?.await()
+        restoreUsageFailure?.let { throw it }
+        cards.value = cards.value.map { card -> usages[card.id]?.let { card.copy(useCount = it.useCount, lastUsedAt = it.lastUsedAt) } ?: card }
     }
 
     override suspend fun add(card: LoyaltyCard) {
