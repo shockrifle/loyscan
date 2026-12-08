@@ -174,6 +174,96 @@ class LoyaltyCardDaoTest {
     }
 
     @Test
+    fun resetUsages_zeroesThoseCardsOnly_andReturnsEachOnesUsageBefore() = runTest { // #292: Reset usage on My cards
+        db.storeDao().insert(aStoreEntity())
+        val usedA = Instant.parse("2026-04-04T00:00:00.004Z")
+        val usedB = Instant.parse("2026-05-05T00:00:00.005Z")
+        val usedC = Instant.parse("2026-06-06T00:00:00.006Z")
+        dao.insert(aLoyaltyCardEntity(id = cardId(1), useCount = 4, lastUsedAt = usedA))
+        dao.insert(aLoyaltyCardEntity(id = cardId(2), useCount = 0, lastUsedAt = null))
+        dao.insert(aLoyaltyCardEntity(id = cardId(3), useCount = 7, lastUsedAt = usedB))
+        dao.insert(aLoyaltyCardEntity(id = cardId(4), useCount = 5, lastUsedAt = usedC))
+
+        val before = dao.resetUsages(setOf(cardId(1), cardId(2), cardId(3), cardId(99)))
+
+        assertThat(before).containsExactly(
+            cardId(1), CardUsageRow(4, usedA),
+            cardId(2), CardUsageRow(0, null),
+            cardId(3), CardUsageRow(7, usedB),
+        )
+        assertThat(usages()).containsExactly(
+            cardId(1), CardUsageRow(0, null),
+            cardId(2), CardUsageRow(0, null),
+            cardId(3), CardUsageRow(0, null),
+            cardId(4), CardUsageRow(5, usedC),
+        )
+    }
+
+    @Test
+    fun resetUsages_leavesUpdatedAtAndTheRestOfTheRowAlone() = runTest { // #292: a reset isn't an edit of the card
+        db.storeDao().insert(aStoreEntity())
+        val stored = aLoyaltyCardEntity(id = cardId(1), label = "Gold card", useCount = 3, updatedAt = Instant.parse("2026-03-03T00:00:00Z"))
+        dao.insert(stored)
+
+        dao.resetUsages(setOf(cardId(1)))
+
+        assertThat(dao.getByIdWithStore(cardId(1)).first()!!.loyaltyCard).isEqualTo(stored.copy(useCount = 0, lastUsedAt = null))
+    }
+
+    @Test
+    fun resetUsages_whenOneRowFails_changesNoCardAtAll() = runTest { // #292: one write, all or nothing
+        db.storeDao().insert(aStoreEntity())
+        val used = Instant.parse("2026-04-04T00:00:00.004Z")
+        dao.insert(aLoyaltyCardEntity(id = cardId(1), useCount = 4, lastUsedAt = used))
+        dao.insert(aLoyaltyCardEntity(id = cardId(2), useCount = 7, lastUsedAt = used))
+        failUpdatesOf(cardId(2))
+
+        val failure = runCatching { dao.resetUsages(setOf(cardId(1), cardId(2))) }.exceptionOrNull()
+
+        assertThat(failure).isNotNull()
+        assertThat(usages()).containsExactly(cardId(1), CardUsageRow(4, used), cardId(2), CardUsageRow(7, used))
+    }
+
+    @Test
+    fun setUsages_writesEachCardsOwn_andSkipsAnUnknownCard() = runTest { // #292: Undo of a reset on My cards
+        db.storeDao().insert(aStoreEntity())
+        val stored = aLoyaltyCardEntity(id = cardId(1), label = "Gold card", useCount = 0, lastUsedAt = null)
+        dao.insert(stored)
+        dao.insert(aLoyaltyCardEntity(id = cardId(2), useCount = 0, lastUsedAt = null))
+        val usedA = Instant.parse("2026-04-04T00:00:00.004Z")
+
+        dao.setUsages(mapOf(cardId(1) to CardUsageRow(4, usedA), cardId(2) to CardUsageRow(7, null), cardId(99) to CardUsageRow(1, usedA)))
+
+        assertThat(dao.getByIdWithStore(cardId(1)).first()!!.loyaltyCard).isEqualTo(stored.copy(useCount = 4, lastUsedAt = usedA))
+        assertThat(usages()).containsExactly(cardId(1), CardUsageRow(4, usedA), cardId(2), CardUsageRow(7, null))
+    }
+
+    @Test
+    fun setUsages_whenOneRowFails_putsBackNone() = runTest { // #292: one write, all or nothing
+        db.storeDao().insert(aStoreEntity())
+        dao.insert(aLoyaltyCardEntity(id = cardId(1), useCount = 0, lastUsedAt = null))
+        dao.insert(aLoyaltyCardEntity(id = cardId(2), useCount = 0, lastUsedAt = null))
+        failUpdatesOf(cardId(2))
+        val used = Instant.parse("2026-04-04T00:00:00.004Z")
+
+        val failure = runCatching { dao.setUsages(mapOf(cardId(1) to CardUsageRow(4, used), cardId(2) to CardUsageRow(7, used))) }.exceptionOrNull()
+
+        assertThat(failure).isNotNull()
+        assertThat(usages()).containsExactly(cardId(1), CardUsageRow(0, null), cardId(2), CardUsageRow(0, null))
+    }
+
+    /** Every card's usage by id, as stored. */
+    private suspend fun usages() =
+        dao.getAllWithStore().first().associate { it.loyaltyCard.id to CardUsageRow(it.loyaltyCard.useCount, it.loyaltyCard.lastUsedAt) }
+
+    /** Makes SQLite abort any update of card [id]'s row, as a failing disk would part-way through a write. */
+    private fun failUpdatesOf(id: String) {
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_update BEFORE UPDATE ON loyalty_cards WHEN OLD.id = '$id' BEGIN SELECT RAISE(ABORT, 'disk I/O error'); END"
+        )
+    }
+
+    @Test
     fun updateEdit_writesTheEditedColumns_andLeavesTheRestAsStored() = runTest { // #8
         db.storeDao().insert(aStoreEntity(id = "first"))
         db.storeDao().insert(aStoreEntity(id = "second"))

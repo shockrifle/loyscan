@@ -24,6 +24,15 @@ interface LoyaltyCardRepository {
     /** Puts back a card's usage, e.g. the one [resetUsage] returned; the rest of the row stays as stored. */
     suspend fun restoreUsage(id: String, usage: CardUsage)
 
+    /**
+     * Sets these cards' usage to never used, in one write (#292: Reset usage on My cards; all or none) that leaves
+     * `updatedAt` alone, and returns each one's usage before, by id, for an Undo. Unknown ids are skipped.
+     */
+    suspend fun resetUsages(ids: Set<String>): Map<String, CardUsage>
+
+    /** Puts back each card's usage, e.g. what [resetUsages] returned, in one write. A card gone since is skipped. */
+    suspend fun restoreUsages(usages: Map<String, CardUsage>)
+
     /** Saves a new card. Its store must already exist. */
     suspend fun add(card: LoyaltyCard)
 

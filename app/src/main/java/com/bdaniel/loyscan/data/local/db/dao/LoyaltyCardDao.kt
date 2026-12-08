@@ -40,6 +40,9 @@ data class LoyaltyCardEdit(
 /** A card's usage columns, as stored (#292). */
 data class CardUsageRow(val useCount: Int, val lastUsedAt: Instant?)
 
+/** A card's id and usage columns, as stored (#292). */
+data class CardUsageIdRow(val id: String, val useCount: Int, val lastUsedAt: Instant?)
+
 /** A card's photo names, as stored (#10). */
 data class CardPhotoNames(val frontPhotoPath: String?, val backPhotoPath: String?) {
     val names: List<String> get() = listOfNotNull(frontPhotoPath, backPhotoPath)
@@ -97,6 +100,30 @@ interface LoyaltyCardDao {
         val before = usageOf(id) ?: return null
         setUsage(id, useCount = 0, lastUsedAt = null)
         return before
+    }
+
+    @Query("SELECT id, useCount, lastUsedAt FROM loyalty_cards WHERE id IN (:ids)")
+    suspend fun usagesOf(ids: Set<String>): List<CardUsageIdRow>
+
+    // One statement: SQLite writes every row or, if one fails, none.
+    @Query("UPDATE loyalty_cards SET useCount = 0, lastUsedAt = NULL WHERE id IN (:ids)")
+    suspend fun clearUsages(ids: Set<String>)
+
+    /**
+     * Sets these cards' usage to never used in one write (#292: Reset usage on My cards) and returns each one's usage
+     * before, by id. Unknown ids are skipped. Like [recordUse], it leaves `updatedAt` alone.
+     */
+    @Transaction
+    suspend fun resetUsages(ids: Set<String>): Map<String, CardUsageRow> {
+        val before = usagesOf(ids).associate { it.id to CardUsageRow(it.useCount, it.lastUsedAt) }
+        clearUsages(ids)
+        return before
+    }
+
+    /** Writes each card's usage as given, all or none (#292: Undo of a reset on My cards). Unknown ids are skipped. */
+    @Transaction
+    suspend fun setUsages(usages: Map<String, CardUsageRow>) {
+        usages.forEach { (id, usage) -> setUsage(id, usage.useCount, usage.lastUsedAt) }
     }
 
     /** Every card's row, once: what a backup reads (#19). */

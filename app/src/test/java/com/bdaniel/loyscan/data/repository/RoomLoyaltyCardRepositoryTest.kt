@@ -132,6 +132,35 @@ class RoomLoyaltyCardRepositoryTest {
     }
 
     @Test
+    fun resetUsages_readsBackAsNeverUsed_andReturnsEachCardsUsageBefore() = runTest { // #292: Reset usage on My cards
+        val other = aLoyaltyCard(id = cardId(4), store = store, label = "Other card")
+        repository.add(other)
+        repository.recordUse(cardId(3))
+        repository.recordUse(cardId(3))
+
+        val before = repository.resetUsages(setOf(cardId(3), cardId(4), cardId(9)))
+
+        assertThat(before).containsExactly(cardId(3), CardUsage(useCount = 2, lastUsedAt = NOW), cardId(4), CardUsage(useCount = 0, lastUsedAt = null))
+        assertThat(repository.getAllWithStore().first()).containsExactly(card.copy(useCount = 0, lastUsedAt = null), other)
+    }
+
+    @Test
+    fun restoreUsages_putsBackEachCardsOwn_keepsAnEditInBetween_andSkipsADeletedCard() = runTest { // #292: Undo
+        val other = aLoyaltyCard(id = cardId(4), store = store, label = "Other card")
+        repository.add(other)
+        repository.recordUse(cardId(3))
+        repository.recordUse(cardId(4))
+        repository.recordUse(cardId(4))
+        val before = repository.resetUsages(setOf(cardId(3), cardId(4)))
+        repository.update(card.copy(label = "Silver card"))
+        repository.delete(cardId(4))
+
+        repository.restoreUsages(before)
+
+        assertThat(repository.getAllWithStore().first()).containsExactly(card.copy(label = "Silver card", useCount = 1, lastUsedAt = NOW))
+    }
+
+    @Test
     fun add_storesTheCard_andItReadsBackWithItsStore() = runTest {
         val added = aLoyaltyCard(id = cardId(4), store = store, label = null, number = "5901234123457", scannedFormat = BarcodeFormat.EAN_13, showPhotoOnList = true, showPhotoOnWidget = true)
 
