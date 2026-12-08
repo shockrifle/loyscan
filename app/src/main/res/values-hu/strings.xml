@@ -261,4 +261,9 @@
     <string name="reset_usage">Használat nullázása</string>
     <string name="usage_reset">Használat nullázva</string>
     <string name="undo">Visszavonás</string>
+    <string name="more_options">További lehetőségek</string>
+    <plurals name="usage_reset_cards">
+        <item quantity="one">Használat nullázva</item>
+        <item quantity="other">%d kártya használata nullázva</item>
+    </plurals>
 </resources>

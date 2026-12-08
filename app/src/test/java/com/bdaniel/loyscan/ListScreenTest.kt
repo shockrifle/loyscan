@@ -41,6 +41,8 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -83,6 +85,7 @@ import kotlin.math.abs
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.onAllNodesWithTag
 import java.io.File
+import java.time.Instant
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
@@ -1039,6 +1042,122 @@ class ListScreenTest {
         assertThat(tile.positionInRoot.y + tile.size.height).isAtMost(grid.bottom)
     }
 
+    // #292 slice 3: Reset usage for the selected cards, with an Undo snackbar.
+    private val usedA = Instant.parse("2026-12-01T10:00:00Z")
+    private val usedB = Instant.parse("2026-11-20T08:30:00Z")
+    private val four = aLoyaltyCard(id = cardId(1), store = aStore(id = "apple", name = "Apple"), useCount = 4, lastUsedAt = usedA)
+    private val none = aLoyaltyCard(id = cardId(2), store = aStore(id = "berry", name = "Berry"), useCount = 0, lastUsedAt = null)
+    private val seven = aLoyaltyCard(id = cardId(3), store = aStore(id = "cherry", name = "Cherry"), useCount = 7, lastUsedAt = usedB)
+
+    private fun FakeLoyaltyCardRepository.usages() = cards.value.associate { it.store.name to (it.useCount to it.lastUsedAt) }
+
+    private fun resetUsage() {
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Reset usage").performClick()
+    }
+
+    @Test
+    fun resetUsage_isInMoreOptions_whileSelecting_andDisabledWhenNoSelectedCardHasAUseOrADate() {
+        setScreen(none, four)
+        composeRule.onNodeWithContentDescription("More options").assertDoesNotExist()
+
+        tile("Berry").performTouchInput { longClick() }
+        composeRule.onNodeWithContentDescription("More options")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+
+        composeRule.onNodeWithText("Reset usage").assertIsNotEnabled()
+    }
+
+    @Test
+    fun resetUsage_isEnabled_byASelectedCardWithOnlyAStrayDate() { // as on the card screen: it clears the date
+        val strayDate = none.copy(lastUsedAt = usedA)
+        setScreen(strayDate)
+        tile("Berry").performTouchInput { longClick() }
+
+        composeRule.onNodeWithContentDescription("More options").performClick()
+
+        composeRule.onNodeWithText("Reset usage").assertIsEnabled()
+    }
+
+    @Test
+    fun resetUsage_zeroesTheSelectedCards_endsTheSelection_andTheSnackbarsUndoPutsThemBack() {
+        val repository = FakeLoyaltyCardRepository(listOf(four, none, seven))
+        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        tile("Apple").performTouchInput { longClick() }
+        tile("Berry").performClick()
+        tile("Cherry").performClick()
+
+        resetUsage()
+
+        assertThat(repository.usages()).containsExactly("Apple", 0 to null, "Berry", 0 to null, "Cherry", 0 to null)
+        composeRule.onNodeWithText("My Cards").assertIsDisplayed()
+        composeRule.onNodeWithText("Usage reset for 3 cards").assertIsDisplayed()
+        composeRule.onNodeWithText("Undo").performClick()
+
+        assertThat(repository.usages()).containsExactly("Apple", 4 to usedA, "Berry", 0 to null, "Cherry", 7 to usedB)
+        composeRule.onNodeWithText("Usage reset for 3 cards").assertDoesNotExist()
+        composeRule.onNodeWithText("My Cards").assertIsDisplayed()
+        listOf("Apple", "Berry", "Cherry").forEach { tile(it).assert(isNotSelected()) }
+    }
+
+    @Test
+    fun resettingOneCard_saysUsageReset() {
+        setScreen(four)
+        tile("Apple").performTouchInput { longClick() }
+
+        resetUsage()
+
+        composeRule.onNodeWithText("Usage reset").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFailedReset_keepsTheSelection_andShowsNoSnackbar() {
+        val repository = FakeLoyaltyCardRepository(listOf(four, seven))
+        repository.resetUsageFailure = IllegalStateException("disk I/O error")
+        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        tile("Apple").performTouchInput { longClick() }
+        tile("Cherry").performClick()
+
+        resetUsage()
+
+        composeRule.onNodeWithText("2 selected").assertIsDisplayed()
+        composeRule.onNodeWithText("Usage reset for 2 cards").assertDoesNotExist()
+        assertThat(repository.usages()).containsExactly("Apple", 4 to usedA, "Cherry", 7 to usedB)
+    }
+
+    @Test
+    fun theUndoSnackbarEnding_forgetsUndo() {
+        val viewModel = ListViewModel(FakeLoyaltyCardRepository(listOf(four)), FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos())
+        setScreen(viewModel = viewModel)
+        tile("Apple").performTouchInput { longClick() }
+        resetUsage()
+        composeRule.onNodeWithText("Usage reset").assertIsDisplayed()
+
+        composeRule.mainClock.advanceTimeBy(SNACKBAR_LONG_MS + 1_000)
+
+        composeRule.onNodeWithText("Usage reset").assertDoesNotExist()
+        assertThat(viewModel.undo.value).isNull()
+    }
+
+    @Test
+    fun leavingTheList_forgetsUndo() { // a card opened while the snackbar shows
+        val repository = FakeLoyaltyCardRepository(listOf(four, seven))
+        val showList = setListInNavigation(repository)
+        tile("Apple").performTouchInput { longClick() }
+        resetUsage()
+        composeRule.onNodeWithText("Usage reset").assertIsDisplayed()
+
+        tile("Cherry").performClick()
+        composeRule.waitForIdle()
+        assertThat(showList.value).isFalse()
+        showList.value = true
+        composeRule.waitForIdle()
+
+        tile("Apple").assertIsDisplayed()
+        composeRule.onNodeWithText("Usage reset").assertDoesNotExist()
+    }
+
     /** "Store 01" to "Store 20", most used first. */
     private fun cardsByUse() =
         (1..20).map { aLoyaltyCard(id = cardId(it), store = aStore(name = "Store %02d".format(it)), useCount = 21 - it) }
@@ -1086,11 +1205,24 @@ class ListScreenTest {
     @Config(qualifiers = "+hu")
     fun inHungarian_everyTextOnTheList_isTranslated() { // #72
         val repository = FakeLoyaltyCardRepository(
-            listOf(aLoyaltyCard(id = cardId(1), store = aStore(name = "Apple"), label = "Work"), aLoyaltyCard(id = cardId(2), store = aStore(name = "Berry"))),
+            listOf(
+                aLoyaltyCard(id = cardId(1), store = aStore(name = "Apple"), label = "Work", useCount = 2),
+                aLoyaltyCard(id = cardId(2), store = aStore(name = "Berry"), useCount = 1),
+            ),
         )
         setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
         val shown = ShownTexts(composeRule)
         shown.collect()
+
+        // #292: Reset usage for 2 cards, from More options, and its Undo snackbar.
+        composeRule.onNodeWithText("Work").performTouchInput { longClick() }
+        tile("Berry").performClick()
+        composeRule.onNodeWithContentDescription("További lehetőségek").performClick()
+        shown.collect()
+        composeRule.onNodeWithText("Használat nullázása").performClick()
+        composeRule.onNodeWithText("2 kártya használata nullázva").assertIsDisplayed()
+        shown.collect()
+        composeRule.onNodeWithText("Visszavonás").performClick()
 
         composeRule.onNodeWithContentDescription("Rendezés").performClick()
         shown.collect()
@@ -1116,6 +1248,7 @@ class ListScreenTest {
         shown.assertSeen(
             "Kártyáim", "Keresés a kártyák között", "Nincs ilyen kártya: „xyz”", "1 kijelölve", "Törlöd ezt a kártyát?",
             "2 kijelölve", "Törlöd a kijelölt 2 kártyát?", "Nem sikerült törölni a kártyákat. Próbáld újra.", "Kijelölés", "Beállítások",
+            "További lehetőségek", "Használat nullázása", "2 kártya használata nullázva", "Visszavonás",
         )
         shown.assertEveryTextIsTranslated("Apple", "Work", "Berry", "A", "B", "Apple, Work", "xyz")
     }
@@ -1161,4 +1294,9 @@ class ListScreenTest {
 
     /** Two tiles share a row of the grid, so the first one is the one on the left. */
     private fun left(store: String) = tile(store).fetchSemanticsNode().boundsInRoot.left
+
+    private companion object {
+        /** `SnackbarDuration.Long` without accessibility services. */
+        const val SNACKBAR_LONG_MS = 10_000L
+    }
 }

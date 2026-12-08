@@ -147,7 +147,8 @@ UUID string.
   the snackbar ends, when the screen is left (Edit covers it: a `DisposableEffect` unless
   `isChangingConfigurations`), a reset still being written then included, or when another Reset replaces it; while
   scan mode is open the snackbar waits, as "Card added" does. A failed reset or Undo is logged, not a crash (#49).
-  The card then sorts as never used ([[card-list]]). Tests: `LoyaltyCardDaoTest.resetUsage_…`, `setUsage_…`;
+  The card then sorts as never used ([[card-list]]). The same reset, for several cards at once, is in My cards'
+  multi-select (More options → Reset usage, [[card-list]]). Tests: `LoyaltyCardDaoTest.resetUsage_…`, `setUsage_…`;
   `RoomLoyaltyCardRepositoryTest.resetUsage_readsBackAsNeverUsed_andReturnsTheUsageBefore`,
   `restoreUsage_putsBackBothColumns_andKeepsAnEditMadeInBetween`; `DetailViewModelTest.resetUsage_zeroesTheCard_andOffersUndoOfTheUsageBefore`,
   `undoReset_putsBackTheUsageBefore_andEndsUndo`, `aSecondReset_replacesTheUndo_andTheFirstOnesEndingLeavesIt`,

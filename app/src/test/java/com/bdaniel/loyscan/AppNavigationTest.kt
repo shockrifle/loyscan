@@ -250,6 +250,44 @@ class AppNavigationTest {
     }
 
     @Test
+    fun resettingTheSelectedCardsUsage_survivesARotation_andUndoStillPutsItBack() { // #292 slice 3
+        val id = runBlocking { cardRepository.getAllWithStore().first().single().id }
+        val lastUsed = Instant.parse("2026-12-01T10:00:00Z")
+        runBlocking { cardRepository.restoreUsage(id, CardUsage(useCount = 4, lastUsedAt = lastUsed)) }
+        waitForText("Gold card")
+        composeRule.onNodeWithText("Gold card").performTouchInput { longClick() }
+
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Reset usage").performClick()
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { goldCardUses == 0 }
+        composeRule.activityRule.scenario.recreate()
+        waitForText("Usage reset")
+        composeRule.onNodeWithText("Undo").performClick()
+
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { goldCardUses == 4 }
+        assertThat(runBlocking { cardRepository.getAllWithStore().first().single() }.lastUsedAt).isEqualTo(lastUsed)
+    }
+
+    @Test
+    fun leavingTheListForSettings_forgetsTheUsageResetsUndo() { // #292 slice 3
+        val id = runBlocking { cardRepository.getAllWithStore().first().single().id }
+        runBlocking { cardRepository.restoreUsage(id, CardUsage(useCount = 4, lastUsedAt = Instant.parse("2026-12-01T10:00:00Z"))) }
+        waitForText("Gold card")
+        composeRule.onNodeWithText("Gold card").performTouchInput { longClick() }
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Reset usage").performClick()
+        waitForText("Usage reset")
+
+        composeRule.onNodeWithContentDescription("Settings").performClick()
+        waitForText("About")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForText("Gold card")
+
+        composeRule.onNodeWithText("Usage reset").assertDoesNotExist()
+        assertThat(goldCardUses).isEqualTo(0)
+    }
+
+    @Test
     fun onAPhone_onlyTheCardRotates() { // #63
         waitForText("Gold card")
         assertThat(requestedOrientation).isEqualTo(SCREEN_ORIENTATION_PORTRAIT)
