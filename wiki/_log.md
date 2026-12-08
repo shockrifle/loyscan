@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-08 · review of PR #307: a snackbar that ends while a second reset is written no longer cancels that reset's Undo, on the card screen and My cards · [[card-detail]], [[card-list]] · #292
 - 2026-12-08 · Reset usage in My cards' selection bar (More options) with an Undo snackbar, forgotten on leaving the list · [[card-list]], [[card-detail]] · #292 slice 3
 - 2026-12-08 · My cards' ViewModel resets the selected cards' usage in one write, ends the selection and offers an Undo of each card's own usage · [[card-list]] · #292 slice 3
 - 2026-12-08 · the repository resets several cards' usage in one write (returning each one's usage before) and restores them in one transaction; a trigger fails a DAO write part-way · [[architecture]], [[tdd]] · #292 slice 3

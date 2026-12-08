@@ -164,7 +164,7 @@ class ListViewModel @Inject constructor(
     /** A reset is being written: a second tap meanwhile is ignored, so the Undo keeps the usage from before the first. */
     private var resettingUsage = false
 
-    /** Counts [forgetUndo]s: a reset still being written when Undo is forgotten (the list left) offers none. */
+    /** Counts the times the list was left ([forgetUndo] without an Undo): a reset still being written then offers none. */
     private var undoForgotten = 0
 
     /**
@@ -214,7 +214,11 @@ class ListViewModel @Inject constructor(
      * left), a reset still being written included.
      */
     fun forgetUndo(undo: UsagesUndo? = null) {
-        if (undo != null && _undo.value !== undo) return
+        if (undo != null) {
+            // Only that snackbar's end: a reset being written meanwhile still offers its own Undo (review of PR #307).
+            if (_undo.value === undo) _undo.value = null
+            return
+        }
         undoForgotten++
         _undo.value = null
     }

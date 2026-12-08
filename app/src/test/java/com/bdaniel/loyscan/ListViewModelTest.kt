@@ -482,6 +482,24 @@ class ListViewModelTest {
     }
 
     @Test
+    fun theFirstSnackbarEnding_whileASecondResetIsWritten_leavesTheSecondItsUndo() = runTest { // review of PR #307
+        repository.cards.value = listOf(four, seven)
+        val viewModel = selecting(four)
+        viewModel.resetSelectionUsage()
+        val first = viewModel.undo.value!!
+        val gate = CompletableDeferred<Unit>()
+        repository.resetUsageGate = gate
+
+        viewModel.toggleSelection(seven.id)
+        viewModel.resetSelectionUsage()
+        viewModel.forgetUndo(first) // the first snackbar times out while the second reset is being written
+        gate.complete(Unit)
+
+        viewModel.undoReset(viewModel.undo.value!!)
+        assertThat(usages()).containsExactly(four.id, 0 to null, seven.id, 7 to usedB)
+    }
+
+    @Test
     fun forgettingUndo_endsIt_andAnUndoOfAForgottenResetDoesNothing() = runTest { // the snackbar ended
         repository.cards.value = listOf(four)
         val viewModel = selecting(four)
