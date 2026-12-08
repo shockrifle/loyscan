@@ -134,6 +134,8 @@ fun CardFormScreen(
             return@Scaffold
         }
         val problem = problemText(state.check, store.name)
+        // Once saving has started the ViewModel refuses these changes (#70), so their controls say so.
+        val editable = !state.saving && state.savedCardId == null
         Column(
             Modifier.padding(innerPadding).verticalScroll(rememberScrollState()).padding(Spacing.l),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
@@ -142,7 +144,9 @@ fun CardFormScreen(
                 StoreDot(store, STORE_DOT_LARGE)
                 Text(store.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 if (state.otherStores.isNotEmpty()) {
-                    TextButton(onClick = { choosingStore = true }) { Text(stringResource(R.string.change_store)) }
+                    TextButton(onClick = { choosingStore = true }, enabled = editable) {
+                        Text(stringResource(R.string.change_store))
+                    }
                 }
             }
             val shownAs = state.shownAs?.let { stringResource(R.string.barcode_shown_as, it) }
@@ -164,13 +168,17 @@ fun CardFormScreen(
                 ),
             )
             if (!state.numberEditable) {
-                TextButton(onClick = viewModel::typeNumberInstead) { Text(stringResource(R.string.type_number_instead)) }
+                TextButton(onClick = viewModel::typeNumberInstead, enabled = editable) {
+                    Text(stringResource(R.string.type_number_instead))
+                }
             }
             if (state.suggestedStores.isNotEmpty()) {
                 Column {
                     Text(stringResource(R.string.looks_like_card_from), style = MaterialTheme.typography.bodyMedium)
                     state.suggestedStores.forEach { suggested ->
-                        TextButton(onClick = { viewModel.switchStore(suggested.id) }) { Text(suggested.name) }
+                        TextButton(onClick = { viewModel.switchStore(suggested.id) }, enabled = editable) {
+                            Text(suggested.name)
+                        }
                     }
                 }
             }
@@ -184,7 +192,7 @@ fun CardFormScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } else {
-                    BarcodeTypeSelector(format, state.barcodeFormatChoices, viewModel::onBarcodeFormatChange)
+                    BarcodeTypeSelector(format, state.barcodeFormatChoices, editable, viewModel::onBarcodeFormatChange)
                 }
             }
             OutlinedTextField(
@@ -229,17 +237,16 @@ fun CardFormScreen(
                 }
             }
             if (state.frontPhoto != null) {
-                val canToggle = !state.saving && state.savedCardId == null
                 PhotoSwitch(
                     text = stringResource(R.string.show_photo_on_list),
                     checked = state.showPhotoOnList,
-                    enabled = canToggle,
+                    enabled = editable,
                     onCheckedChange = viewModel::onShowPhotoOnListChange,
                 )
                 PhotoSwitch(
                     text = stringResource(R.string.show_photo_on_widget),
                     checked = state.showPhotoOnWidget,
-                    enabled = canToggle,
+                    enabled = editable,
                     onCheckedChange = viewModel::onShowPhotoOnWidgetChange,
                 )
             }
@@ -420,11 +427,16 @@ private fun problemText(check: NumberCheck, storeName: String): String? = when (
 
 /**
  * The card's type (#187), collapsed to one line for the many who never change it; tapping it shows [choices] as chips,
- * and picking one collapses it again.
+ * and picking one collapses it again. Neither while not [enabled] (#70).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BarcodeTypeSelector(format: BarcodeFormat, choices: List<BarcodeFormat>, onPick: (BarcodeFormat) -> Unit) {
+private fun BarcodeTypeSelector(
+    format: BarcodeFormat,
+    choices: List<BarcodeFormat>,
+    enabled: Boolean,
+    onPick: (BarcodeFormat) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     val changeLabel = stringResource(R.string.change_barcode_type)
     Column {
@@ -432,7 +444,7 @@ private fun BarcodeTypeSelector(format: BarcodeFormat, choices: List<BarcodeForm
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = LocalMinimumInteractiveComponentSize.current) // the row is the touch target
-                .clickable(onClickLabel = changeLabel, role = Role.Button) { expanded = !expanded },
+                .clickable(enabled = enabled, onClickLabel = changeLabel, role = Role.Button) { expanded = !expanded },
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -448,6 +460,7 @@ private fun BarcodeTypeSelector(format: BarcodeFormat, choices: List<BarcodeForm
                 choices.forEach { choice ->
                     FilterChip(
                         selected = choice == format,
+                        enabled = enabled,
                         onClick = {
                             onPick(choice)
                             expanded = false
