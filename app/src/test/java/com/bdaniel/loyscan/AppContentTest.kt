@@ -2,6 +2,7 @@ package com.bdaniel.loyscan
 
 import com.bdaniel.loyscan.PrivacyPolicyTest.Companion.POLICY_CLAIMS
 import com.bdaniel.loyscan.PrivacyPolicyTest.Companion.policy
+import com.bdaniel.loyscan.data.repository.DataStoreUserPreferencesRepositoryTest
 import com.bdaniel.loyscan.testing.AppContentAnswer
 import com.bdaniel.loyscan.testing.ListingClaim
 import com.bdaniel.loyscan.testing.answerProblems
@@ -169,8 +170,11 @@ class AppContentTest {
                 "All functionality is available without special access: there is no login, membership or code. The app " +
                     "lock is off until the user turns it on, and then asks for the phone's own fingerprint, face or screen lock.",
                 listOf(NO_ACCOUNT_OR_ADS, APP_LOCK),
-                // A fresh app adds a card and opens it, with no sign-in on the way.
-                AppNavigationTest::class.tests(AppNavigationTest::addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt),
+                // A fresh app adds a card and opens it, with no sign-in on the way; the app lock starts off.
+                AppNavigationTest::class.tests(AppNavigationTest::addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt) +
+                    DataStoreUserPreferencesRepositoryTest::class.tests(
+                        DataStoreUserPreferencesRepositoryTest::withNothingStored_theAppLockIsOff_andRelocksAfter30Seconds,
+                    ),
             ),
             AppContentAnswer("Can users interact with each other or exchange content? No.", listOf(NO_INTERNET, SENT_TO_NO_ONE)),
             AppContentAnswer(
