@@ -272,7 +272,7 @@ class CardFormScreenTest {
     fun whileAScanShownAsPrintedSaves_andOnceItIsSaved_typeTheNumberInstead_isDisabled() { // #70
         val gate = CompletableDeferred<Unit>()
         cards.addGate = gate
-        setScreen(CardForm("plain", scannedContent = "0109501101530003" + "" + "10ABC", scannedFormat = BarcodeFormat.GS1_128))
+        setScreen(CardForm("plain", scannedContent = "0109501101530003" + "\u001D" + "10ABC", scannedFormat = BarcodeFormat.GS1_128))
         composeRule.onNodeWithText("Type the number instead").performScrollTo().assertIsEnabled()
 
         composeRule.onNodeWithText("Save").performScrollTo().performClick()

@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-08 · review of PR #309: `typeNumberInstead` had no saving guard (the earlier line was wrong to say the ViewModel refused it); it now refuses once saving has started · [[add-card]] · #70
 - 2026-12-08 · the card form disables "Change store", the suggested stores, "Type the number instead" and the barcode-type selector once saving has started, as the ViewModel already refused them · [[edit-card]], [[add-card]] · #70
 - 2026-12-08 · review of PR #308, round 2: the no-login answer's "off until turned on" is backed by the app lock's default-off test · [[google-play]] · #75
 - 2026-12-08 · review of PR #308: the no-login answer says the app lock is the user's own, off until turned on, citing the policy's app-lock bullet; the integrations index describes google-play's #75 part · [[google-play]], [[integrations/_index|integrations]] · #75

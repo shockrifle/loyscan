@@ -2417,6 +2417,29 @@ class CardFormViewModelTest {
         }
     }
 
+    @Test
+    fun theScanCantBeTypedInstead_whileTheCardIsSaving() = runTest { // #70, as the store can't be switched
+        val gate = CompletableDeferred<Unit>()
+        cards.addGate = gate
+        val viewModel = viewModel(CardForm("plain", scannedContent = "0109501101530003\u001D10ABC", scannedFormat = BarcodeFormat.GS1_128))
+
+        viewModel.state.test {
+            awaitLoaded()
+            val scanned = viewModel.state.value.number
+            viewModel.save()
+            viewModel.typeNumberInstead()
+            assertThat(viewModel.state.value.number).isEqualTo(scanned)
+            gate.complete(Unit)
+
+            assertThat(expectMostRecentItem().savedCardId).isNotNull()
+            viewModel.typeNumberInstead() // nor once it is saved, while the card opens
+            assertThat(viewModel.state.value.number).isEqualTo(scanned)
+            assertThat(viewModel.state.value.numberEditable).isFalse()
+            assertThat(cards.cards.value.single().number).isEqualTo("0109501101530003\u001D10ABC")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun viewModel(route: CardForm) = viewModel(SavedStateHandle(route = route))
 
     private fun viewModel(handle: SavedStateHandle) =
