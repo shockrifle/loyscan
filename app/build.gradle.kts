@@ -170,6 +170,8 @@ android {
             it.inputs.files("$rootDir/play/listing").withPropertyName("storeListing").withPathSensitivity(PathSensitivity.RELATIVE)
             // PrivacyPolicyTest reads the privacy policy's Markdown (#75).
             it.inputs.files("$rootDir/play/privacy-policy").withPropertyName("privacyPolicy").withPathSensitivity(PathSensitivity.RELATIVE)
+            // AppContentTest reads Play's App content answers and checks them against the policy (#75).
+            it.inputs.files("$rootDir/play/app-content.md").withPropertyName("appContent").withPathSensitivity(PathSensitivity.RELATIVE)
             // ... and that the google-play wiki page names the tests behind the listing's and the policy's claims (#178, #75).
             it.inputs.files("$rootDir/wiki/integrations/google-play.md").withPropertyName("googlePlayWiki")
                 .withPathSensitivity(PathSensitivity.RELATIVE)

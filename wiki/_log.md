@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-08 · Play's App content answers (Data safety: nothing collected or shared; no ads or advertising ID; no login; 13 and over; Tools; content rating) in `play/app-content.md`, each citing privacy policy bullets, checked by `AppContentTest`; `AppPermissionsTest` checks no advertising ID, location or billing · [[google-play]], [[2026-12-08-play-app-content]], [[tdd]], [[architecture]] · #75 slice
 - 2026-12-08 · review of PR #307: a snackbar that ends while a second reset is written no longer cancels that reset's Undo, on the card screen and My cards · [[card-detail]], [[card-list]] · #292
 - 2026-12-08 · Reset usage in My cards' selection bar (More options) with an Undo snackbar, forgotten on leaving the list · [[card-list]], [[card-detail]] · #292 slice 3
 - 2026-12-08 · My cards' ViewModel resets the selected cards' usage in one write, ends the selection and offers an Undo of each card's own usage · [[card-list]] · #292 slice 3

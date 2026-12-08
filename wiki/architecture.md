@@ -140,7 +140,8 @@ outputs ([[tdd]] → the layer table).
   that timed out on CI; `WaitTimeoutsTest` reads the test sources and fails on a wait that doesn't ([[tdd]], #59).
 - **Play's listing texts** (`play/listing/`, #75) are files, so `StoreListingTest` reads them as the owner pastes them
   into Play Console and checks them against the app's own strings and the shipped catalogue ([[google-play]]). The
-  privacy policy (`play/privacy-policy/`) is read the same way by `PrivacyPolicyTest`, each statement tied to its tests.
+  privacy policy (`play/privacy-policy/`) is read the same way by `PrivacyPolicyTest`, each statement tied to its tests,
+  and Play's App content answers (`play/app-content.md`) by `AppContentTest`, each tied to the policy bullets it rests on.
 - Fixture builders (`aLoyaltyCard()`, `aStoreEntity()`, …) give every field a default; `cardId(n)` makes distinct UUID-shaped card ids.
 
 ### Build tooling

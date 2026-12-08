@@ -1,0 +1,204 @@
+package com.bdaniel.loyscan
+
+import com.bdaniel.loyscan.PrivacyPolicyTest.Companion.POLICY_CLAIMS
+import com.bdaniel.loyscan.PrivacyPolicyTest.Companion.policy
+import com.bdaniel.loyscan.testing.AppContentAnswer
+import com.bdaniel.loyscan.testing.ListingClaim
+import com.bdaniel.loyscan.testing.answerProblems
+import com.bdaniel.loyscan.testing.headings
+import com.bdaniel.loyscan.testing.linesOutsideBullets
+import com.bdaniel.loyscan.testing.personalDetails
+import com.bdaniel.loyscan.testing.policyText
+import com.bdaniel.loyscan.testing.section
+import com.bdaniel.loyscan.testing.tests
+import com.bdaniel.loyscan.testing.testsNotNamedIn
+import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
+import java.io.File
+import org.junit.Test
+
+/**
+ * Play Console's App content answers in `play/app-content.md` (#75): the Data safety form, ads, app access, target
+ * audience and category, the content rating questionnaire and the other declarations, as the owner types them in.
+ * Every answer rests on privacy policy bullets and their tests; the answers no test can back are written out here,
+ * read by hand. wiki/integrations/google-play.md → App content.
+ */
+class AppContentTest {
+
+    // ---- The real answers ----
+
+    @Test
+    fun theAnswers_haveTheirSections() {
+        assertThat(headings(answers())).containsExactly(
+            "Data safety",
+            "Ads",
+            "App access",
+            "Target audience and category",
+            "Content rating",
+            "Other declarations",
+        ).inOrder()
+    }
+
+    @Test
+    fun everyAnswer_restsOnPolicyBulletsAndNamedTests_orIsReadByHand() {
+        assertWithMessage("APP_CONTENT_ANSWERS against $APP_CONTENT")
+            .that(answerProblems(answers(), APP_CONTENT_ANSWERS, READ_BY_HAND, policy("en-US"), POLICY_CLAIMS)).isEmpty()
+    }
+
+    @Test
+    fun theAnswers_sayNothingOutsideTheirBullets_butTheirTitleAndIntro() {
+        assertThat(linesOutsideBullets(answers())).containsExactly(
+            "# LoyScan's App content answers in Play Console",
+            "What the owner enters under Play Console's App content, the Data safety form included. Every answer here " +
+                "rests on the privacy policy; filling in the form is a step of its own.",
+        ).inOrder()
+    }
+
+    @Test
+    fun theAnswers_containNothingPersonal() {
+        assertWithMessage("$APP_CONTENT").that(personalDetails(answers())).isEmpty()
+    }
+
+    @Test
+    fun theTestsBehindTheAnswers_areNamedInTheAppContentSectionOfTheGooglePlayWikiPage() {
+        val appContentSection = section(GOOGLE_PLAY_WIKI.readText().replace("\r\n", "\n"), "## App content")
+
+        assertWithMessage("tests missing from $GOOGLE_PLAY_WIKI → App content")
+            .that(testsNotNamedIn(appContentSection, APP_CONTENT_ANSWERS.flatMap { it.tests(POLICY_CLAIMS) }.distinct()))
+            .isEmpty()
+    }
+
+    // ---- The rules, on snippets ----
+
+    @Test
+    fun anAnswersTests_areItsPolicyBulletsTests_thenItsOwn_eachOnce() {
+        val answer = AppContentAnswer("Ads? No.", listOf("No ads.", "No network."), extraTests = listOf("P.c", "P.a"))
+
+        assertThat(answer.tests(CLAIMS)).containsExactly("P.a", "P.b", "P.c").inOrder()
+    }
+
+    @Test
+    fun answersThatMatchTheDocumentAndThePolicy_haveNoProblems() {
+        assertThat(answerProblems(A_DOCUMENT, ANSWERS, listOf("Category: Tools."), A_POLICY, CLAIMS)).isEmpty()
+    }
+
+    @Test
+    fun aBulletThatIsNeitherAnAnswerNorReadByHand_isAProblem() {
+        assertThat(answerProblems(A_DOCUMENT, ANSWERS, emptyList(), A_POLICY, CLAIMS))
+            .containsExactly("no answer for the bullet: Category: Tools.")
+    }
+
+    @Test
+    fun anAnswerOrAHandReadLineThatIsNoBullet_isAProblem() {
+        val document = "# Answers\n\n## Ads\n\nAds? No.\n"
+
+        assertThat(answerProblems(document, ANSWERS, listOf("Category: Tools."), A_POLICY, CLAIMS)).containsExactly(
+            "not in the answers: Ads? No.",
+            "not in the answers: Category: Tools.",
+        )
+    }
+
+    @Test
+    fun aCitedBulletThatIsNotInThePolicy_orNoClaim_isAProblem() {
+        val policy = "# Policy\n\n## Kept\n\n- No ads.\n\nNo network.\n"
+        val claims = listOf(ListingClaim("No network.", listOf("P.b")))
+
+        assertThat(answerProblems(A_DOCUMENT, ANSWERS, listOf("Category: Tools."), policy, claims)).containsExactly(
+            "not a bullet of the policy: No network.",
+            "no policy claim for: No ads.",
+        )
+    }
+
+    @Test
+    fun anAnswerWithNoTest_isAProblem() {
+        val answers = listOf(AppContentAnswer("Ads? No.", emptyList()))
+
+        assertThat(answerProblems(A_DOCUMENT, answers, listOf("Category: Tools."), A_POLICY, CLAIMS))
+            .containsExactly("no test for: Ads? No.")
+    }
+
+    private companion object {
+        /** The answers, from the module directory (the test's working directory). */
+        val APP_CONTENT = File("../play/app-content.md")
+        val GOOGLE_PLAY_WIKI = File("../wiki/integrations/google-play.md")
+
+        fun answers() = policyText(APP_CONTENT.readText())
+
+        // The policy bullets the answers cite, word for word as in the English policy.
+        const val NO_INTERNET =
+            "LoyScan has no internet access: it doesn't ask Android for it, so it can't send anything over the internet itself."
+        const val NO_ACCOUNT_OR_ADS = "There is no account, no ads, no analytics and no crash reporting of LoyScan's own."
+        const val SENT_TO_NO_ONE = "LoyScan doesn't send your cards to anyone: there is no LoyScan server, and no company gets them."
+        const val PRIVATE_STORAGE = "All of it is kept in LoyScan's private storage on your phone."
+        const val NO_CLOUD_BACKUP = "Nothing from LoyScan goes to Google's cloud backup."
+        const val EXPORT_TO_A_FILE =
+            "You can export your cards, photos and logos to a file you choose; the file isn't encrypted, and importing one only adds cards."
+        const val CAMERA_APP = "A photo of a card is taken with your camera app, which saves it straight into LoyScan's private storage."
+        const val PICTURE_READ_ON_THE_PHONE = "A picture you pick or share to LoyScan is read for a barcode on your phone."
+        const val LOGO_SEARCH =
+            "\"Find a logo online\" opens your browser on a Google image search for the store's name. That search is between you and Google, under Google's privacy policy."
+
+        /** Every answer a test can back, word for word, with the policy bullets it rests on and its own tests. */
+        val APP_CONTENT_ANSWERS = listOf(
+            AppContentAnswer(
+                "Does your app collect or share any of the required user data types? No.",
+                listOf(
+                    NO_INTERNET, SENT_TO_NO_ONE, NO_ACCOUNT_OR_ADS, NO_CLOUD_BACKUP, EXPORT_TO_A_FILE, CAMERA_APP,
+                    PICTURE_READ_ON_THE_PHONE, LOGO_SEARCH,
+                ),
+                // The export goes where the user picks, through Android's file picker: the user sends it, not LoyScan.
+                SettingsScreenTest::class.tests(SettingsScreenTest::export_opensThePicker_onAFileNamedForToday_andSaysWhenItIsSaved),
+            ),
+            AppContentAnswer(
+                "Cards, notes, photos and logos are handled only on the phone, so they are not collected: they never leave it through LoyScan.",
+                listOf(PRIVATE_STORAGE, NO_INTERNET, NO_CLOUD_BACKUP),
+            ),
+            AppContentAnswer(
+                "Does your app contain ads? No.",
+                listOf(NO_ACCOUNT_OR_ADS),
+                AppPermissionsTest::class.tests(AppPermissionsTest::theApp_doesNotDeclareTheAdvertisingId),
+            ),
+            AppContentAnswer(
+                "Does your app use advertising ID? No.",
+                listOf(NO_ACCOUNT_OR_ADS),
+                AppPermissionsTest::class.tests(AppPermissionsTest::theApp_doesNotDeclareTheAdvertisingId),
+            ),
+            AppContentAnswer(
+                "All functionality is available without special access: there is no login, membership or code.",
+                listOf(NO_ACCOUNT_OR_ADS),
+                // A fresh app adds a card and opens it, with no sign-in on the way.
+                AppNavigationTest::class.tests(AppNavigationTest::addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt),
+            ),
+            AppContentAnswer("Can users interact with each other or exchange content? No.", listOf(NO_INTERNET, SENT_TO_NO_ONE)),
+            AppContentAnswer(
+                "Does the app share the user's current physical location with other users? No.",
+                listOf(NO_INTERNET),
+                AppPermissionsTest::class.tests(AppPermissionsTest::theApp_doesNotAskForLocation),
+            ),
+            AppContentAnswer(
+                "Can users buy digital goods in the app? No.",
+                listOf(NO_INTERNET),
+                AppPermissionsTest::class.tests(AppPermissionsTest::theApp_hasNoInAppBilling),
+            ),
+        )
+
+        /** The answers no test can back: the owner's choices and what the app's content is, checked by reading. */
+        val READ_BY_HAND = listOf(
+            "Target age groups: 13 to 15, 16 to 17, and 18 and over.",
+            "Could the app unintentionally appeal to children? No.",
+            "App category: Tools.",
+            "Category of the questionnaire: a utility or productivity app, not a game.",
+            "Violence, sexuality, nudity, bad language, controlled substances or gambling: none.",
+            "Government app: No.",
+            "Financial features: None.",
+            "Health features: None.",
+            "News app: No.",
+            "Privacy policy URL: still to be chosen, with where the policy is published.",
+        )
+
+        val CLAIMS = listOf(ListingClaim("No ads.", listOf("P.a")), ListingClaim("No network.", listOf("P.a", "P.b")))
+        val ANSWERS = listOf(AppContentAnswer("Ads? No.", listOf("No ads.", "No network.")))
+        val A_POLICY = "# Policy\n\n## Kept\n\n- No ads.\n- No network.\n"
+        val A_DOCUMENT = "# Answers\n\nIntro.\n\n## Ads\n\n- Ads? No.\n\n## Category\n\n- Category: Tools.\n"
+    }
+}

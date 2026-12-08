@@ -61,6 +61,7 @@ inferred whys as inferred.
 - [[2026-12-03-assess-issue-readiness-on-pick]] — `/next-task` runs `/refine` on the issue it picks: an assessor subagent finds open decisions, the user settles them before planning; no readiness label (#289)
 - [[2026-12-04-app-lock]] — the app lock locks on a fresh start and after a time away the user picks (never on a rotation), with the app not composed while locked; widget unchanged; it accepts a weak biometric or the screen lock (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`); a phone that can't authenticate opens LoyScan unlocked; while it is on (and the phone can authenticate) `FLAG_SECURE` hides LoyScan in recents and blocks screenshots; stable `androidx.biometric` 1.1.0, so `MainActivity` is a `FragmentActivity` (#20)
 - [[2026-12-07-remove-logo-background]] — Remove background saves the cut as a new logo file (Undo until the screen is left), not a draw-time column; the edge is the box around the non-clear pixels, any logo is cut (the "already transparent" rule dropped in slice 2); a tolerance slider ΔE 0–40 from 10 with a one-ring soft edge (#252)
+- [[2026-12-08-play-app-content]] — Play's App content answers: no user data collected or shared (nothing leaves the phone through LoyScan), target audience 13 and over, category Tools, a content rating with every question "no"; written in `play/app-content.md`, each answer citing the privacy policy's bullets (#75)
 
 ## Superseded
 
