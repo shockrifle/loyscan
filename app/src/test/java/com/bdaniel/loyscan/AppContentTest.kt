@@ -134,6 +134,8 @@ class AppContentTest {
         const val EXPORT_TO_A_FILE =
             "You can export your cards, photos and logos to a file you choose; the file isn't encrypted, and importing one only adds cards."
         const val CAMERA_APP = "A photo of a card is taken with your camera app, which saves it straight into LoyScan's private storage."
+        const val APP_LOCK =
+            "If you turn on the app lock, LoyScan asks for your fingerprint, face or screen lock when you open it, and again after the time away you choose, and while your phone can ask, it hides LoyScan in recent apps and blocks screenshots; the widget still shows your cards' names."
         const val PICTURE_READ_ON_THE_PHONE = "A picture you pick or share to LoyScan is read for a barcode on your phone."
         const val LOGO_SEARCH =
             "\"Find a logo online\" opens your browser on a Google image search for the store's name. That search is between you and Google, under Google's privacy policy."
@@ -164,8 +166,9 @@ class AppContentTest {
                 AppPermissionsTest::class.tests(AppPermissionsTest::theApp_doesNotDeclareTheAdvertisingId),
             ),
             AppContentAnswer(
-                "All functionality is available without special access: there is no login, membership or code.",
-                listOf(NO_ACCOUNT_OR_ADS),
+                "All functionality is available without special access: there is no login, membership or code. The app " +
+                    "lock is off until the user turns it on, and then asks for the phone's own fingerprint, face or screen lock.",
+                listOf(NO_ACCOUNT_OR_ADS, APP_LOCK),
                 // A fresh app adds a card and opens it, with no sign-in on the way.
                 AppNavigationTest::class.tests(AppNavigationTest::addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt),
             ),
