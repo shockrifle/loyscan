@@ -14,7 +14,7 @@ What the owner enters under Play Console's App content, the Data safety form inc
 
 ## App access
 
-- All functionality is available without special access: there is no login, membership or code.
+- All functionality is available without special access: there is no login, membership or code. The app lock is off until the user turns it on, and then asks for the phone's own fingerprint, face or screen lock.
 
 ## Target audience and category
 

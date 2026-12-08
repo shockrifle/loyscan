@@ -161,7 +161,7 @@ controlled substances or gambling), the other declarations, and the open privacy
 | Collects or shares no user data | `SettingsScreenTest.export_opensThePicker_onAFileNamedForToday_andSaysWhenItIsSaved` |
 | Cards, notes, photos and logos are handled only on the phone | (its policy bullets' only) |
 | No ads; no advertising ID | `AppPermissionsTest.theApp_doesNotDeclareTheAdvertisingId` |
-| Everything works without a login | `AppNavigationTest.addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt` |
+| Everything works without a login; the app lock is the user's own, off until turned on | `AppNavigationTest.addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt` |
 | Users don't interact or exchange content | (its policy bullets' only) |
 | No shared location | `AppPermissionsTest.theApp_doesNotAskForLocation` |
 | No digital purchases | `AppPermissionsTest.theApp_hasNoInAppBilling` |
@@ -177,7 +177,13 @@ The cited policy bullets' tests: `AppPermissionsTest.theApp_doesNotAskForNetwork
 `CardPhotosModuleTest.aCapture_isSharedThroughTheAppsFileProvider_forTheCameraAppToWriteIntoThePhotoDirectory`,
 `ScannerScreenTest.aPictureWithABarcode_isHandedOnAsAScan`,
 `ShareToLoyScanTest.sharingAPictureWithABarcode_opensThePicker_andPickingAStoreOpensTheFormWithIt`,
-`LogoSearchTest.logoSearchUri_isAGoogleImageSearchForTheStoresLogo`, `LogoSearchTest.aLogoSearch_opensTheSearchInTheBrowser`.
+`LogoSearchTest.logoSearchUri_isAGoogleImageSearchForTheStoresLogo`, `LogoSearchTest.aLogoSearch_opensTheSearchInTheBrowser`,
+`AppLockFlowTest.withTheLockOn_aFreshStartShowsTheLockScreenAndNoCard_untilTheUserIsRecognised`,
+`AppLockFlowTest.aReturnAfterTheChosenTimeAway_locksAgain_andTheOpenCardIsBackAfterUnlocking`,
+`AppLockFlowTest.withTheLockOn_theWindowIsSecure_soRecentsShowsNothingAndScreenshotsAreBlocked`,
+`AppLockFlowTest.withTheLockOn_onAPhoneThatCantAuthenticate_theWindowIsNotSecure`,
+`AuthenticatorTest.thePrompt_acceptsAWeakBiometricOrTheScreenLock_underTheGivenTitle`,
+`CardWidgetContentTest.content_showsOneClickableTilePerCard_withItsInitialsAndLabel`.
 
 ## Quirks
 
