@@ -454,8 +454,10 @@ class CardFormViewModel @Inject constructor(
         photos.discard(pickedNames().filterNot { it in handedToSaves() })
     }
 
-    /** Drops the scan, for a number typed from the card instead. */
+    /** Drops the scan, for a number typed from the card instead. Not once saving has started, as [switchStore] (#70). */
     fun typeNumberInstead() {
+        val progress = progress.value
+        if (progress.saving || progress.savedCardId != null) return
         savedStateHandle[TYPED_NUMBER] = ""
     }
 

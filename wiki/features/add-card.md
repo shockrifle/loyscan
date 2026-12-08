@@ -127,7 +127,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   verbatim, `scannedFormat` = its format ([[2026-10-12-data-model-v2]]: a scan is drawn exactly as scanned). Any edit
   makes it a typed number. That is only safe when the field holds something the user can edit into a number: the
   core the rule reads back, or the content as it is. A scan shown otherwise (GS1 data as printed, `(01)…(10)…`, or
-  control characters as spaces) is **read-only**, with "Type the number instead", which empties the field (disabled once saving has started, #70); editing
+  control characters as spaces) is **read-only**, with "Type the number instead", which empties the field (not once saving has started: `typeNumberInstead` refuses and the button is disabled, #70); editing
   that rendering would have saved it, brackets and all, as the barcode (found in review). A typed number: `scannedFormat` is dropped and the barcode is built from the typed number by the store's
   rule, the same rule #8 asks of editing. A typed number is stored as typed (trimmed). For a typed number the form
   says "Barcode: <format>".
@@ -166,7 +166,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   laid-out bounds: a node's touch bounds are padded to 48dp anyway, so they passed without the row's minimum height).
 - Disabled once saving has started (#70), each enabled before Save, disabled while the save is held open
   (`FakeLoyaltyCardRepository.addGate`) and once it is saved: `CardFormScreenTest.whileAScanSaves_andOnceItIsSaved_theSuggestedStore_isDisabled`,
-  `whileAScanShownAsPrintedSaves_andOnceItIsSaved_typeTheNumberInstead_isDisabled`,
+  `whileAScanShownAsPrintedSaves_andOnceItIsSaved_typeTheNumberInstead_isDisabled`
+  (`CardFormViewModelTest.theScanCantBeTypedInstead_whileTheCardIsSaving`),
   `whileATypedCardSaves_andOnceItIsSaved_theBarcodeTypeAndItsChoices_areDisabled`.
 - **Live check** against the store's card-number rule ([[2026-10-09-card-number-rule-engine]]), on every change:
   - typed: `CardNumberEngine.validate`; each error has a message (too short, too long, characters the store doesn't
