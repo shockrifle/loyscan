@@ -66,6 +66,7 @@ import com.bdaniel.loyscan.ui.PhotoCamera
 import com.bdaniel.loyscan.ui.scanner.PicturePicker
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -232,6 +233,75 @@ class CardFormScreenTest {
         composeRule.onNodeWithText("Save").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertThat(cards.cards.value.single().barcodeFormat).isEqualTo(BarcodeFormat.CODE_39)
+    }
+
+    @Test
+    fun whileAnEditSaves_andOnceItIsSaved_changeStoreIsDisabled() { // #70: switchStore refuses then
+        cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, label = "Gold card", number = "12345674"))
+        val gate = CompletableDeferred<Unit>()
+        cards.updateGate = gate
+        setScreen(CardForm("ruled", cardId = cardId(1)))
+        composeRule.onNodeWithText("Change store").assertIsEnabled()
+
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Change store").assertIsNotEnabled()
+        gate.complete(Unit)
+        composeRule.waitForIdle()
+        assertThat(opened).containsExactly(cardId(1) to store.color)
+        composeRule.onNodeWithText("Change store").assertIsNotEnabled()
+    }
+
+    @Test
+    fun whileAScanSaves_andOnceItIsSaved_theSuggestedStore_isDisabled() { // #70
+        val gate = CompletableDeferred<Unit>()
+        cards.addGate = gate
+        setScreen(CardForm("nine", scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128))
+        composeRule.onNodeWithText("Ruled Store").performScrollTo().assertIsEnabled()
+
+        composeRule.onNodeWithText("Save anyway").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Ruled Store").assertIsNotEnabled()
+        gate.complete(Unit)
+        composeRule.waitForIdle()
+        assertThat(opened).hasSize(1)
+        composeRule.onNodeWithText("Ruled Store").assertIsNotEnabled()
+    }
+
+    @Test
+    fun whileAScanShownAsPrintedSaves_andOnceItIsSaved_typeTheNumberInstead_isDisabled() { // #70
+        val gate = CompletableDeferred<Unit>()
+        cards.addGate = gate
+        setScreen(CardForm("plain", scannedContent = "0109501101530003" + "" + "10ABC", scannedFormat = BarcodeFormat.GS1_128))
+        composeRule.onNodeWithText("Type the number instead").performScrollTo().assertIsEnabled()
+
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Type the number instead").assertIsNotEnabled()
+        gate.complete(Unit)
+        composeRule.waitForIdle()
+        assertThat(opened).hasSize(1)
+        composeRule.onNodeWithText("Type the number instead").assertIsNotEnabled()
+    }
+
+    @Test
+    fun whileATypedCardSaves_andOnceItIsSaved_theBarcodeTypeAndItsChoices_areDisabled() { // #70
+        val gate = CompletableDeferred<Unit>()
+        cards.addGate = gate
+        setScreen(CardForm("plain"))
+        typeNumber("ABC-1")
+        composeRule.onNodeWithText("Barcode: Code 128").performScrollTo().performClick()
+        composeRule.onNodeWithText("Code 39").performScrollTo().assertIsEnabled()
+
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Barcode: Code 128").assertIsNotEnabled()
+        composeRule.onNodeWithText("Code 39").assertIsNotEnabled()
+        gate.complete(Unit)
+        composeRule.waitForIdle()
+        assertThat(opened).hasSize(1)
+        composeRule.onNodeWithText("Barcode: Code 128").assertIsNotEnabled()
+        composeRule.onNodeWithText("Code 39").assertIsNotEnabled()
     }
 
     @Test

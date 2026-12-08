@@ -127,7 +127,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   verbatim, `scannedFormat` = its format ([[2026-10-12-data-model-v2]]: a scan is drawn exactly as scanned). Any edit
   makes it a typed number. That is only safe when the field holds something the user can edit into a number: the
   core the rule reads back, or the content as it is. A scan shown otherwise (GS1 data as printed, `(01)…(10)…`, or
-  control characters as spaces) is **read-only**, with "Type the number instead", which empties the field; editing
+  control characters as spaces) is **read-only**, with "Type the number instead", which empties the field (disabled once saving has started, #70); editing
   that rendering would have saved it, brackets and all, as the barcode (found in review). A typed number: `scannedFormat` is dropped and the barcode is built from the typed number by the store's
   rule, the same rule #8 asks of editing. A typed number is stored as typed (trimmed). For a typed number the form
   says "Barcode: <format>".
@@ -153,7 +153,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `Store.barcodeFormatChoices` plus the card's own type when that isn't among them: an edited card moved from a store
   whose rule is GS1-128 keeps that type, and it stays selectable (the owner's choice, 2026-11-27). A picked type comes
   before every other rule for a typed number and is kept across a store switch, as an edited card's own type is. A
-  pick on an untouched scan, or once saving has started, is ignored. The open/closed state isn't saved: the selector
+  pick on an untouched scan, or once saving has started, is ignored; once saving has started the row and its chips are
+  disabled (#70). The open/closed state isn't saved: the selector
   starts collapsed after process death. A changed type is a change for Back (#209). Tests:
   `CardFormViewModelTest.aTypedNumber_offersEveryCustomStoreType_plusItsStoresGs1RuleType_butAnUntouchedScanNone`,
   `aTypedNumber_ofAStoreWhoseTypeIsAmongThem_offersTheCustomStoreTypesOnly`, `aPickedType_isSavedWithTheCard_andTurnsTheStoresRuleOff`,
@@ -163,6 +164,10 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `theTypeCantBePicked_whileTheCardIsSaving`; `CardFormScreenTest.aScansType_isNoSelector_butOnceItsNumberIsEdited_theTypeIsCollapsed_andTappingItOffersTheTypes`,
   `pickingAType_collapsesTheSelector_andTheCardIsSavedInIt`, `theTypeSelector_isTallEnoughToTap` (it measures the
   laid-out bounds: a node's touch bounds are padded to 48dp anyway, so they passed without the row's minimum height).
+- Disabled once saving has started (#70), each enabled before Save, disabled while the save is held open
+  (`FakeLoyaltyCardRepository.addGate`) and once it is saved: `CardFormScreenTest.whileAScanSaves_andOnceItIsSaved_theSuggestedStore_isDisabled`,
+  `whileAScanShownAsPrintedSaves_andOnceItIsSaved_typeTheNumberInstead_isDisabled`,
+  `whileATypedCardSaves_andOnceItIsSaved_theBarcodeTypeAndItsChoices_areDisabled`.
 - **Live check** against the store's card-number rule ([[2026-10-09-card-number-rule-engine]]), on every change:
   - typed: `CardNumberEngine.validate`; each error has a message (too short, too long, characters the store doesn't
     use, wrong start, check digit). An empty field can't be saved. A store without a rule accepts any number its
@@ -189,7 +194,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
     (`ShippedCatalogueTest.aTescoScan_isNotOfferedAsSuperShop`, #52). Every match is offered, so the user chooses
     when several rules read the same number. Stores without a rule are never offered. Tapping one makes the form that store's
     (`CardFormViewModel.switchStore`): the scan and the label stay, the check runs against the new rule, and the card
-    is saved for it; not once saving has started ([[edit-card]]). The chosen store is kept in the `SavedStateHandle`,
+    is saved for it; not once saving has started, when the store buttons are disabled (#70, [[edit-card]]). The chosen store is kept in the `SavedStateHandle`,
     so back still returns to the picker and the choice survives process death. The form reads every store for this (`StoreRepository.getAll`).
   - **"Save anyway":** with a problem shown, the button says "Save anyway" and saves the card as it is.
   - The field isn't reformatted while typing. When the card will show the number differently (the rule's display

@@ -44,7 +44,8 @@ number and store of one card. Deleting a card is on [[card-detail]].
   makes the form that store's through `CardFormViewModel.switchStore`, as a suggested store does: the label and the
   number, typed or an untouched scan, stay and are checked against the new store's rule, so a number it rejects needs
   "Save anyway". Close (or system Back) keeps the store. The chosen store is kept in the `SavedStateHandle`, so it
-  survives process death. Once saving has started the store can't be switched (`switchStore` refuses), so the card
+  survives process death. Once saving has started the store can't be switched (`switchStore` refuses, and "Change store" and the suggested
+  stores are disabled, #70), so the card
   opens in the colour of the store it was saved in (found in review). Adding a card doesn't offer it: Back returns to
   the picker there. Catalogue and custom stores are both listed; "Other card" isn't, so a card can't be moved to a
   store that doesn't exist yet. Its texts are translated with the store picker's, and the form's own with the card
@@ -86,7 +87,8 @@ number and store of one card. Deleting a card is on [[card-detail]].
   `movingATypedCardToAnotherStore_checksItsNumberAgainstThatStoresRule_andSavesItThere`,
   `movingAScannedCardToAStoreWhoseRuleRejectsIt_…`, `theStoreCantBeSwitchedWhileTheCardIsSaving`;
   `CardFormScreenTest.editingACard_canMoveItToAnotherStore_foundBySearch`,
-  `theStoreChooser_canBeClosedWithoutChangingTheStore`, `addingACard_saysAddCard_andDoesNotOfferToChangeTheStore`.
+  `theStoreChooser_canBeClosedWithoutChangingTheStore`, `addingACard_saysAddCard_andDoesNotOfferToChangeTheStore`,
+  `whileAnEditSaves_andOnceItIsSaved_changeStoreIsDisabled`.
 - `AppNavigationTest.editingACardsLabel_savesIt_showsTheCard_andBackReturnsToTheList`,
   `movingACardToAnotherStore_savesIt_andTheCardShowsThatStore`.
 
