@@ -2,8 +2,8 @@
 
 Where LoyScan is published. There is **no API integration**: no service account, no upload from CI. The owner
 uploads each AAB by hand in Play Console ([[release]], #74), and pastes the store listing texts in by hand too (below).
-The privacy policy's text is written (below), but not yet published; the data safety form, screenshots and feature
-graphic are still open in #75.
+The privacy policy's text is written (below), but not yet published. The App content answers, the Data safety form's
+among them, are written down (below) for the owner to type in. Screenshots and the feature graphic are still open in #75.
 
 ## Contract
 
@@ -19,7 +19,7 @@ graphic are still open in #75.
 ## Store listing assets
 
 What Play shows on the listing but the app doesn't ship lives in `play/` at the repo root, outside every Gradle source
-set: the store icon, the listing texts and the privacy policy. Where the screenshots and feature graphic go is decided with them (#75).
+set: the store icon, the listing texts, the privacy policy and the App content answers. Where the screenshots and feature graphic go is decided with them (#75).
 
 - **Listing texts** `play/listing/<locale>/title.txt`, `short_description.txt`, `full_description.txt`, for `en-US` and
   `hu-HU` (Play's locale codes; Fastlane's file names, so a tool that uploads them could read the folder as it is,
@@ -98,7 +98,8 @@ policy in the same PR.
 
 **Not done yet** (#75): where it is published and its URL (Play Console's privacy policy field), the contact the policy
 must name (Play's User Data policy asks for one; the no-contact-details rule will then need to allow that one chosen
-address), whether the app links to it too, and the data safety form, which must match it.
+address), and whether the app links to it too. The Data safety form must match it: its answers cite the policy's
+bullets (App content, below), so changing a cited bullet fails `AppContentTest`.
 
 | Claim (en-US) | Tests |
 |---|---|
@@ -117,6 +118,66 @@ address), whether the app links to it too, and the data safety form, which must 
 | Cards, photos and logos can be exported to a file the user chooses, unencrypted; an import only adds cards (#19) | `RoomBackupTest.exportThenImport_intoAnEmptyDatabase_givesBackEveryCardAndStore`, `RoomBackupTest.anExistingCard_isKept_andCountedAsAlreadyHere`, `RoomBackupTest.importingTwice_addsNothingTheSecondTime`, `SettingsScreenTest.export_saysTheFileIsUnencrypted` ([[backup-and-restore]]) |
 | The widget shows the cards' names on the home screen | `CardWidgetContentTest.content_showsOneClickableTilePerCard_withItsInitialsAndLabel` ([[card-widget]]) |
 | With the app lock on, LoyScan asks for the fingerprint, face or screen lock on opening and after the chosen time away, and while the phone can ask, it hides LoyScan in recent apps and blocks screenshots (`FLAG_SECURE`); the widget still shows the cards' names (#20) | `AppLockFlowTest.withTheLockOn_aFreshStartShowsTheLockScreenAndNoCard_untilTheUserIsRecognised`, `AppLockFlowTest.aReturnAfterTheChosenTimeAway_locksAgain_andTheOpenCardIsBackAfterUnlocking`, `AppLockFlowTest.withTheLockOn_theWindowIsSecure_soRecentsShowsNothingAndScreenshotsAreBlocked`, `AppLockFlowTest.withTheLockOn_onAPhoneThatCantAuthenticate_theWindowIsNotSecure`, `AuthenticatorTest.thePrompt_acceptsAWeakBiometricOrTheScreenLock_underTheGivenTitle`, `CardWidgetContentTest.content_showsOneClickableTilePerCard_withItsInitialsAndLabel` ([[app-lock]]) |
+
+## App content
+
+`play/app-content.md`: what the owner enters under Play Console's **App content**: the Data safety form, ads and the
+advertising ID, app access, target audience, the app's category, the content rating questionnaire and the other
+declarations (government, financial, health, news). English only: the forms are filled in once, not per listing
+language. The answers were chosen by the owner on 2026-12-08 ([[2026-12-08-play-app-content]]). The privacy policy URL
+field is still open (Privacy policy, above), and the file says so.
+
+**Why "nothing collected, nothing shared" holds.** Play counts data as *collected* when it is sent off the phone, and
+*shared* when it goes to a third party; data handled only on the phone is neither (Play Console help, "Provide
+information for Google Play's Data safety section"). LoyScan has no `INTERNET` permission, so it sends nothing itself.
+What else could look like it leaves the phone doesn't go through LoyScan:
+- an **export** is written to a file the user picks in Android's file picker; where that file goes next is the user's
+  doing ([[backup-and-restore]]);
+- **"Find a logo online"** opens the browser, another app ([[store-logo]]); a **card photo** is taken by the camera
+  app, which writes it into LoyScan's private storage;
+- a **transfer to a new phone** is Android's, and nothing goes to Google's cloud backup (#71).
+
+So every data type is "not collected", and the form's later questions (encryption in transit, deletion requests) are
+not asked. If LoyScan ever gains the `INTERNET` permission, the advertising ID, a location permission or Play Billing,
+`AppPermissionsTest` fails, and the policy and these answers change in the same PR.
+
+**How it is checked.** `AppContentTest` (plain JUnit, helpers in `testing/AppContent.kt`, tested on snippets first):
+- exactly the six headings, and no line outside the bullets but the title and the intro;
+- every bullet is an answer of `APP_CONTENT_ANSWERS` or a line of `READ_BY_HAND`, word for word;
+- every answer cites bullets of the English privacy policy, word for word, each a claim of `POLICY_CLAIMS` (Privacy
+  policy, above); its tests are those claims' tests plus its own, so a test behind a policy bullet is behind the
+  answer too. Which bullets an answer cites is in `APP_CONTENT_ANSWERS`, not in the table below;
+- every test is named in this section; no email address, URL or number of 7 or more digits (`personalDetails`).
+
+What `READ_BY_HAND` holds is checked by reading: the target age groups (13 and over), "not appealing to children",
+the Tools category, the questionnaire's category and content answers (no violence, sexuality, bad language,
+controlled substances or gambling), the other declarations, and the open privacy policy URL.
+
+**To change an answer**: edit `play/app-content.md`, update `APP_CONTENT_ANSWERS` or `READ_BY_HAND` and this table, run
+`AppContentTest`, then change it in Play Console. A change to the policy's bullets runs `AppContentTest` too.
+
+| Answer | Tests of its own (beyond its policy bullets') |
+|---|---|
+| Collects or shares no user data | `SettingsScreenTest.export_opensThePicker_onAFileNamedForToday_andSaysWhenItIsSaved` |
+| Cards, notes, photos and logos are handled only on the phone | (its policy bullets' only) |
+| No ads; no advertising ID | `AppPermissionsTest.theApp_doesNotDeclareTheAdvertisingId` |
+| Everything works without a login | `AppNavigationTest.addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt` |
+| Users don't interact or exchange content | (its policy bullets' only) |
+| No shared location | `AppPermissionsTest.theApp_doesNotAskForLocation` |
+| No digital purchases | `AppPermissionsTest.theApp_hasNoInAppBilling` |
+
+The cited policy bullets' tests: `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`,
+`AppPermissionsTest.thePermissionList_comesFromTheMergedManifest`, `DatabaseModuleTest.theDatabase_isKeptInTheAppsPrivateStorage`,
+`CardPhotosModuleTest.thePhotos_areKeptInTheAppsPrivateFiles`, `PreferencesModuleTest.theUserPreferences_areKeptInTheAppsPrivateFiles_underAStableName`,
+`BackupRulesTest.theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles`, `BackupRulesTest.cloudBackup_includesNothing`,
+`BackupRulesTest.cloudBackup_excludesEveryDataDomain`, `BackupRulesTest.legacyRules_areIncludeOnlyAndEveryIncludeIsDeviceToDeviceOnly`,
+`RoomBackupTest.exportThenImport_intoAnEmptyDatabase_givesBackEveryCardAndStore`, `RoomBackupTest.anExistingCard_isKept_andCountedAsAlreadyHere`,
+`RoomBackupTest.importingTwice_addsNothingTheSecondTime`, `SettingsScreenTest.export_saysTheFileIsUnencrypted`,
+`CardFormScreenTest.takingAPhoto_opensTheCameraAppOnACapture_andShowsThePhotoTaken`,
+`CardPhotosModuleTest.aCapture_isSharedThroughTheAppsFileProvider_forTheCameraAppToWriteIntoThePhotoDirectory`,
+`ScannerScreenTest.aPictureWithABarcode_isHandedOnAsAScan`,
+`ShareToLoyScanTest.sharingAPictureWithABarcode_opensThePicker_andPickingAStoreOpensTheFormWithIt`,
+`LogoSearchTest.logoSearchUri_isAGoogleImageSearchForTheStoresLogo`, `LogoSearchTest.aLogoSearch_opensTheSearchInTheBrowser`.
 
 ## Quirks
 

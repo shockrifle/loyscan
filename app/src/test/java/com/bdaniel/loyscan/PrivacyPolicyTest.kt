@@ -138,15 +138,15 @@ class PrivacyPolicyTest {
         assertThat(policyText("# Policy\r\n\r\n- One.\r\n")).isEqualTo("# Policy\n\n- One.\n")
     }
 
-    private companion object {
+    internal companion object {
         /** The policy folder, from the module directory (the test's working directory). */
-        val POLICY = File("../play/privacy-policy")
-        val GOOGLE_PLAY_WIKI = File("../wiki/integrations/google-play.md")
+        private val POLICY = File("../play/privacy-policy")
+        private val GOOGLE_PLAY_WIKI = File("../wiki/integrations/google-play.md")
 
         fun policy(locale: String) = policyText(File(POLICY, "$locale.md").readText())
 
         /** Each language's lines that aren't a heading or a bullet, written out: they make no claim a test backs. */
-        val OTHER_LINES = mapOf(
+        private val OTHER_LINES = mapOf(
             "en-US" to listOf(
                 "# LoyScan privacy policy",
                 "Last updated: 7 December 2026",
@@ -164,16 +164,16 @@ class PrivacyPolicyTest {
         )
 
         /** No INTERNET permission: LoyScan can't send anything, so no account, ads, analytics, crash reports or server. */
-        val NO_NETWORK = AppPermissionsTest::class.tests(
+        private val NO_NETWORK = AppPermissionsTest::class.tests(
             AppPermissionsTest::theApp_doesNotAskForNetworkAccess,
             AppPermissionsTest::thePermissionList_comesFromTheMergedManifest,
         )
 
-        val PRIVATE_STORAGE = DatabaseModuleTest::class.tests(DatabaseModuleTest::theDatabase_isKeptInTheAppsPrivateStorage) +
+        private val PRIVATE_STORAGE = DatabaseModuleTest::class.tests(DatabaseModuleTest::theDatabase_isKeptInTheAppsPrivateStorage) +
             CardPhotosModuleTest::class.tests(CardPhotosModuleTest::thePhotos_areKeptInTheAppsPrivateFiles) +
             PreferencesModuleTest::class.tests(PreferencesModuleTest::theUserPreferences_areKeptInTheAppsPrivateFiles_underAStableName)
 
-        /** Every bullet of the English policy, word for word, with the tests that keep it true. */
+        /** Every bullet of the English policy, word for word, with the tests that keep it true; `AppContentTest` cites them. */
         val POLICY_CLAIMS = listOf(
             ListingClaim(
                 "Your cards: the store, the number and barcode type, an optional name and note, and when you added each card, when you last opened it and how often.",
@@ -282,6 +282,6 @@ class PrivacyPolicyTest {
             ),
         )
 
-        val A_POLICY = "# Policy\n\nIntro.\n\n## Kept\n\n- Cards.\n- Photos.\n\n## Shared\n\n- Nothing.\n\nA note.\n"
+        private val A_POLICY = "# Policy\n\nIntro.\n\n## Kept\n\n- Cards.\n- Photos.\n\n## Shared\n\n- Nothing.\n\nA note.\n"
     }
 }
