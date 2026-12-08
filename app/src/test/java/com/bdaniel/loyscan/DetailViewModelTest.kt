@@ -355,6 +355,25 @@ class DetailViewModelTest {
     }
 
     @Test
+    fun theFirstSnackbarEnding_whileASecondResetIsWritten_leavesTheSecondItsUndo() = runTest { // review of PR #307
+        val viewModel = usageOf(usedCard2)
+        viewModel.resetUsage()
+        runCurrent()
+        val first = viewModel.undo.value!!
+        repository.cards.value = repository.cards.value.map { if (it.id == cardId(2)) it.copy(useCount = 2) else it }
+        val gate = CompletableDeferred<Unit>()
+        repository.resetUsageGate = gate
+
+        viewModel.resetUsage()
+        runCurrent()
+        viewModel.forgetUndo(first) // the first snackbar times out while the second reset is being written
+        gate.complete(Unit)
+        runCurrent()
+
+        assertThat(viewModel.undo.value!!.before).isEqualTo(CardUsage(2, null))
+    }
+
+    @Test
     fun forgettingUndo_endsIt_andAnUndoOfAForgottenResetDoesNothing() = runTest { // #292: the snackbar ended
         val viewModel = usageOf(usedCard2)
         viewModel.resetUsage()

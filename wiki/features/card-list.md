@@ -133,7 +133,9 @@ tiles, one per row in `loyalty_cards`, live-updating from Room. Sort, search and
     back each card's `useCount` and `lastUsedAt` in one transaction (`restoreUsages`): an edit made in between is
     kept, a card deleted in between is skipped, and the selection stays ended. It is offered only when a card was
     reset (selected cards all deleted elsewhere offer none), is replaced by another reset, and is ended by
-    `forgetUndo`, even for a reset still being written. Tests: `ListViewModelTest.canResetUsage_…`, `resettingUsage_…`,
+    `forgetUndo` on leaving the list, even for a reset still being written; a snackbar that ends forgets only its own
+    Undo, so a reset written meanwhile keeps its (review of PR #307,
+    `theFirstSnackbarEnding_whileASecondResetIsWritten_leavesTheSecondItsUndo`). Tests: `ListViewModelTest.canResetUsage_…`, `resettingUsage_…`,
     `undoReset_…`, `aSelectedCardDeletedElsewhere_isNotCounted_…`, `aFailedReset_…`, `aSecondResetWhileTheFirstIsBeingWritten_…`,
     `aResetStillRunningWhenTheListIsCleared_isStillDone`, `anotherReset_…`, `forgettingUndo_…`, `leavingTheList_…`,
     `aFailedUndo_…`; the writes: `LoyaltyCardDaoTest.resetUsages_…`, `setUsages_…`,

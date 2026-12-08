@@ -113,7 +113,7 @@ class DetailViewModel(
     /** The usage before the last Reset, for its Undo (#292); `null` once it is used, forgotten or there is none. */
     val undo: StateFlow<UsageUndo?> = _undo.asStateFlow()
 
-    /** Counts [forgetUndo]s: a Reset still being written when Undo is forgotten (the screen left) offers none. */
+    /** Counts the times the screen was left ([forgetUndo] without an Undo): a Reset still being written then offers none. */
     private var undoForgotten = 0
 
     /**
@@ -161,7 +161,11 @@ class DetailViewModel(
      * left), a Reset still being written included.
      */
     fun forgetUndo(undo: UsageUndo? = null) {
-        if (undo != null && _undo.value !== undo) return
+        if (undo != null) {
+            // Only that snackbar's end: a reset being written meanwhile still offers its own Undo (review of PR #307).
+            if (_undo.value === undo) _undo.value = null
+            return
+        }
         undoForgotten++
         _undo.value = null
     }

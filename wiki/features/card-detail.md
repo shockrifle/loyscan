@@ -145,7 +145,9 @@ UUID string.
   reset" with **Undo**, puts back the usage before (`restoreUsage`: only the two columns, so an edit in between is
   kept). The Undo is a `UsageUndo` held in the ViewModel, so a rotation shows the snackbar again; it is forgotten when
   the snackbar ends, when the screen is left (Edit covers it: a `DisposableEffect` unless
-  `isChangingConfigurations`), a reset still being written then included, or when another Reset replaces it; while
+  `isChangingConfigurations`), a reset still being written then included, or when another Reset replaces it. An
+  earlier snackbar that ends while a second Reset is written ends only its own Undo, so the second still offers one
+  (review of PR #307, `DetailViewModelTest.theFirstSnackbarEnding_whileASecondResetIsWritten_leavesTheSecondItsUndo`); while
   scan mode is open the snackbar waits, as "Card added" does. A failed reset or Undo is logged, not a crash (#49).
   The card then sorts as never used ([[card-list]]). The same reset, for several cards at once, is in My cards'
   multi-select (More options → Reset usage, [[card-list]]). Tests: `LoyaltyCardDaoTest.resetUsage_…`, `setUsage_…`;
