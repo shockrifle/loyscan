@@ -101,8 +101,8 @@ tiles, one per row in `loyalty_cards`, live-updating from Room. Sort, search and
 - The colored box is the shared element `card/{id}` — [[card-transition]].
 - Tap → `directions.toCard(card.id, card.store.color)` → [[card-detail]], unless cards are selected.
 - **Multi-select.** A long press on a tile selects it (TalkBack offers it as "Select"). While any card is selected, the
-  top bar is the `SelectionBar`: Close, "N selected", Edit when exactly one card is selected, and Delete; the Add
-  button is hidden. A tap then selects or deselects a tile instead of opening it, and deselecting the last one, Close
+  top bar is the `SelectionBar`: Close, "N selected", Edit when exactly one card is selected, Delete, and More options
+  (`Icons.Default.MoreVert`, a menu holding Reset usage, #292); the Add button is hidden. A tap then selects or deselects a tile instead of opening it, and deselecting the last one, Close
   or system Back (`BackHandler`) ends the selection. A selected tile has a primary-colour border and a tick, and is
   `selected` in semantics. Tests: `ListScreenTest.longPressingATile_…`, `whileSelecting_…`, `close_…`, `back_…`.
   - The selected ids live in `ListViewModel`'s `SavedStateHandle`, so they survive process death
@@ -122,7 +122,7 @@ tiles, one per row in `loyalty_cards`, live-updating from Room. Sort, search and
     (`ListViewModelTest.deletingTheSelection_…`, `aFailedDelete_…`, `ListScreenTest.deletingTheSelection_…`,
     `AppNavigationTest.selectingCardsOnTheList_andDeletingThem_keepsTheOthers`). The cards' photo files are deleted
     with them ([[card-photos]]).
-  - **Reset usage** (#292) sets every selected card's `useCount` to 0 and `lastUsedAt` to null in one write
+  - **Reset usage** (#292; More options → "Reset usage", disabled when there is nothing to reset) sets every selected card's `useCount` to 0 and `lastUsedAt` to null in one write
     (`ListViewModel.resetSelectionUsage` → `LoyaltyCardRepository.resetUsages(ids)`: one `UPDATE … WHERE id IN`,
     leaving `updatedAt` alone, as the card screen's reset does, [[card-detail]]), and the selection ends. It is offered
     (`canResetUsage`) when a selected card has a use or a last-used date, so it also clears a stray date. The write
@@ -138,6 +138,16 @@ tiles, one per row in `loyalty_cards`, live-updating from Room. Sort, search and
     `aResetStillRunningWhenTheListIsCleared_isStillDone`, `anotherReset_…`, `forgettingUndo_…`, `leavingTheList_…`,
     `aFailedUndo_…`; the writes: `LoyaltyCardDaoTest.resetUsages_…`, `setUsages_…`,
     `RoomLoyaltyCardRepositoryTest.resetUsages_…`, `restoreUsages_…`.
+    On screen, a reset shows a Long snackbar, "Usage reset" for one card and "Usage reset for N cards" for several
+    (`R.plurals.usage_reset_cards`), with **Undo**. The snackbar follows `ListViewModel.undo`, so a rotation (screens
+    600dp or wider) shows it again; it is forgotten when the snackbar ends, and on leaving the list (a card opened,
+    Edit, Settings, Add card: a `DisposableEffect` that skips `isChangingConfigurations`), as on the card screen.
+    A reset that fails shows nothing and leaves the cards selected. Tests: `ListScreenTest.resetUsage_isInMoreOptions_…`,
+    `resetUsage_isEnabled_byASelectedCardWithOnlyAStrayDate`, `resetUsage_zeroesTheSelectedCards_…`,
+    `resettingOneCard_saysUsageReset`, `aFailedReset_keepsTheSelection_andShowsNoSnackbar`,
+    `theUndoSnackbarEnding_forgetsUndo`, `leavingTheList_forgetsUndo`; end to end
+    `AppNavigationTest.resettingTheSelectedCardsUsage_survivesARotation_andUndoStillPutsItBack`,
+    `leavingTheListForSettings_forgetsTheUsageResetsUndo`.
 - **Language** (#72): every text on the list is a string resource, in English or Hungarian by the phone's language;
   the store names and labels are the user's data and aren't translated ([[add-a-string]]). Tests:
   `ListScreenTest.inHungarian_everyTextOnTheList_isTranslated`.
