@@ -146,6 +146,56 @@ class PhotoCropTest {
         assertThat(size.height).isEqualTo(40f)
     }
 
+    @Test
+    fun cropTransformFor_ofARegionFramedAtAnotherSize_givesTheSameZoomAndAProportionalPan() { // #100: after a rotation
+        // The region a 320×200 frame keeps of a 200×100 picture at 2× zoom, panned (50, −30): worked out by hand
+        // (shown 800×400, its top-left at (−190, −130) in the frame).
+        val region = PhotoCrop(left = 0.2375f, top = 0.325f, right = 0.6375f, bottom = 0.825f)
+
+        val half = cropTransformFor(region, imageWidth = 200f, imageHeight = 100f, frameWidth = 160f, frameHeight = 100f)
+        val same = cropTransformFor(region, imageWidth = 200f, imageHeight = 100f, frameWidth = 320f, frameHeight = 200f)
+
+        assertTransform(half, scale = 2f, offsetX = 25f, offsetY = -15f)
+        assertTransform(same, scale = 2f, offsetX = 50f, offsetY = -30f)
+    }
+
+    @Test
+    fun cropTransformFor_ofAZoomedOutLogoRegion_givesTheZoomBelowOne() { // #100, #151: a logo's frame reaches past it
+        // The region a 100×100 frame keeps of a 200×100 picture zoomed out to 0.5 and panned (0, 10): the picture shows
+        // 100×50 with its top 35 below the frame's, so the frame reaches 0.7 of its height above it.
+        val region = PhotoCrop(left = 0f, top = -0.7f, right = 1f, bottom = 1.3f)
+
+        val transform = cropTransformFor(region, imageWidth = 200f, imageHeight = 100f, frameWidth = 50f, frameHeight = 50f)
+
+        assertTransform(transform, scale = 0.5f, offsetX = 0f, offsetY = 5f)
+    }
+
+    @Test
+    fun cropTransformFor_ofTheCentredCover_isNoZoomAndNoPan() { // #100
+        val region = PhotoCrop(left = 0f, top = 0.25f, right = 1f, bottom = 0.75f) // a 2:1 frame over a square picture
+
+        val transform = cropTransformFor(region, imageWidth = 100f, imageHeight = 100f, frameWidth = 80f, frameHeight = 40f)
+
+        assertTransform(transform, scale = 1f, offsetX = 0f, offsetY = 0f)
+    }
+
+    @Test
+    fun cropTransformFor_withNoFrameOrPictureSize_isNoZoomAndNoPan() { // #100: mid-resize, or still loading
+        val region = PhotoCrop(left = 0.2375f, top = 0.325f, right = 0.6375f, bottom = 0.825f)
+
+        val noFrame = cropTransformFor(region, imageWidth = 200f, imageHeight = 100f, frameWidth = 0f, frameHeight = 0f)
+        val noPicture = cropTransformFor(region, imageWidth = Float.NaN, imageHeight = Float.NaN, frameWidth = 160f, frameHeight = 100f)
+
+        assertTransform(noFrame, scale = 1f, offsetX = 0f, offsetY = 0f)
+        assertTransform(noPicture, scale = 1f, offsetX = 0f, offsetY = 0f)
+    }
+
+    private fun assertTransform(transform: CropTransform, scale: Float, offsetX: Float, offsetY: Float) {
+        assertThat(transform.scale).isWithin(1e-4f).of(scale)
+        assertThat(transform.offset.x).isWithin(1e-3f).of(offsetX)
+        assertThat(transform.offset.y).isWithin(1e-3f).of(offsetY)
+    }
+
     private fun assertCrop(crop: PhotoCrop, left: Float, top: Float, right: Float, bottom: Float) {
         assertThat(crop.left).isWithin(1e-4f).of(left)
         assertThat(crop.top).isWithin(1e-4f).of(top)

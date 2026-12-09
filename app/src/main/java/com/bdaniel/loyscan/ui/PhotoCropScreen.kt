@@ -242,6 +242,30 @@ fun photoCrop(
 }
 
 /**
+ * The zoom and pan at which a [frameWidth]×[frameHeight] frame keeps [crop] of an [imageWidth]×[imageHeight] picture:
+ * the inverse of [photoCrop], so a framing survives a frame of another size (a rotation or a restore, #100). No zoom
+ * and no pan while the frame or the picture has no size.
+ */
+fun cropTransformFor(
+    crop: PhotoCrop,
+    imageWidth: Float,
+    imageHeight: Float,
+    frameWidth: Float,
+    frameHeight: Float,
+): CropTransform {
+    val sized = listOf(imageWidth, imageHeight, frameWidth, frameHeight).all { it.isFinite() && it > 0f }
+    if (!sized) return CropTransform(1f, Offset.Zero)
+    val base = max(frameWidth / imageWidth, frameHeight / imageHeight)
+    // The frame has the crop's ratio, so its width alone gives the zoom; the pan puts the crop's corner on the frame's.
+    val scale = (frameWidth / (imageWidth * base * (crop.right - crop.left))).coerceAtMost(MAX_CROP_ZOOM)
+    val shownWidth = imageWidth * base * scale
+    val shownHeight = imageHeight * base * scale
+    val offsetX = -crop.left * shownWidth - (frameWidth - shownWidth) / 2f
+    val offsetY = -crop.top * shownHeight - (frameHeight - shownHeight) / 2f
+    return CropTransform(scale, clampCropOffset(imageWidth, imageHeight, frameWidth, frameHeight, scale, offsetX, offsetY))
+}
+
+/**
  * ([offsetX], [offsetY]) coerced so an [imageWidth]×[imageHeight] picture, shown to cover a [frameWidth]×[frameHeight]
  * frame and zoomed by [scale], can't be panned past where its edge meets the frame. The offset is returned unchanged
  * while the picture's size isn't known yet. Pure, so the pan limits are tested without a device.
