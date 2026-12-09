@@ -165,7 +165,8 @@ class PhotoCropTest {
         // 100×50 with its top 35 below the frame's, so the frame reaches 0.7 of its height above it.
         val region = PhotoCrop(left = 0f, top = -0.7f, right = 1f, bottom = 1.3f)
 
-        val transform = cropTransformFor(region, imageWidth = 200f, imageHeight = 100f, frameWidth = 50f, frameHeight = 50f)
+        // Zoomed out as far as a logo's crop goes: the wide picture fits the square frame at half covering it.
+        val transform = cropTransformFor(region, imageWidth = 200f, imageHeight = 100f, frameWidth = 50f, frameHeight = 50f, minScale = 0.5f)
 
         assertTransform(transform, scale = 0.5f, offsetX = 0f, offsetY = 5f)
     }
@@ -188,6 +189,28 @@ class PhotoCropTest {
 
         assertTransform(noFrame, scale = 1f, offsetX = 0f, offsetY = 0f)
         assertTransform(noPicture, scale = 1f, offsetX = 0f, offsetY = 0f)
+    }
+
+    @Test
+    fun aCardPhotosFramingRebuiltForAnyFrame_staysWithinThePicture() { // #100 review: a rebuilt zoom of 0.99999994
+        // Camera and screen sizes, panned anywhere: rebuilt after a restore, the framing must still be a crop the encoder
+        // takes (within the picture). Rounding put the rebuilt zoom a hair under 1, where photoCrop no longer clamps.
+        val pictures = listOf(2048f to 1152f, 1152f to 2048f, 2048f to 1536f, 4032f to 3024f, 1600f to 1200f, 1000f to 1000f)
+        val frameWidths = (300..1400 step 37).map { it.toFloat() }
+        val outside = mutableListOf<String>()
+        for ((imageWidth, imageHeight) in pictures) for (frameWidth in frameWidths) for (pan in listOf(-0.9f, -0.3f, 0f, 0.4f, 1f)) {
+            val frameHeight = frameWidth / CARD_ASPECT_RATIO
+            val shown = photoCoverSize(imageWidth, imageHeight, frameWidth, frameHeight)
+            val offset = clampCropOffset(imageWidth, imageHeight, frameWidth, frameHeight, 1f, pan * shown.width, pan * shown.height)
+            val framed = photoCrop(imageWidth, imageHeight, frameWidth, frameHeight, 1f, offset.x, offset.y)
+
+            val rebuilt = cropTransformFor(framed, imageWidth, imageHeight, frameWidth * 0.6f, frameHeight * 0.6f)
+            val crop = photoCrop(imageWidth, imageHeight, frameWidth * 0.6f, frameHeight * 0.6f, rebuilt.scale, rebuilt.offset.x, rebuilt.offset.y)
+
+            if (!crop.isWithinPicture) outside += "${imageWidth}x$imageHeight frame $frameWidth pan $pan: $crop"
+        }
+
+        assertThat(outside).isEmpty()
     }
 
     private fun assertTransform(transform: CropTransform, scale: Float, offsetX: Float, offsetY: Float) {

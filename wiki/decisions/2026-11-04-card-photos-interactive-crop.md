@@ -49,7 +49,11 @@ how the user frames what is stored.
   round-trip through the region on every event. Crop stores `photoCrop` of the zoom and pan as drawn, so what is stored
   is what the frame shows. Options weighed with the owner: re-clamping the saved zoom and pan to the new frame (simple,
   but it frames something else) and resetting to the whole picture (the old behaviour, recorded as intended); keeping
-  the framed region was chosen. A logo's crop, zoomed out below 1, follows the same rule. Tests: `PhotoCropTest`
+  the framed region was chosen. A logo's crop, zoomed out below 1, follows the same rule. The rebuilt zoom is kept at the
+  screen's minimum, as a gesture keeps it: float rounding rebuilt an unzoomed 16:9 card photo at 0.99999994, where
+  `photoCrop` stops clamping to the picture, so its crop reached 1.0000001 and `encodeCardPhoto` refused it, losing the
+  staged photo (found in review;
+  `PhotoCropTest.aCardPhotosFramingRebuiltForAnyFrame_staysWithinThePicture`). Tests: `PhotoCropTest`
   (`cropTransformFor_…`), `PhotoCropScreenTest`.
 - The crop screen requests the picture at a bounded size (`MAX_PHOTO_SIDE`, 2048 px), not `Size.ORIGINAL`: a full-
   sensor camera photo decoded whole (hundreds of MB as ARGB) would OOM. The crop maths uses only the picture's ratio,
