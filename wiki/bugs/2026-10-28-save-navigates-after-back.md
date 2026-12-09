@@ -42,5 +42,5 @@ There were two causes:
   a card, Add or Edit pushed the next screen twice, and a camera frame decoded after Back from the scanner opened the
   card form over the picker. Since [#68](https://github.com/shockrifle/loyscan/issues/68) and
   [#69](https://github.com/shockrifle/loyscan/issues/69) every direction goes through `whileCurrent(entry)`, and
-  `listDirections` takes the list's entry too (`AddCardDirectionsTest.aSecondTapOn…`, `…AfterBackFromTheScanner_…`).
+  `cardListDirections` takes the list's entry too (`AddCardDirectionsTest.aSecondTapOn…`, `…AfterBackFromTheScanner_…`).
   A new direction does the same.

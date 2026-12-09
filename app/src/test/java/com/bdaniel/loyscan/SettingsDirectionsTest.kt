@@ -39,7 +39,7 @@ class SettingsDirectionsTest {
 
     @Test
     fun settingsOnTheList_opensSettingsOverIt_andBackReturnsToIt() {
-        composeRule.runOnIdle { navController.listDirections(currentEntry()).toSettings() }
+        composeRule.runOnIdle { navController.cardListDirections(currentEntry()).toSettings() }
 
         composeRule.runOnIdle {
             assertThat(currentIs<Settings>()).isTrue()
@@ -52,7 +52,7 @@ class SettingsDirectionsTest {
 
     @Test
     fun aboutInSettings_opensAboutOverIt_andBackReturnsToSettings() {
-        composeRule.runOnIdle { navController.listDirections(currentEntry()).toSettings() }
+        composeRule.runOnIdle { navController.cardListDirections(currentEntry()).toSettings() }
         composeRule.runOnIdle { navController.settingsDirections(currentEntry()).toAbout() }
 
         composeRule.runOnIdle {
@@ -66,7 +66,7 @@ class SettingsDirectionsTest {
 
     @Test
     fun aSecondTapOnSettings_opensOneSettingsScreen() { // as #69
-        val list = composeRule.runOnIdle { navController.listDirections(currentEntry()) }
+        val list = composeRule.runOnIdle { navController.cardListDirections(currentEntry()) }
         composeRule.runOnIdle { list.toSettings() }
 
         composeRule.runOnIdle { list.toSettings() }
@@ -76,7 +76,7 @@ class SettingsDirectionsTest {
 
     @Test
     fun aSecondTapOnAbout_opensOneAboutScreen() { // as #69
-        composeRule.runOnIdle { navController.listDirections(currentEntry()).toSettings() }
+        composeRule.runOnIdle { navController.cardListDirections(currentEntry()).toSettings() }
         val settings = composeRule.runOnIdle { navController.settingsDirections(currentEntry()) }
         composeRule.runOnIdle { settings.toAbout() }
 

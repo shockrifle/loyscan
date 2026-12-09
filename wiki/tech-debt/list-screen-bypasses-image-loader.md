@@ -2,7 +2,7 @@
 
 **Status:** Resolved (`08c4eca`, 2026-11-03, #10) · **Issue:** [#10](https://github.com/shockrifle/loyscan/issues/10) (was
 [#15](https://github.com/shockrifle/loyscan/issues/15), folded into #7 on 2026-10-22, moved to #10 on 2026-10-30) · **Since:** 2025-12-12 (`45a33e1`) · **Where:** `CardItem` in
-`app/src/main/java/com/bdaniel/loyscan/ListScreen.kt` (`AsyncImage(model = card.store.logo, …)` with no
+`app/src/main/java/com/bdaniel/loyscan/CardListScreen.kt` (`AsyncImage(model = card.store.logo, …)` with no
 `imageLoader`)
 
 ## What

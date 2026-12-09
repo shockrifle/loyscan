@@ -16,8 +16,8 @@ All paths below are under `app/src/main/java/com/bdaniel/loyscan/` unless writte
 | **Mapping** | `data/mapper/LoyaltyCardMapper.kt` | `LoyaltyCardWithStore.toDomainModel()`, `StoreEntity.toDomainModel()`; `LoyaltyCard.toEntity()` | Extension functions: DB → domain for reads, domain → entity for writes. |
 | **Repository** | `data/repository/` — `LoyaltyCardRepository`, `StoreRepository` and `UserPreferencesRepository` (interfaces) + `RoomLoyaltyCardRepository` / `RoomStoreRepository` / `DataStoreUserPreferencesRepository` (`@Singleton` impls; preferences: [[2026-10-28-datastore-for-user-preferences]]) | Exposes `Flow<domain>` | ViewModels depend on the **interface**, so tests pass a fake (see Testing seams). Reads return domain models. |
 | **Domain** | `domain/` — `LoyaltyCard`, `Store`, `BarcodeFormat`; `domain/cardnumber/` — card-number rule engine ([[2026-10-09-card-number-rule-engine]]) | Plain data classes with an `EMPTY` sentinel; pure-Kotlin logic. Barcode content and display number are derived on read (`LoyaltyCard`), never stored ([[2026-10-12-data-model-v2]]); the barcode format is stored per card since #187 ([[2026-11-20-barcode-type-per-card]]) | No Android/Room imports — unit-tested on the JVM. |
-| **Presentation state** | root package — one `*ViewModel` per screen, e.g. `ListViewModel`, `DetailViewModel` (`ScannerViewModel` holds UI state only, no repository) | `@HiltViewModel`; turn repository Flows into `StateFlow` via `stateIn(viewModelScope, WhileSubscribed(5_000), initial)` | Route args read with `savedStateHandle.toRoute<Route>()`. |
-| **UI** | root package — one `*Screen` per destination, e.g. `ListScreen`, `DetailScreen`; `ui/` — theme and the shared design values ([[design-system]]: `Spacing`, shapes, `CardShape`), icons, `hiltImageLoader()`; `ui/barcode/` — ZXing encoding and barcode drawing ([[zxing-core]]); `ui/scanner/` — camera, permission and zxing-cpp decoding for `ScannerScreen` ([[zxing-cpp]]) | Composables, extensions on `SharedTransitionScope` | Screens receive a `*Directions` object, never a `NavController`. Texts come from string resources (`stringResource`, `pluralStringResource`), English by default and Hungarian in `values-hu` ([[add-a-string]], #72), on every screen; `StringResourcesTest` checks each default string has a Hungarian one. |
+| **Presentation state** | root package — one `*ViewModel` per screen, e.g. `CardListViewModel`, `DetailViewModel` (`ScannerViewModel` holds UI state only, no repository) | `@HiltViewModel`; turn repository Flows into `StateFlow` via `stateIn(viewModelScope, WhileSubscribed(5_000), initial)` | Route args read with `savedStateHandle.toRoute<Route>()`. |
+| **UI** | root package — one `*Screen` per destination, e.g. `CardListScreen`, `DetailScreen`; `ui/` — theme and the shared design values ([[design-system]]: `Spacing`, shapes, `CardShape`), icons, `hiltImageLoader()`; `ui/barcode/` — ZXing encoding and barcode drawing ([[zxing-core]]); `ui/scanner/` — camera, permission and zxing-cpp decoding for `ScannerScreen` ([[zxing-cpp]]) | Composables, extensions on `SharedTransitionScope` | Screens receive a `*Directions` object, never a `NavController`. Texts come from string resources (`stringResource`, `pluralStringResource`), English by default and Hungarian in `values-hu` ([[add-a-string]], #72), on every screen; `StringResourcesTest` checks each default string has a Hungarian one. |
 | **Navigation** | `Navigation.kt`, `MainActivity.kt` (`AppNavigation`) | `@Serializable` routes + `NavController.*Directions(entry)` factories | See [[2025-12-09-type-safe-navigation-directions]]. |
 | **DI** | `di/*Module.kt` (database, preferences, repositories, image loader, card photos, clock, elapsed time, picture reader, widget, user country, dispatchers; the app lock's `AuthenticatorModule` in `ActivityComponent`); the widget's logos and photos in `widget/glance/WidgetPicturesModule.kt` | `@Module @InstallIn(SingletonComponent)` providers; `@Binds` repository interface → Room / DataStore impl | Implementations use `@Inject constructor`. |
 
@@ -81,7 +81,7 @@ outputs ([[tdd]] → the layer table).
   and `MainDispatcherRule` in place of `Dispatchers.Main`. A route-reading ViewModel gets
   `SavedStateHandle(route = Detail(…))` from navigation-testing.
 - **Screens** take the ViewModel and a `*Directions` object as parameters, so a test passes a fake-backed
-  ViewModel and lambdas that record navigation (`ListScreenTest`). What Robolectric can't run is a parameter too:
+  ViewModel and lambdas that record navigation (`CardListScreenTest`). What Robolectric can't run is a parameter too:
   `ScannerScreen` takes a `CameraPermission` and a `ScannerCamera` composable lambda, which `ScannerScreenTest`
   replaces with `FakeCameraPermission` and a recording fake ([[barcode-scanner]] → Tests). A system picker is a
   `PicturePicker` parameter, and reading what it returns a `PictureReader` in the ViewModel (`FakePictureReader`). The
@@ -182,19 +182,19 @@ here exist; read them next to the code.
    Then `RoomLoyaltyCardRepository.getAllWithStore()` = `dao.getAllWithStore().map { it.toDomainModel() }`
    (`app/src/main/java/com/bdaniel/loyscan/data/repository/RoomLoyaltyCardRepository.kt`), behind the `LoyaltyCardRepository` interface. Change
    `FakeLoyaltyCardRepository` in the same step, so it keeps the interface's contract.
-5. **List ViewModel.** *Test first:* `ListViewModelTest`: built with the fake repositories and a `SavedStateHandle`,
+5. **List ViewModel.** *Test first:* `CardListViewModelTest`: built with the fake repositories and a `SavedStateHandle`,
    Turbine on `cards`. It checks the initial empty list, then each update, the stored sort and the search.
-   Then `ListViewModel.cards` = the repository flow combined with the sort preference and the query, sorted then
+   Then `CardListViewModel.cards` = the repository flow combined with the sort preference and the query, sorted then
    searched, `.stateIn(viewModelScope, WhileSubscribed(5_000), null)` (`null`: not loaded yet; [[card-list]]).
-6. **List UI.** *Test first:* `ListScreenTest`: a fake-backed ViewModel and a recording `ListDirections`. It
+6. **List UI.** *Test first:* `CardListScreenTest`: a fake-backed ViewModel and a recording `CardListDirections`. It
    checks one tile per card, and that a click calls `toCard(id, color)`.
-   Then `ListScreen` collects `cards` and renders a 2-column `LazyVerticalGrid` of `CardItem`s, keyed by card id. Each `CardItem`'s
+   Then `CardListScreen` collects `cards` and renders a 2-column `LazyVerticalGrid` of `CardItem`s, keyed by card id. Each `CardItem`'s
    colored box is a shared element keyed `cardTransitionKey(card.id)` (`"card/<id>"`). A click calls
    `directions.toCard(card.id, card.store.color)` ([[card-list]]).
 7. **Navigation.** *Test first:* `AppNavigationTest`, the one end-to-end test for this flow: real Hilt and
    navigation over `InMemoryDatabaseModule`, list → detail → back.
-   Then `NavController.listDirections(entry).toCard` → `navigate(Detail(id, color))`
-   (`listDirections` and `Detail` in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`).
+   Then `NavController.cardListDirections(entry).toCard` → `navigate(Detail(id, color))`
+   (`cardListDirections` and `Detail` in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`).
    `AppNavigation` maps `composable<Detail>` to `DetailScreen`, pulling `cardId` and `color` out of the route and
    passing them as plain parameters (`app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`).
 8. **Detail ViewModel.** *Test first:* `DetailViewModelTest` with `SavedStateHandle(route = Detail(…))`. It

@@ -28,8 +28,8 @@ is the interface ViewModels use; `DataStoreUserPreferencesRepository` implements
   there: until the list re-subscribes (back after 5 s, or a new ViewModel), it stays on the defaults, even if a
   later write succeeds. Accepted for a rare disk error. Other exceptions are
   bugs and propagate (`DataStoreUserPreferencesRepositoryTest.anErrorThatIsNotAReadError_isNotHidden`).
-- A failed write throws from `setCardSort`; the caller decides. `ListViewModel.onSortChange` logs it and the list
-  keeps the stored sort (`ListViewModelTest.aSortThatFailsToSave_leavesTheSortAsItWas`).
+- A failed write throws from `setCardSort`; the caller decides. `CardListViewModel.onSortChange` logs it and the list
+  keeps the stored sort (`CardListViewModelTest.aSortThatFailsToSave_leavesTheSortAsItWas`).
 
 ## Why
 

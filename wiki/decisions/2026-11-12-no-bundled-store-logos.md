@@ -15,7 +15,7 @@ for the current text.
 - Logos would make cards easier to recognise. The 2026-10-13 decision left them out because they are trademarks,
   and #109 asked whether bundling them is safe, especially with the repo going public (#107).
 - The app already lets the user's own front card photo replace the tile (`CardItem` and
-  `CARD_TILE_PHOTO_TAG` in `app/src/main/java/com/bdaniel/loyscan/ListScreen.kt`, [[card-photos]]). That is a photo of the whole card, not a
+  `CARD_TILE_PHOTO_TAG` in `app/src/main/java/com/bdaniel/loyscan/CardListScreen.kt`, [[card-photos]]). That is a photo of the whole card, not a
   cropped logo.
 
 ## Findings

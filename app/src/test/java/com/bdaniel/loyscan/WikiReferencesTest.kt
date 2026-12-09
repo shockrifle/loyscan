@@ -65,17 +65,17 @@ class WikiReferencesTest {
 
     @Test
     fun aTestMember_isNamed_inBackticks() {
-        val text = "first\n`DetailScreenTest.emptyStoreColor_doesNotCrash` and `ListScreenTest.grid()` pass"
+        val text = "first\n`DetailScreenTest.emptyStoreColor_doesNotCrash` and `CardListScreenTest.grid()` pass"
 
         assertThat(testMembers(text)).containsExactly(
             "line 2: DetailScreenTest.emptyStoreColor_doesNotCrash",
-            "line 2: ListScreenTest.grid",
+            "line 2: CardListScreenTest.grid",
         ).inOrder()
     }
 
     @Test
     fun aTestClassAlone_orANonTestClass_isNotATestMember() {
-        val text = "`DetailScreenTest` runs `ListViewModel.search` and `emptyStoreColor_doesNotCrash`"
+        val text = "`DetailScreenTest` runs `CardListViewModel.search` and `emptyStoreColor_doesNotCrash`"
 
         assertThat(testMembers(text)).isEmpty()
     }

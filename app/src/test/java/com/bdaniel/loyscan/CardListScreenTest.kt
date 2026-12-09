@@ -98,7 +98,7 @@ import org.junit.runner.RunWith
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @RunWith(AndroidJUnit4::class)
-class ListScreenTest {
+class CardListScreenTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
@@ -106,14 +106,14 @@ class ListScreenTest {
     @Test
     fun clickingACard_navigatesToItWithItsStoreColor() {
         val card = aLoyaltyCard(id = cardId(5), store = aStore(name = "Test Store", color = "#AA0000"))
-        val viewModel = ListViewModel(FakeLoyaltyCardRepository(listOf(card)), FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos())
+        val viewModel = CardListViewModel(FakeLoyaltyCardRepository(listOf(card)), FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos())
         var navigatedTo: Pair<String, String>? = null
-        val directions = ListDirections(toCard = { id, color -> navigatedTo = id to color; true }, toAddCard = {}, toEditCard = { _, _ -> }, toSettings = {})
+        val directions = CardListDirections(toCard = { id, color -> navigatedTo = id to color; true }, toAddCard = {}, toEditCard = { _, _ -> }, toSettings = {})
 
         composeRule.setContent {
             SharedTransitionLayout {
                 AnimatedVisibility(visible = true) {
-                    ListScreen(animatedVisibilityScope = this, directions = directions, viewModel = viewModel)
+                    CardListScreen(animatedVisibilityScope = this, directions = directions, viewModel = viewModel)
                 }
             }
         }
@@ -461,7 +461,7 @@ class ListScreenTest {
         val store = aStore(color = "#AA0000", logo = "logo", logoTreatment = LogoTreatment(style = LogoStyle.RECOLOUR, tint = "#FFFFFF"))
         val cards = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(store = store)))
         val photos = FakeCardPhotos("logo")
-        setScreen(photos = photos, viewModel = ListViewModel(cards, FakeUserPreferencesRepository(), SavedStateHandle(), photos))
+        setScreen(photos = photos, viewModel = CardListViewModel(cards, FakeUserPreferencesRepository(), SavedStateHandle(), photos))
         waitForAnImageToLoad()
         composeRule.waitForIdle()
 
@@ -481,7 +481,7 @@ class ListScreenTest {
         val store = aStore(color = "#FF0000", logo = "logo", logoTreatment = LogoTreatment(outline = true))
         val cards = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(store = store)))
         val photos = FakeCardPhotos("logo")
-        setScreen(photos = photos, viewModel = ListViewModel(cards, FakeUserPreferencesRepository(), SavedStateHandle(), photos))
+        setScreen(photos = photos, viewModel = CardListViewModel(cards, FakeUserPreferencesRepository(), SavedStateHandle(), photos))
         waitForAnImageToLoad()
 
         composeRule.waitUntil(WAIT_TIMEOUT_MS) { logoRing() == Color.Black }
@@ -523,7 +523,7 @@ class ListScreenTest {
     @Test
     fun addCard_startsAddingACard() {
         var addCardOpened = 0
-        setScreen(directions = ListDirections(toCard = { _, _ -> true }, toAddCard = { addCardOpened++ }, toEditCard = { _, _ -> }, toSettings = {}))
+        setScreen(directions = CardListDirections(toCard = { _, _ -> true }, toAddCard = { addCardOpened++ }, toEditCard = { _, _ -> }, toSettings = {}))
 
         composeRule.onNodeWithContentDescription("Add card").performClick()
 
@@ -533,7 +533,7 @@ class ListScreenTest {
     @Test
     fun theSettingsIcon_opensSettings() { // #19
         var settingsOpened = 0
-        setScreen(aLoyaltyCard(), directions = ListDirections(toCard = { _, _ -> true }, toAddCard = {}, toEditCard = { _, _ -> }, toSettings = { settingsOpened++ }))
+        setScreen(aLoyaltyCard(), directions = CardListDirections(toCard = { _, _ -> true }, toAddCard = {}, toEditCard = { _, _ -> }, toSettings = { settingsOpened++ }))
 
         composeRule.onNodeWithContentDescription("Settings").performClick()
 
@@ -550,7 +550,7 @@ class ListScreenTest {
     @Test
     fun noCards_offersToAddTheFirstOne_withoutASearchField() {
         var addCardOpened = 0
-        setScreen(directions = ListDirections(toCard = { _, _ -> true }, toAddCard = { addCardOpened++ }, toEditCard = { _, _ -> }, toSettings = {}))
+        setScreen(directions = CardListDirections(toCard = { _, _ -> true }, toAddCard = { addCardOpened++ }, toEditCard = { _, _ -> }, toSettings = {}))
 
         composeRule.onNodeWithText("No cards yet").assertIsDisplayed()
         composeRule.onNodeWithTag(CARD_SEARCH_TAG).assertDoesNotExist()
@@ -562,7 +562,7 @@ class ListScreenTest {
     @Test
     fun deletingTheLastCard_duringASearch_showsTheEmptyState() { // review of #7
         val repository = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(store = aStore(name = "Berry"))))
-        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        setScreen(viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
         composeRule.onNodeWithTag(CARD_SEARCH_TAG).performTextInput("berry")
 
         repository.cards.value = emptyList()
@@ -574,7 +574,7 @@ class ListScreenTest {
     fun theEmptyState_waitsForTheCardsToLoad() {
         val repository = FakeLoyaltyCardRepository(emptyList())
         repository.loadGate = CompletableDeferred()
-        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        setScreen(viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
 
         composeRule.onNodeWithText("No cards yet").assertDoesNotExist()
         repository.loadGate!!.complete(Unit)
@@ -629,11 +629,11 @@ class ListScreenTest {
         val repository = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(store = aStore(name = "Berry"))))
         repository.loadGate = CompletableDeferred()
         // The query comes back with the saved state at once; the cards come from Room later.
-        val viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(mapOf("query" to "berry")), FakeCardPhotos())
+        val viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(mapOf("query" to "berry")), FakeCardPhotos())
         composeRule.setContent {
             SharedTransitionLayout {
                 AnimatedVisibility(visible = true) {
-                    ListScreen(animatedVisibilityScope = this, directions = ListDirections({ _, _ -> true }, {}, { _, _ -> }, toSettings = {}), viewModel = viewModel)
+                    CardListScreen(animatedVisibilityScope = this, directions = CardListDirections({ _, _ -> true }, {}, { _, _ -> }, toSettings = {}), viewModel = viewModel)
                 }
             }
         }
@@ -670,7 +670,7 @@ class ListScreenTest {
         var opened = 0
         setScreen(
             aLoyaltyCard(id = cardId(1), store = aStore(name = "Apple")), aLoyaltyCard(id = cardId(2), store = aStore(name = "Berry")),
-            directions = ListDirections(toCard = { _, _ -> opened++; true }, toAddCard = {}, toEditCard = { _, _ -> }, toSettings = {}),
+            directions = CardListDirections(toCard = { _, _ -> opened++; true }, toAddCard = {}, toEditCard = { _, _ -> }, toSettings = {}),
         )
 
         tile("Apple").performTouchInput { longClick() }
@@ -719,7 +719,7 @@ class ListScreenTest {
         var edited: Pair<String, String>? = null
         setScreen(
             aLoyaltyCard(id = cardId(1), store = aStore(id = "apple", name = "Apple")), aLoyaltyCard(id = cardId(2), store = aStore(id = "berry", name = "Berry")),
-            directions = ListDirections(toCard = { _, _ -> true }, toAddCard = {}, toEditCard = { id, storeId -> edited = id to storeId }, toSettings = {}),
+            directions = CardListDirections(toCard = { _, _ -> true }, toAddCard = {}, toEditCard = { id, storeId -> edited = id to storeId }, toSettings = {}),
         )
         tile("Apple").performTouchInput { longClick() }
         tile("Berry").performClick()
@@ -737,7 +737,7 @@ class ListScreenTest {
         val repository = FakeLoyaltyCardRepository(
             listOf(aLoyaltyCard(id = cardId(1), store = aStore(name = "Apple")), aLoyaltyCard(id = cardId(2), store = aStore(name = "Berry")), aLoyaltyCard(id = cardId(3), store = aStore(name = "Cherry")))
         )
-        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        setScreen(viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
         tile("Apple").performTouchInput { longClick() }
         tile("Cherry").performClick()
 
@@ -766,7 +766,7 @@ class ListScreenTest {
     @Test
     fun cancellingTheDelete_keepsTheCardsAndTheSelection() {
         val repository = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(store = aStore(name = "Apple"))))
-        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        setScreen(viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
         tile("Apple").performTouchInput { longClick() }
         composeRule.onNodeWithContentDescription("Delete").performClick()
 
@@ -781,7 +781,7 @@ class ListScreenTest {
     fun aFailedDelete_saysSo_andDeleteTriesAgain() {
         val repository = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(store = aStore(name = "Apple"))))
         repository.deleteFailure = IllegalStateException("disk I/O error")
-        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        setScreen(viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
         tile("Apple").performTouchInput { longClick() }
         composeRule.onNodeWithContentDescription("Delete").performClick()
 
@@ -811,11 +811,11 @@ class ListScreenTest {
         val restorationTester = StateRestorationTester(composeRule)
         val repository = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(id = cardId(1), store = aStore(name = "Apple")), aLoyaltyCard(id = cardId(2), store = aStore(name = "Berry"))))
         val handle = SavedStateHandle()
-        var viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), handle, FakeCardPhotos())
+        var viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), handle, FakeCardPhotos())
         restorationTester.setContent {
             SharedTransitionLayout {
                 AnimatedVisibility(visible = true) {
-                    ListScreen(animatedVisibilityScope = this, directions = ListDirections({ _, _ -> true }, {}, { _, _ -> }, toSettings = {}), viewModel = viewModel)
+                    CardListScreen(animatedVisibilityScope = this, directions = CardListDirections({ _, _ -> true }, {}, { _, _ -> }, toSettings = {}), viewModel = viewModel)
                 }
             }
         }
@@ -825,7 +825,7 @@ class ListScreenTest {
 
         // A new process: a new ViewModel on the saved state, whose cards load only later.
         repository.loadGate = CompletableDeferred()
-        viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) }), FakeCardPhotos())
+        viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) }), FakeCardPhotos())
         restorationTester.emulateSavedInstanceStateRestore()
         composeRule.onNodeWithText("2 selected").assertIsDisplayed()
         repository.loadGate!!.complete(Unit)
@@ -837,7 +837,7 @@ class ListScreenTest {
     fun whileTheCardsAreDeleting_theDialogCantBeCancelled() { // review of #7: Cancel didn't stop the write
         val repository = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(store = aStore(name = "Apple"))))
         repository.deleteGate = CompletableDeferred()
-        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        setScreen(viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
         tile("Apple").performTouchInput { longClick() }
         composeRule.onNodeWithContentDescription("Delete").performClick()
 
@@ -850,7 +850,7 @@ class ListScreenTest {
     fun aFailureLeftWhenTheSelectionEnded_isNotShownByTheNextDelete() { // review of #7
         val repository = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(id = cardId(1), store = aStore(name = "Apple")), aLoyaltyCard(id = cardId(2), store = aStore(name = "Berry"))))
         repository.deleteFailure = IllegalStateException("disk I/O error")
-        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        setScreen(viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
         tile("Apple").performTouchInput { longClick() }
         composeRule.onNodeWithContentDescription("Delete").performClick()
         composeRule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
@@ -988,11 +988,11 @@ class ListScreenTest {
     @Test
     fun theList_survivesProcessDeath_withNoCardOpened() { // #61: the opened tile is saved state
         val restorationTester = StateRestorationTester(composeRule)
-        val viewModel = ListViewModel(FakeLoyaltyCardRepository(cardsByUse()), FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos())
+        val viewModel = CardListViewModel(FakeLoyaltyCardRepository(cardsByUse()), FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos())
         restorationTester.setContent {
             SharedTransitionLayout {
                 AnimatedVisibility(visible = true) {
-                    ListScreen(animatedVisibilityScope = this, directions = ListDirections({ _, _ -> true }, {}, { _, _ -> }, toSettings = {}), viewModel = viewModel)
+                    CardListScreen(animatedVisibilityScope = this, directions = CardListDirections({ _, _ -> true }, {}, { _, _ -> }, toSettings = {}), viewModel = viewModel)
                 }
             }
         }
@@ -1083,7 +1083,7 @@ class ListScreenTest {
     @Test
     fun resetUsage_zeroesTheSelectedCards_endsTheSelection_andTheSnackbarsUndoPutsThemBack() {
         val repository = FakeLoyaltyCardRepository(listOf(four, none, seven))
-        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        setScreen(viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
         tile("Apple").performTouchInput { longClick() }
         tile("Berry").performClick()
         tile("Cherry").performClick()
@@ -1115,7 +1115,7 @@ class ListScreenTest {
     fun aFailedReset_keepsTheSelection_andShowsNoSnackbar() {
         val repository = FakeLoyaltyCardRepository(listOf(four, seven))
         repository.resetUsageFailure = IllegalStateException("disk I/O error")
-        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        setScreen(viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
         tile("Apple").performTouchInput { longClick() }
         tile("Cherry").performClick()
 
@@ -1128,7 +1128,7 @@ class ListScreenTest {
 
     @Test
     fun theUndoSnackbarEnding_forgetsUndo() {
-        val viewModel = ListViewModel(FakeLoyaltyCardRepository(listOf(four)), FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos())
+        val viewModel = CardListViewModel(FakeLoyaltyCardRepository(listOf(four)), FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos())
         setScreen(viewModel = viewModel)
         tile("Apple").performTouchInput { longClick() }
         resetUsage()
@@ -1176,9 +1176,9 @@ class ListScreenTest {
         density: MutableState<Density?> = mutableStateOf(null),
     ): MutableState<Boolean> {
         val showList = mutableStateOf(true)
-        val viewModel = ListViewModel(repository, FakeUserPreferencesRepository(CardSort.MOST_USED), SavedStateHandle(), FakeCardPhotos())
+        val viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(CardSort.MOST_USED), SavedStateHandle(), FakeCardPhotos())
         // Opens a card only from the shown list, as the app's directions do (#69).
-        val directions = ListDirections(toCard = { _, _ -> showList.value.also { showList.value = false } }, toAddCard = {}, toEditCard = { _, _ -> }, toSettings = {})
+        val directions = CardListDirections(toCard = { _, _ -> showList.value.also { showList.value = false } }, toAddCard = {}, toEditCard = { _, _ -> }, toSettings = {})
         val setContent: (@Composable () -> Unit) -> Unit = restorationTester?.let { it::setContent } ?: composeRule::setContent
         setContent {
             val savedState = rememberSaveableStateHolder()
@@ -1187,7 +1187,7 @@ class ListScreenTest {
                     if (list) {
                         savedState.SaveableStateProvider("list") {
                             CompositionLocalProvider(LocalDensity provides (density.value ?: LocalDensity.current)) {
-                                ListScreen(animatedVisibilityScope = this, directions = directions, viewModel = viewModel)
+                                CardListScreen(animatedVisibilityScope = this, directions = directions, viewModel = viewModel)
                             }
                         }
                     } else {
@@ -1210,7 +1210,7 @@ class ListScreenTest {
                 aLoyaltyCard(id = cardId(2), store = aStore(name = "Berry"), useCount = 1),
             ),
         )
-        setScreen(viewModel = ListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
+        setScreen(viewModel = CardListViewModel(repository, FakeUserPreferencesRepository(), SavedStateHandle(), FakeCardPhotos()))
         val shown = ShownTexts(composeRule)
         shown.collect()
 
@@ -1255,17 +1255,17 @@ class ListScreenTest {
 
     private fun setScreen(
         vararg cards: LoyaltyCard,
-        directions: ListDirections = ListDirections(toCard = { _, _ -> true }, toAddCard = {}, toEditCard = { _, _ -> }, toSettings = {}),
+        directions: CardListDirections = CardListDirections(toCard = { _, _ -> true }, toAddCard = {}, toEditCard = { _, _ -> }, toSettings = {}),
         preferences: FakeUserPreferencesRepository = FakeUserPreferencesRepository(),
         photos: FakeCardPhotos = FakeCardPhotos(),
-        viewModel: ListViewModel = ListViewModel(FakeLoyaltyCardRepository(cards.toList()), preferences, SavedStateHandle(), photos),
+        viewModel: CardListViewModel = CardListViewModel(FakeLoyaltyCardRepository(cards.toList()), preferences, SavedStateHandle(), photos),
         fontScale: Float = 1f,
     ) {
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 SharedTransitionLayout {
                     AnimatedVisibility(visible = true) {
-                        ListScreen(animatedVisibilityScope = this, directions = directions, viewModel = viewModel)
+                        CardListScreen(animatedVisibilityScope = this, directions = directions, viewModel = viewModel)
                     }
                 }
             }

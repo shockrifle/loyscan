@@ -26,7 +26,7 @@ import java.io.IOException
 import java.time.Instant
 
 /** Example of a plain-JVM ViewModel test: fake repositories, Turbine on the exposed StateFlow. */
-class ListViewModelTest {
+class CardListViewModelTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -40,7 +40,7 @@ class ListViewModelTest {
     private val cherry = aLoyaltyCard(id = cardId(3), store = aStore(id = "cherry", name = "Cherry"), label = "Apple pie", useCount = 3)
 
     private fun viewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
-        ListViewModel(repository, preferences, savedStateHandle, photos)
+        CardListViewModel(repository, preferences, savedStateHandle, photos)
 
     @Test
     fun cards_followTheRepository() = runTest {
@@ -329,7 +329,7 @@ class ListViewModelTest {
     private fun usages() = repository.cards.value.associate { it.id to (it.useCount to it.lastUsedAt) }
 
     /** A ViewModel with [selected] selected, its flows followed as the screen would. */
-    private fun TestScope.selecting(vararg selected: LoyaltyCard, owner: ViewModelStore? = null): ListViewModel {
+    private fun TestScope.selecting(vararg selected: LoyaltyCard, owner: ViewModelStore? = null): CardListViewModel {
         val viewModel = owner?.keep { viewModel() } ?: viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.selection.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.canResetUsage.collect {} }

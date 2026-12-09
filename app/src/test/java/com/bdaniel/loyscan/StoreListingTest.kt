@@ -370,14 +370,14 @@ class StoreListingTest {
                     ) +
                     DetailScreenTest::class.tests(DetailScreenTest::aCardWithPhotos_showsThemUnderTheNumber) +
                     StoreLogoScreenTest::class.tests(StoreLogoScreenTest::choosingAnImage_opensASquareCrop_andCropSetsTheLogo) +
-                    ListScreenTest::class.tests(ListScreenTest::aCardWhoseStoreHasALogo_showsItOnItsTile_inPlaceOfTheInitials),
+                    CardListScreenTest::class.tests(CardListScreenTest::aCardWhoseStoreHasALogo_showsItOnItsTile_inPlaceOfTheInitials),
             ),
             ListingClaim(
                 "Your cards are tiles in their store's colour. Search or sort them, and tap one to open it.",
-                ListScreenTest::class.tests(
-                    ListScreenTest::aTile_isInItsStoresColour,
-                    ListScreenTest::searching_showsOnlyTheMatchingCards,
-                    ListScreenTest::choosingASort_storesIt_andReordersTheTiles,
+                CardListScreenTest::class.tests(
+                    CardListScreenTest::aTile_isInItsStoresColour,
+                    CardListScreenTest::searching_showsOnlyTheMatchingCards,
+                    CardListScreenTest::choosingASort_storesIt_andReordersTheTiles,
                 ) + AppNavigationTest::class.tests(AppNavigationTest::tappingACard_opensItsDetail_andBackReturnsToTheList),
             ),
             ListingClaim(

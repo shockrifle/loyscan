@@ -20,6 +20,6 @@ A user can scan but not save a card, and "Enter manually" looks like it does not
 not for a release.
 
 ## How to pay it down
-In #6: point `ListDirections.toScanner` (or its successor) at the store picker, send `ScannerDirections.onScanned` to
+In #6: point `CardListDirections.toScanner` (or its successor) at the store picker, send `ScannerDirections.onScanned` to
 the edit form with the scan, make `toManualEntry` open the form with an empty number, and delete `ScanResult`,
 `ScanResultDialog` and `ScanResultDialogTest`. `AddCardDirectionsTest` then tests the new targets.

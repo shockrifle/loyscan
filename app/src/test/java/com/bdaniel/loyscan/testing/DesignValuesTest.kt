@@ -57,7 +57,7 @@ class DesignValuesTest {
         val files = File("src/main/java").walk()
             .filter { it.isFile && it.extension == "kt" && "ui/theme/" !in it.invariantSeparatorsPath }
             .toList()
-        assertThat(files.map { it.name }).contains("ListScreen.kt") // the walk found the sources
+        assertThat(files.map { it.name }).contains("CardListScreen.kt") // the walk found the sources
 
         val literals = files.flatMap { file -> designValueLiterals(file.readText()).map { "${file.name}:$it" } }
 

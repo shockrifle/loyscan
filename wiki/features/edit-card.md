@@ -8,7 +8,7 @@ number and store of one card. Deleting a card is on [[card-detail]].
 **Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
 - `DetailScreen.kt`: the Edit icon → `DetailDirections.toEdit(cardId, storeId)` → `CardForm(storeId, cardId = cardId)`
   (`Navigation.kt`). The icon is disabled until the card has loaded.
-- `ListScreen.kt`: Edit in the `SelectionBar` → `ListDirections.toEditCard(id, storeId)` → the same route, over the list.
+- `CardListScreen.kt`: Edit in the `SelectionBar` → `CardListDirections.toEditCard(id, storeId)` → the same route, over the list.
 - `CardFormViewModel.kt`, `CardFormScreen.kt`: the same form as adding, in edit mode (`CardFormState.editing`, title
   "Edit card").
 - `LoyaltyCardRepository.update(card)` → `LoyaltyCardDao.updateReturningDroppedPhotos(LoyaltyCardEdit)` (the partial
