@@ -118,9 +118,9 @@ fun PhotoCropScreen(
                 laidOut.size = frame
                 // The zoom and pan as drawn, rebuilt from what was framed only when the frame or the picture's size
                 // changes (a restore, a resize, the picture loading); a gesture moves it on from where it is.
-                val transformState = remember(photo, image, frame) {
+                val transformState = remember(photo, image, frame, minScale) {
                     mutableStateOf(
-                        framed?.let { cropTransformFor(it, image.width, image.height, frame.width, frame.height) }
+                        framed?.let { cropTransformFor(it, image.width, image.height, frame.width, frame.height, minScale) }
                             ?: CropTransform(1f, Offset.Zero),
                     )
                 }
@@ -275,7 +275,9 @@ fun photoCrop(
 /**
  * The zoom and pan at which a [frameWidth]×[frameHeight] frame keeps [crop] of an [imageWidth]×[imageHeight] picture:
  * the inverse of [photoCrop], so a framing survives a frame of another size (a rotation or a restore, #100). No zoom
- * and no pan while the frame or the picture has no size.
+ * and no pan while the frame or the picture has no size. The zoom is kept at [minScale] or more, as a gesture keeps it:
+ * rounding could rebuild an unzoomed card photo at 0.99999994, where [photoCrop] no longer keeps the crop within the
+ * picture and the encoder refuses it (found in review).
  */
 fun cropTransformFor(
     crop: PhotoCrop,
@@ -283,12 +285,13 @@ fun cropTransformFor(
     imageHeight: Float,
     frameWidth: Float,
     frameHeight: Float,
+    minScale: Float = 1f,
 ): CropTransform {
     val sized = listOf(imageWidth, imageHeight, frameWidth, frameHeight).all { it.isFinite() && it > 0f }
     if (!sized) return CropTransform(1f, Offset.Zero)
     val base = max(frameWidth / imageWidth, frameHeight / imageHeight)
     // The frame has the crop's ratio, so its width alone gives the zoom; the pan puts the crop's corner on the frame's.
-    val scale = (frameWidth / (imageWidth * base * (crop.right - crop.left))).coerceAtMost(MAX_CROP_ZOOM)
+    val scale = (frameWidth / (imageWidth * base * (crop.right - crop.left))).coerceIn(minScale, MAX_CROP_ZOOM)
     val shownWidth = imageWidth * base * scale
     val shownHeight = imageHeight * base * scale
     val offsetX = -crop.left * shownWidth - (frameWidth - shownWidth) / 2f
