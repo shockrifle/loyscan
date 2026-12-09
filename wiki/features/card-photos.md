@@ -10,7 +10,7 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   camera app through the app's `FileProvider`).
 - `data/photos/CardPhotoEncoding.kt`: `encodeCardPhoto` and `PhotoCrop`, how an imported picture is stored, framed to
   the card's ratio (#88, #10).
-- `ui/PhotoCropScreen.kt`: `PhotoCropScreen`, the crop screen; `photoCrop`, `clampCropOffset`, `cropTransform`, its
+- `ui/PhotoCropScreen.kt`: `PhotoCropScreen`, the crop screen; `photoCrop`, `clampCropOffset`, `cropTransform`, `cropTransformFor`, its
   pure maths ([[2026-11-04-card-photos-interactive-crop]]).
 - `DetailScreen.kt`: the photos under the note, `PhotoViewer`.
 - `ui/PhotoCamera.kt`: `PhotoCamera`, `rememberPhotoCamera`, the system camera app and the camera permission it needs.
@@ -46,7 +46,10 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   app draws edge to edge, and on a device Crop sat under the navigation bar (`theCropScreen_keepsItsButtonsAboveTheNavigationBar`,
   which sends the screen's view a navigation-bar inset). Tests: `CardFormScreenTest.theCropScreen_showsThePhotoAroundACardRatioFrame`,
   `theCropScreen_atFontScale2_…`, `PhotoCropTest`. The picture is requested at `MAX_PHOTO_SIDE` (not full size,
-  which would OOM a camera photo); the crop frame is a normalised rectangle, applied to the stored file.
+  which would OOM a camera photo); the crop frame is a normalised rectangle, applied to the stored file. What the user
+  has framed survives a rotation and a process death (#100): the framed region is saved, and the zoom and pan are rebuilt
+  from it for the frame as laid out again (`cropTransformFor`), for a logo's crop too
+  ([[2026-11-04-card-photos-interactive-crop]]). Tests: `PhotoCropScreenTest`.
 - **A store logo's crop** (#151) is the same screen with `aspectRatio = 1f` (a square frame, `cropFrameSize`) and
   `zoomOutToFit`: the picture can zoom out below covering the frame, down to `fitCropScale` where it fits whole, and then
   stays inside the frame (`clampCropOffset`); `photoCrop` then reaches past the picture, which the logo leaves

@@ -42,6 +42,15 @@ how the user frames what is stored.
   intrinsic size, which Coil reports only after the picture loads, so without the key the pan would be clamped against
   an unknown (NaN) size and never limited. Found in review. The fix is reasoned, not checked by a test: in Robolectric
   the picture loads before the gesture starts, so the bug doesn't reproduce there.
+- **What is framed outlives a rotation and a process death** (#100, 2026-12-09). The saved state is the framed region, a
+  `PhotoCrop` (`rememberSaveable`, keyed on the photo), not the zoom and pan: those are pixels relative to the frame, and
+  after a rotation the frame has another size. The zoom and pan as drawn stay a plain state, rebuilt from the region with
+  `cropTransformFor` (the inverse of `photoCrop`) only when the frame or the picture's size changes, so a gesture doesn't
+  round-trip through the region on every event. Crop stores `photoCrop` of the zoom and pan as drawn, so what is stored
+  is what the frame shows. Options weighed with the owner: re-clamping the saved zoom and pan to the new frame (simple,
+  but it frames something else) and resetting to the whole picture (the old behaviour, recorded as intended); keeping
+  the framed region was chosen. A logo's crop, zoomed out below 1, follows the same rule. Tests: `PhotoCropTest`
+  (`cropTransformFor_…`), `PhotoCropScreenTest`.
 - The crop screen requests the picture at a bounded size (`MAX_PHOTO_SIDE`, 2048 px), not `Size.ORIGINAL`: a full-
   sensor camera photo decoded whole (hundreds of MB as ARGB) would OOM. The crop maths uses only the picture's ratio,
   so a downscaled display is fine, and the frame is a normalised rectangle `encodeCardPhoto` applies to the stored
@@ -65,6 +74,10 @@ how the user frames what is stored.
   landscape it overflows the height and the stored crop would not match what is shown. The app doesn't lock
   orientation (Update 2026-11-25, wiki sweep: since #63 phones are held in portrait on every screen but the card, `ScreenOrientation`
   [[2026-10-28-portrait-on-phones]]; the overflow remains on screens 600dp or wider and in split-screen). Left as a follow-up (fit the frame to the region, or lock the screen to portrait).
+  **Correction (2026-12-09, #100):** this was already out of date when the 2026-11-25 update was written. Since #108
+  (`be04410`) the frame is fitted to the stage, as wide as it or as tall when it is short (`cropFrameSize`), and that
+  one size draws the frame and feeds `photoCrop`, so the stored crop matches what is shown in landscape too. Zoom and
+  pan were still reset by a rotation until #100 (Decision, above).
 - A photo staged for the crop screen but never framed lingers like an abandoned pick — up to a day plus the next
   process start — before the sweep deletes it ([[2026-11-03-card-photos-as-private-files]]).
 - `CardPhotos.import` (copy-and-encode in one) is gone; the form stages then crops. `encodeCardPhoto` keeps the

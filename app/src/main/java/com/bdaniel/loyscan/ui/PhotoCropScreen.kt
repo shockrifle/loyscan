@@ -25,7 +25,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,7 +86,9 @@ fun PhotoCropScreen(
     // would OOM. The crop maths uses only the picture's ratio, so a downscaled intrinsic size is fine.
     val request = ImageRequest.Builder(LocalContext.current).data(CardPhoto(photo)).size(MAX_PHOTO_SIDE).build()
     val painter = rememberAsyncImagePainter(model = request, imageLoader = hiltImageLoader())
-    var transform by remember { mutableStateOf(CropTransform(1f, Offset.Zero)) }
+    // What the user has framed, as a part of the picture: it outlives a rotation and a process death (#100), when the frame
+    // comes back at another size and the zoom and pan are rebuilt from it. Null until the picture is first moved.
+    var framed by rememberSaveable(photo, stateSaver = FramedSaver) { mutableStateOf<PhotoCrop?>(null) }
 
     BackHandler(onBack = onCancel) // Back cancels the crop, not the whole form
     Box(
@@ -111,6 +116,16 @@ fun PhotoCropScreen(
                 val frame = cropFrameSize(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), aspectRatio)
                 val minScale = if (zoomOutToFit) fitCropScale(image.width, image.height, frame.width, frame.height) else 1f
                 laidOut.size = frame
+                // The zoom and pan as drawn, rebuilt from what was framed only when the frame or the picture's size
+                // changes (a restore, a resize, the picture loading); a gesture moves it on from where it is.
+                val transformState = remember(photo, image, frame) {
+                    mutableStateOf(
+                        framed?.let { cropTransformFor(it, image.width, image.height, frame.width, frame.height) }
+                            ?: CropTransform(1f, Offset.Zero),
+                    )
+                }
+                var transform by transformState
+                laidOut.transform = transformState
                 // The picture covers the frame at scale 1, centred on it, and shows past it; the transform zooms and
                 // pans it about the frame's centre, so the crop maths stay relative to the frame.
                 val cover = photoCoverSize(image.width, image.height, frame.width, frame.height)
@@ -135,9 +150,14 @@ fun PhotoCropScreen(
                         .scrimAround(cutOut)
                         // Keyed on the picture and frame: the gesture lambda captures them, and the picture's size is
                         // unknown until it loads, so this restarts the detector once it is known (else the pan is unclamped).
-                        .pointerInput(image, frame, minScale) {
+                        .pointerInput(photo, image, frame, minScale) {
                             detectTransformGestures { _, pan, zoom, _ ->
-                                transform = cropTransform(image.width, image.height, frame.width, frame.height, transform.scale, transform.offset.x, transform.offset.y, pan.x, pan.y, zoom, minScale)
+                                val next = cropTransform(image.width, image.height, frame.width, frame.height, transform.scale, transform.offset.x, transform.offset.y, pan.x, pan.y, zoom, minScale)
+                                transform = next
+                                // Before the picture has a size there is nothing framed yet to keep.
+                                if (image.hasSize()) {
+                                    framed = photoCrop(image.width, image.height, frame.width, frame.height, next.scale, next.offset.x, next.offset.y)
+                                }
                             }
                         },
                     contentAlignment = Alignment.Center,
@@ -164,10 +184,12 @@ fun PhotoCropScreen(
             }
             Button(
                 onClick = {
+                    // From the zoom and pan as drawn, so what is stored is what the frame shows.
+                    val shown = laidOut.transform.value
                     val crop = if (image.hasSize()) {
-                        photoCrop(image.width, image.height, laidOut.size.width, laidOut.size.height, transform.scale, transform.offset.x, transform.offset.y)
+                        photoCrop(image.width, image.height, laidOut.size.width, laidOut.size.height, shown.scale, shown.offset.x, shown.offset.y)
                     } else {
-                        PhotoCrop.WHOLE
+                        framed ?: PhotoCrop.WHOLE
                     }
                     onConfirm(crop)
                 },
@@ -179,8 +201,17 @@ fun PhotoCropScreen(
     }
 }
 
-/** Holds the crop frame's laid-out size outside snapshot state: written while laying out, read on a tap. */
-private class FrameHolder(var size: Size = Size.Zero)
+/** Holds the crop frame's laid-out size and its zoom and pan as drawn, for Crop: written while laying out, read on a tap. */
+private class FrameHolder(
+    var size: Size = Size.Zero,
+    var transform: State<CropTransform> = mutableStateOf(CropTransform(1f, Offset.Zero)),
+)
+
+/** Saves what the user framed (#100) as its four edges. */
+private val FramedSaver = Saver<PhotoCrop?, FloatArray>(
+    save = { crop -> crop?.let { floatArrayOf(it.left, it.top, it.right, it.bottom) } },
+    restore = { edges -> PhotoCrop(edges[0], edges[1], edges[2], edges[3]) },
+)
 
 /** Whether a Coil painter has reported its picture's size yet. */
 private fun Size.hasSize() = isSpecified && width > 0f && height > 0f
