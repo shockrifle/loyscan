@@ -36,7 +36,7 @@ import javax.inject.Inject
  * but not a restart.
  */
 @HiltViewModel
-class ListViewModel @Inject constructor(
+class CardListViewModel @Inject constructor(
     private val loyaltyCardRepository: LoyaltyCardRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val savedStateHandle: SavedStateHandle,

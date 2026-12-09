@@ -4,8 +4,8 @@ The Settings screen, opened from the gear in the card list's top bar. It holds t
 backup and restore of the cards ([[backup-and-restore]]) and the About entry, moved there from the list's top bar when the screen was built ([[about]]). Issue [#19](https://github.com/shockrifle/loyscan/issues/19).
 
 **Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
-- `ListScreen.kt` (`ListScreen`'s top bar): the Settings icon → `ListDirections.toSettings` → `navigate(Settings)` while
-  the list is current (`listDirections` in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`). It was a no-op until
+- `CardListScreen.kt` (`CardListScreen`'s top bar): the Settings icon → `CardListDirections.toSettings` → `navigate(Settings)` while
+  the list is current (`cardListDirections` in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`). It was a no-op until
   #19.
 - `SettingsScreen.kt`: the screen; route `Settings`, `SettingsDirections.toBack` → `navigateUp()` and
   `SettingsDirections.toAbout` → `navigate(About)`, each only while Settings is current (`settingsDirections` in
@@ -28,7 +28,7 @@ backup and restore of the cards ([[backup-and-restore]]) and the About entry, mo
 
 - `SettingsScreenTest`: the About row calls `toAbout`, Back calls `toBack`, nothing clips at 2× font on a 320dp screen,
   in Hungarian every text is translated; the backup rows: [[backup-and-restore]]; the app lock's rows: [[app-lock]].
-- `ListScreenTest.theSettingsIcon_opensSettings`.
+- `CardListScreenTest.theSettingsIcon_opensSettings`.
 - `SettingsDirectionsTest`: Settings opens over the list, Back returns to it; About opens over Settings; a second tap
   opens one screen (#69).
 - End to end: `AppNavigationTest.about_opensFromSettings_saysLoyScanIsNotAffiliated_andBackReturnsToSettings_thenTheList`.

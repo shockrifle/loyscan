@@ -14,8 +14,8 @@ passed into screens, with `DetailViewModel` reading `"cardId"` from `SavedStateH
 ## Decision
 - Routes are `@Serializable` types in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`: `object List`,
   `data class Detail(val cardId: Int, val color: String)`.
-- Each screen gets an `@Immutable` **Directions** data class of lambdas (`ListDirections`, `DetailDirections`),
-  built by a `NavController` extension (`listDirections()`, `detailDirections()`). Screens never see the
+- Each screen gets an `@Immutable` **Directions** data class of lambdas (`CardListDirections`, `DetailDirections`),
+  built by a `NavController` extension (`cardListDirections()`, `detailDirections()`). Screens never see the
   `NavController`.
 - ViewModels read args with `savedStateHandle.toRoute<Detail>()` (`DetailViewModel`).
 - Requires the `kotlin-serialization` plugin (added in the same commit) and navigation-compose 2.9.6.
@@ -28,9 +28,9 @@ for Compose skipping.
 ## Consequences
 - A new screen = route type + Directions class + factory + `composable<Route>` entry — see the checklist in
   [[architecture]].
-- `ListDirections.toBack` was never used (the list is the start destination); removed in #66 (corrected 2026-10-29).
-- Since #68 and #69 every factory takes its screen's back-stack entry (`listDirections(entry)`), and every direction
-  navigates only while that entry is current ([[2026-10-28-save-navigates-after-back]]). `ListDirections.toCard` returns
+- `ListDirections.toBack` (now `CardListDirections`) was never used (the list is the start destination); removed in #66 (corrected 2026-10-29).
+- Since #68 and #69 every factory takes its screen's back-stack entry (`cardListDirections(entry)`), and every direction
+  navigates only while that entry is current ([[2026-10-28-save-navigates-after-back]]). `CardListDirections.toCard` returns
   whether it navigated, so the list records the opened tile only then ([[card-transition]]).
 - Naming the route `List` shadowed `kotlin.collections.List` — [[list-route-shadows-kotlin-list]]. Renamed to
   `CardList` in #17.

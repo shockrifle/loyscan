@@ -34,7 +34,7 @@ listing's own note is #75.
 
 - `AboutScreenTest`: the name, version and note are shown; Back calls `toBack`; nothing clips at 2× font on a 320dp
   screen; at 2× font on a 240dp-tall screen the note scrolls fully into view; in Hungarian every text is translated.
-- `SettingsScreenTest.about_opensAbout`; `ListScreenTest.theTopBar_hasNoAboutButton_aboutIsInSettings`.
+- `SettingsScreenTest.about_opensAbout`; `CardListScreenTest.theTopBar_hasNoAboutButton_aboutIsInSettings`.
 - `SettingsDirectionsTest`: About opens over Settings and Back returns to it; a second tap on the row opens one About
   screen (#69).
 - End to end: `AppNavigationTest.about_opensFromSettings_saysLoyScanIsNotAffiliated_andBackReturnsToSettings_thenTheList`.

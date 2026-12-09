@@ -46,7 +46,7 @@ class AddCardDirectionsTest {
                 composable<SharedLogo> {}
             }
         }
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toAddCard() }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toAddCard() }
     }
 
     @Test
@@ -315,7 +315,7 @@ class AddCardDirectionsTest {
     @Test
     fun editOnACard_opensItsFormOverIt() { // #8
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
         composeRule.runOnIdle { navController.detailDirections(navController.currentBackStackEntry!!).toEdit("a-card", "some-store") }
 
         composeRule.runOnIdle {
@@ -327,7 +327,7 @@ class AddCardDirectionsTest {
     @Test
     fun savingAnEdit_replacesTheCardAndItsForm_withTheCardInItsCurrentColour() { // #8: the store may have changed
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
         composeRule.runOnIdle { navController.detailDirections(navController.currentBackStackEntry!!).toEdit("a-card", "some-store") }
         composeRule.runOnIdle { navController.cardFormDirections(navController.currentBackStackEntry!!).toCard("a-card", "#445566") }
 
@@ -340,7 +340,7 @@ class AddCardDirectionsTest {
     @Test
     fun editOnTheList_opensTheCardsFormOverIt_andSavingOpensTheCardOverTheList() { // #7: one card selected
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toEditCard("a-card", "some-store") }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toEditCard("a-card", "some-store") }
 
         composeRule.runOnIdle {
             assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>()).isEqualTo(CardForm("some-store", cardId = "a-card"))
@@ -357,7 +357,7 @@ class AddCardDirectionsTest {
     @Test
     fun aSecondTapOnEditOnTheList_opensOneForm() { // as #69
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        val list = composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!) }
+        val list = composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!) }
 
         composeRule.runOnIdle { list.toEditCard("a-card", "some-store") }
         composeRule.runOnIdle { list.toEditCard("a-card", "some-store") }
@@ -383,7 +383,7 @@ class AddCardDirectionsTest {
     @Test
     fun anEditThatEndsAfterBackFromTheForm_leavesTheUserOnTheCard() { // #64
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
         composeRule.runOnIdle { navController.detailDirections(navController.currentBackStackEntry!!).toEdit("a-card", "some-store") }
         val directions = composeRule.runOnIdle { navController.cardFormDirections(navController.currentBackStackEntry!!) }
         composeRule.runOnIdle { directions.toBack() }
@@ -399,7 +399,7 @@ class AddCardDirectionsTest {
     @Test
     fun aSaveThatEndsAfterBack_leavesAFormOpenedSinceAsItIs() { // review of #64: Edit again while the first form leaves
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
         composeRule.runOnIdle { navController.detailDirections(navController.currentBackStackEntry!!).toEdit("a-card", "some-store") }
         val first = composeRule.runOnIdle { navController.cardFormDirections(navController.currentBackStackEntry!!) }
         composeRule.runOnIdle { first.toBack() }
@@ -444,10 +444,10 @@ class AddCardDirectionsTest {
     @Test
     fun aCardDeletedAfterBack_leavesACardOpenedSinceAsItIs() { // #65
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
         val deleted = composeRule.runOnIdle { navController.detailDirections(navController.currentBackStackEntry!!) }
         composeRule.runOnIdle { deleted.toBack() }
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toCard("another-card", "#445566") }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toCard("another-card", "#445566") }
 
         composeRule.runOnIdle { deleted.toBack() }
 
@@ -458,7 +458,7 @@ class AddCardDirectionsTest {
 
     @Test
     fun aSecondBackFromThePicker_staysOnTheList() { // #66: a double tap on the Back arrow
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
         composeRule.runOnIdle { navController.navigate(StorePicker()) }
         val picker = composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!) }
         composeRule.runOnIdle { picker.toBack() }
@@ -482,7 +482,7 @@ class AddCardDirectionsTest {
     @Test
     fun aSecondBackFromTheCardForm_staysOnTheCard() { // #66: the form is over the card when editing
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
         composeRule.runOnIdle { navController.detailDirections(navController.currentBackStackEntry!!).toEdit("a-card", "some-store") }
         val form = composeRule.runOnIdle { navController.cardFormDirections(navController.currentBackStackEntry!!) }
         composeRule.runOnIdle { form.toBack() }
@@ -570,7 +570,7 @@ class AddCardDirectionsTest {
     @Test
     fun aSecondTapOnACard_opensOneCardScreen() { // #69
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        val list = composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!) }
+        val list = composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!) }
         val first = composeRule.runOnIdle { list.toCard("a-card", "#112233") }
 
         val second = composeRule.runOnIdle { list.toCard("a-card", "#112233") }
@@ -583,7 +583,7 @@ class AddCardDirectionsTest {
     @Test
     fun aSecondTapOnAdd_opensOnePicker() { // #69
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        val list = composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!) }
+        val list = composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!) }
         composeRule.runOnIdle { list.toAddCard() }
 
         composeRule.runOnIdle { list.toAddCard() }
@@ -594,7 +594,7 @@ class AddCardDirectionsTest {
     @Test
     fun aSecondTapOnEdit_opensOneForm() { // #69
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
-        composeRule.runOnIdle { navController.listDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
+        composeRule.runOnIdle { navController.cardListDirections(navController.currentBackStackEntry!!).toCard("a-card", "#112233") }
         val card = composeRule.runOnIdle { navController.detailDirections(navController.currentBackStackEntry!!) }
         composeRule.runOnIdle { card.toEdit("a-card", "some-store") }
 

@@ -5,15 +5,15 @@ Compose's experimental shared-element API.
 
 **Entry points:** `SharedTransitionLayout` wrapping `AppNavigation`
 (`MainActivity.onCreate` in `app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`); the
-`.sharedElement(rememberSharedContentState(key = cardTransitionKey(card.id)))` that `CardItem` (`ListScreen.kt`) hangs on
+`.sharedElement(rememberSharedContentState(key = cardTransitionKey(card.id)))` that `CardItem` (`CardListScreen.kt`) hangs on
 its `CardTileFace`, the tile's coloured box (`app/src/main/java/com/bdaniel/loyscan/ui/CardTileFace.kt`); `Scaffold(modifier = Modifier.sharedElement(…))`
 in `DetailScreen` (`app/src/main/java/com/bdaniel/loyscan/DetailScreen.kt`).
 
 ## How it's wired
 
-- `AppNavigation`, `ListScreen`, `CardItem` and `DetailScreen` are all extensions on `SharedTransitionScope`;
+- `AppNavigation`, `CardListScreen`, `CardItem` and `DetailScreen` are all extensions on `SharedTransitionScope`;
   each `composable<Route> { }` block passes `this` as the `AnimatedVisibilityScope`.
-- Key format: `card/{id}`, built by `cardTransitionKey(id)` in `ListScreen.kt` for both sides (was `item/{id}`
+- Key format: `card/{id}`, built by `cardTransitionKey(id)` in `CardListScreen.kt` for both sides (was `item/{id}`
   until `45a33e1`).
 - The detail screen takes its color and its card id from the route, so the destination is correctly colored and
   paired with the tile from the first frame, before Room emits (the colour only until the card loads, then the
@@ -33,7 +33,7 @@ in `DetailScreen` (`app/src/main/java/com/bdaniel/loyscan/DetailScreen.kt`).
 
 ## Background: transparent Scaffolds, one Surface
 
-Both `ListScreen` and `DetailScreen` pass `containerColor = Color.Transparent` to their `Scaffold`, and
+Both `CardListScreen` and `DetailScreen` pass `containerColor = Color.Transparent` to their `Scaffold`, and
 `MainActivity` wraps `SharedTransitionLayout` in a full-size `Surface(color = MaterialTheme.colorScheme.background)`
 (`MainActivity.onCreate`).
 
@@ -53,20 +53,20 @@ Both `ListScreen` and `DetailScreen` pass `containerColor = Color.Transparent` t
 A card left open counts a use, 2 s into its screen (#292, [[card-detail]]), so under *Most used* or *Recently used* its
 tile can move while the card is open, often off screen (a return within those 2 s finds the order unchanged); Reset
 usage on the card's screen moves it the same way: the grid keeps its first visible tile in place across a reorder, and the detail
-screen then shrank into nothing. The reorder can also arrive *during* the return: after 5 s on the card, `ListViewModel`'s
+screen then shrank into nothing. The reorder can also arrive *during* the return: after 5 s on the card, `CardListViewModel`'s
 `WhileSubscribed(5_000)` has stopped reading Room, so the list first shows the old order and re-sorts a few frames later.
 
-`ListScreen` therefore remembers the tapped tile (`OpenedTile`: card id and its offset from the top of the grid, saved
-state, so it survives process death too), only when the tap opened the card: `ListDirections.toCard` says whether it
+`CardListScreen` therefore remembers the tapped tile (`OpenedTile`: card id and its offset from the top of the grid, saved
+state, so it survives process death too), only when the tap opened the card: `CardListDirections.toCard` says whether it
 did, and a second tile tapped while the list leaves opens nothing (#69). Until the list's return transition settles, it
 calls `LazyGridState.requestScrollToItem(newIndex, -offset)` on every new order, in a `SideEffect`, which applies before that frame's measure
-(`app/src/main/java/com/bdaniel/loyscan/ListScreen.kt`, the `openedTile?.let` block in `ListScreen`). The tile comes back where it was tapped, or as near as
+(`app/src/main/java/com/bdaniel/loyscan/CardListScreen.kt`, the `openedTile?.let` block in `CardListScreen`). The tile comes back where it was tapped, or as near as
 the list allows (at the top when it moved there), and the card shrinks into it. After that, reorders scroll as usual.
 The offset is in pixels, so it is kept only on the screen it was measured on (window size, density, font scale): after
 a rotation or a display size change the tile's top is put at the top of the grid instead, so the tile is in view. On a
 phone this happens when Back from a card held in landscape turns the list to portrait
 ([[2026-10-28-portrait-on-phones]]); there a tile always fits the grid.
-Tests: `ListScreenTest.returningFromACard_…` (moved up, new order during the return, moved to the top, after process
+Tests: `CardListScreenTest.returningFromACard_…` (moved up, new order during the return, moved to the top, after process
 death, on a screen that changed size), `aSecondTileTappedWhileTheListLeaves_isNotTheOneHeldOnReturn` and
 `onceBackOnTheList_aLaterReorder_doesNotHoldTheOpenedTileInPlace`; the list there sits in an
 `AnimatedContent` with a `SaveableStateHolder`, as in the `NavHost`.

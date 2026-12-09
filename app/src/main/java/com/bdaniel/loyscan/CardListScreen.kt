@@ -76,10 +76,10 @@ import androidx.compose.runtime.DisposableEffect
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
-fun SharedTransitionScope.ListScreen(
+fun SharedTransitionScope.CardListScreen(
     animatedVisibilityScope: AnimatedVisibilityScope,
-    directions: ListDirections,
-    viewModel: ListViewModel = hiltViewModel()
+    directions: CardListDirections,
+    viewModel: CardListViewModel = hiltViewModel()
 ) {
     val cards by viewModel.cards.collectAsState()
     val query by viewModel.query.collectAsState()

@@ -15,7 +15,7 @@ export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"   # optional: And
 ./gradlew installDebug         # install on the connected device/emulator
 adb shell am start -n com.bdaniel.loyscan/.MainActivity
 ./gradlew testDebugUnitTest                                          # every test, on the JVM
-./gradlew testDebugUnitTest --tests "com.bdaniel.loyscan.ListViewModelTest"   # one class (wildcards work)
+./gradlew testDebugUnitTest --tests "com.bdaniel.loyscan.CardListViewModelTest"   # one class (wildcards work)
 ./gradlew koverHtmlReportDebug                                       # coverage report (also koverXmlReportDebug)
 ./gradlew koverVerifyDebug                                           # fail if line coverage is below the minimum
 ./gradlew lintDebug                                                  # lint; errors fail it, as on CI (#126)
@@ -118,9 +118,9 @@ tasks (Dependencies, below). HTML report:
 Coverage report: `app/build/reports/kover/htmlDebug/index.html`. The gate's minimum, its exclusions and the rule
 for raising it: [[2026-10-09-coverage-gate-kover]].
 
-- Plain JUnit for pure Kotlin (domain logic) and for ViewModels that don't read a route (`ListViewModelTest`).
+- Plain JUnit for pure Kotlin (domain logic) and for ViewModels that don't read a route (`CardListViewModelTest`).
 - `@RunWith(AndroidJUnit4::class)` runs a class on **Robolectric**. Use it for Room (`LoyaltyCardDaoTest`),
-  `SavedStateHandle(route = …)` (`DetailViewModelTest`) and Compose UI (`ListScreenTest`, `createComposeRule()`).
+  `SavedStateHandle(route = …)` (`DetailViewModelTest`) and Compose UI (`CardListScreenTest`, `createComposeRule()`).
   The first Robolectric test in a run takes a few seconds to start; the rest are quick.
 - Libraries: Truth for assertions, Turbine for `Flow`s, kotlinx-coroutines-test (`runTest`, `MainDispatcherRule`).
 - Whole-app tests: `@HiltAndroidTest` + `@Config(application = HiltTestApplication::class)` with

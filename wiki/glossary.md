@@ -76,8 +76,8 @@ separators removed, letter case applied). Rules turn it into barcode content. Se
 **Display number** — `LoyaltyCard.displayNumber`: the number formatted by the store rule's display pattern
 (`CardNumberEngine.displayNumber`); the trimmed number when there is no rule. Shown on the detail screen.
 
-**Directions** — Per-screen data class of navigation lambdas (`ListDirections`, `DetailDirections`), created by
-`NavController.listDirections(entry)` / `detailDirections(entry)` (`Navigation.kt`). Screens depend on Directions, never on
+**Directions** — Per-screen data class of navigation lambdas (`CardListDirections`, `DetailDirections`), created by
+`NavController.cardListDirections(entry)` / `detailDirections(entry)` (`Navigation.kt`). Screens depend on Directions, never on
 `NavController`. Every direction navigates only while the screen's own back-stack entry is current
 (`whileCurrent`, [[2026-10-28-save-navigates-after-back]]), so each factory takes that entry. See [[2025-12-09-type-safe-navigation-directions]].
 
@@ -141,7 +141,7 @@ classes and `DataStoreUserPreferencesRepository`, bound in `di/RepositoryModule.
 — the same key on two destinations animates bounds between them. Requires the `SharedTransitionLayout` set up in
 `MainActivity.onCreate`. See [[card-transition]].
 
-**SharedTransitionScope** — Receiver of `AppNavigation`, `ListScreen`, `DetailScreen`, `CardItem`, so they can call
+**SharedTransitionScope** — Receiver of `AppNavigation`, `CardListScreen`, `DetailScreen`, `CardItem`, so they can call
 `sharedElement`. Experimental API (`@OptIn(ExperimentalSharedTransitionApi::class)`).
 
 **Slug id** — A catalogue store's id: the ISO country code, then lowercase letters, digits and single hyphens

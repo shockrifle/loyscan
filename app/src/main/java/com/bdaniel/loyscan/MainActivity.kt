@@ -202,9 +202,9 @@ fun SharedTransitionScope.AppNavigation(
         modifier = modifier
     ) {
         composable<CardList> {
-            ListScreen(
+            CardListScreen(
                 animatedVisibilityScope = this,
-                directions = navController.listDirections(it)
+                directions = navController.cardListDirections(it)
             )
         }
         composable<Detail> {

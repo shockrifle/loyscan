@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
 object CardList
 
 @Immutable
-data class ListDirections(
+data class CardListDirections(
     /** Opens the card, and says whether it did: not from a list that is no longer current (#69). */
     val toCard: (id: String, color: String) -> Boolean,
     val toAddCard: () -> Unit,
@@ -27,7 +27,7 @@ data class ListDirections(
  * Only while [list], its own entry, is current: a second tap before the next screen covers it opens nothing (#69). An
  * edit opens the card's form over the list; saving it opens the card, as an edit from the card does.
  */
-fun NavController.listDirections(list: NavBackStackEntry) = ListDirections(
+fun NavController.cardListDirections(list: NavBackStackEntry) = CardListDirections(
     toCard = { id, color ->
         whileCurrent(list) { navigate(Detail(id, color)) }
     },

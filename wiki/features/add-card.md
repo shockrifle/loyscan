@@ -15,7 +15,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
 - `CardFormScreen.kt`, `CardFormViewModel.kt` (`CardFormState`).
 - Routes and directions in `Navigation.kt`: `StorePicker(scannedContent?, scannedFormat?, manualEntry, logoPicture?)`,
   `CustomStore(storeId?, scannedContent?, scannedFormat?, manualEntry)`, `Scanner(storeId?)`,
-  `CardForm(storeId, scannedContent?, scannedFormat?)`; `ListDirections.toAddCard` starts the flow. Saving uses
+  `CardForm(storeId, scannedContent?, scannedFormat?)`; `CardListDirections.toAddCard` starts the flow. Saving uses
   `LoyaltyCardRepository.add`.
 - Share → LoyScan (#77): `Intent.sharedPicture()` and the share handling in `MainActivity.kt` (`onCreate`'s
   `sharedPictures`, `forwardToATaskOfItsOwn`);

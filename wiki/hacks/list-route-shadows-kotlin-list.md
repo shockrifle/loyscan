@@ -5,7 +5,7 @@
 
 **Removed:** 2026-10-22 (`5cb58eb`). The route is now `object CardList`
 (`app/src/main/java/com/bdaniel/loyscan/Navigation.kt`), so `List<…>` means the collection again in the root
-package. `ListViewModel.cards` has its explicit `StateFlow<List<LoyaltyCard>>` type back, and the
+package. `CardListViewModel.cards` has its explicit `StateFlow<List<LoyaltyCard>>` type back, and the
 `kotlin.collections.List<…>` spellings in `CardFormViewModel`, `CustomStoreViewModel` and `ui/scanner/` are plain
 `List<…>`. What it was:
 
@@ -16,7 +16,7 @@ an unqualified `List<…>` resolves to the route object, not the collection type
 ## Why it exists
 `a33481a` introduced the route and, in the same commit, removed the explicit type
 `StateFlow<List<LoyaltyCard>>` from `ListViewModel.cards`, relying on inference instead
-(`ListViewModel.cards` as of `a33481a`). Dropping the annotation is the workaround (inferred
+(`ListViewModel.cards` as of `a33481a`, now `CardListViewModel.cards`). Dropping the annotation is the workaround (inferred
 from the diff).
 
 ## Risk / impact

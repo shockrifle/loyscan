@@ -192,7 +192,7 @@ class PrivacyPolicyTest {
             ListingClaim(
                 "The stores you add yourself, and how you sort your cards.",
                 RoomStoreRepositoryTest::class.tests(RoomStoreRepositoryTest::add_insertsTheStore_andGetAllEmitsIt) +
-                    ListScreenTest::class.tests(ListScreenTest::choosingASort_storesIt_andReordersTheTiles),
+                    CardListScreenTest::class.tests(CardListScreenTest::choosingASort_storesIt_andReordersTheTiles),
             ),
             ListingClaim("All of it is kept in LoyScan's private storage on your phone.", PRIVATE_STORAGE),
             ListingClaim(
