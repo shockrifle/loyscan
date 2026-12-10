@@ -207,7 +207,7 @@ UUID string.
   `DetailScreenTest.aNumberOneDigitShort_namesTheNumberTheBarcodeEncodes`,
   `inHungarian_aNumberOneDigitShort_namesTheNumberInHungarian`, `aFullLengthEan13_showsNoEncodesNote`,
   `aNumberFormattedByTheStoresRule_showsNoEncodesNote`, `scannedGs1_128Card_isDrawnAsGs1_128_withNoFormatNote`
-  (the last three are guards, seen red against a comparison with `displayNumber`).
+  (the rule-formatted and GS1-128 ones are guards, seen red against a comparison with `displayNumber`).
 - **Scan mode shows no fallback note** (product choice, 2026-10-16, #37): it stays barcode and number only. The note
   is for the user, who has just seen it on the detail card they opened scan mode from. Whether tills accept a
   fallback barcode is unknown ([[zxing-core]]); if one rejects it, the cashier keys in the number shown below the

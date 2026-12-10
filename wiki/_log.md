@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-10 · review of PR #314: the encoded number note names its two guard tests correctly · [[card-detail]] · #54
 - 2026-12-10 · the card screen says "Barcode encodes …" under a barcode whose data differs from the card's content (a one-digit-short EAN/UPC number ZXing completes); not in scan mode · [[card-detail]], [[zxing-core]] · #54
 - 2026-12-10 · `EncodedBarcode.content` carries what a barcode encodes, with the check digit ZXing's EAN/UPC writers add to a number one digit short; `holdsAsIs` compares it · [[zxing-core]] · #54
 - 2026-12-10 · the card form's camera message (a denial, or one for good) clears when the form resumes with the camera allowed, e.g. back from the settings; `PhotoCamera.allowed` reads the permission afresh · [[card-photos]], [[tdd]] · #97

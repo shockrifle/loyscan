@@ -15,8 +15,9 @@ class EncodedBarcode(
     /** The format actually encoded, which differs from the card's when it had to fall back. */
     val format: BarcodeFormat,
     /**
-     * What a scanner reads from it: the content encoded, with the check digit ZXing's EAN and UPC writers add to a
-     * number one digit short (#54). The GS1 mark (a leading FNC1, a GS1 QR code's `%%`) is not part of it.
+     * The content encoded, with the check digit ZXing's EAN and UPC writers add to a number one digit short (#54). How a
+     * symbology writes it is not part of it: the GS1 mark (a leading FNC1, a GS1 QR code's `%%`), Codabar's start and
+     * stop characters, Code 39's two-character pairs for letters outside its basic set.
      */
     val content: String,
     private val matrix: BitMatrix,
