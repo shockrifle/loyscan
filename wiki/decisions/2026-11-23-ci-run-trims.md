@@ -8,7 +8,7 @@ already tested skips the gate. Dependabot opens its PRs monthly and no longer re
 
 ## Context
 
-One Tests run takes about 13–17 minutes ([[ci]] → Runtime). #199 was opened when the repo was private and the monthly
+One Tests run takes about 13–17 minutes (the estimate at the time, never measured; since the parallel jobs of #267 a full run takes about 6–8¼ minutes, warm or cold: [[ci]] → Runtime). #199 was opened when the repo was private and the monthly
 Actions minutes had run out. The repo went public the same day and its minutes are free
 ([[2026-11-23-public-repository]]); the owner chose to make the trims anyway, for faster checks and fewer runs.
 
@@ -58,7 +58,7 @@ records nothing, and its push runs in full and saves them.
   would let a wiki page with a personal path or email address merge green into the public repo, since
   `PublicSafeRepoTest` (#200) reads every tracked file. The owner chose to run that test alone (2026-11-23): its rules
   stay in one place, at the cost of setting up Gradle and compiling the tests (a few minutes, against 13–17 for the
-  gate). The text is public as soon as the branch is pushed either way; the check keeps it off `master`.
+  gate as estimated then; about 6–8¼ since #267, [[ci]] → Runtime). The text is public as soon as the branch is pushed either way; the check keeps it off `master`.
   `wiki/integrations/google-play.md` runs the full gate, since `StoreListingTest` and `PrivacyPolicyTest` check it
   names the tests behind Play's claims. A new test that reads a wiki page must add it to `tested_wiki` in `ci-gate.sh`.
   **Amended 2026-11-25 (#222):** the wiki-only step also runs `WikiReferencesTest`, which, like `PublicSafeRepoTest`,

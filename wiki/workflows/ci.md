@@ -152,21 +152,41 @@ Caches:
   **Save Robolectric jars** stores the new set under its own key; the next run restores it. When the two lists match,
   nothing was downloaded and the save step is skipped. A toml change (a Robolectric bump) starts this cache cold.
 
-**Runtime** (the runs cited here and elsewhere in the wiki were deleted on 2026-11-23, before the repo went public;
-their IDs remain as records. Job time, measured 2026-11-12; the 2026-10-12 figures of 2 and 5 minutes predate lint and the minified
-build): about **10–14 minutes with a warm Gradle cache** (587–851 s over six runs on 2026-11-11 and 2026-11-12, e.g.
-43191093845, 43189465936, 43051061277). The unit tests and coverage gate take 4–5½ minutes, lint 1½–2¼ and the minified
-release build 3½–6. **Cold**, when setup-gradle's cache key changes (a dependency bump), no run with the lint step has
-been measured yet. The last cold runs, on 2026-11-10 before lint was added, took 685–854 s (42783746385,
-42785399324, 42785742119). With lint added, expect roughly 13–17 minutes (an estimate). Run 45176725551 (2026-11-23,
-`master`, Gradle home not restored) took 12½ minutes.
+**Runtime** (#135, measured 2026-12-10 with `gh run view <id> --json jobs` and the run's `run_started_at` and
+`updated_at`; every run cited was its first attempt and started when it was created). A full run takes **about 6–8¼
+minutes, warm or cold**: the jobs run in parallel and the slowest sets the wall time, which is `release-build` in 9 of
+these 11 runs and `unit-tests` in the other two.
+- **Warm** (setup-gradle restored its entry): **364–473 s** over seven full PR runs, 47827082435 (470 s),
+  47845385202 (374 s) and 47860940129 (467 s) on 2026-12-07, 48008577048 (364 s) and 48082796637 (473 s) on 2026-12-08,
+  48310919522 (386 s) and 48323781421 (461 s) on 2026-12-09. Jobs: `release-build` 321–441 s, `unit-tests` 219–345 s,
+  `lint` 142–210 s, `debug-build` 124–179 s, `script-checks` 8–10 s, `decide` 4–12 s.
+- **Cold** (every Gradle job's log says "Basic caching did not find an entry to restore"): **467–495 s** over four full
+  runs. 46607566497 (482 s, 2026-12-01, the Gradle wrapper bump: it also downloaded the Gradle distribution) and
+  46607521194 (467 s, 2026-12-01, the Kotlin bump), both Dependabot PRs; 48056470699 (481 s, 2026-12-08, PR #308's head,
+  which changed `app/build.gradle.kts`, a cache-key input) and 48057906594 (495 s, the `master` run after its merge,
+  whose jobs also save the new caches). All four restored the Robolectric jars from an older entry by a restore key.
+  Jobs: `release-build` 373–477 s, `unit-tests` 315–464 s, `lint` 199–261 s, `debug-build` 179–217 s, `script-checks`
+  8–12 s, `decide` 5–6 s.
+- **Skipped** (the decision found nothing to gate): 12–25 s on `master`, e.g. 48326497935 (16 s, 2026-12-09).
 
-**Since the jobs run in parallel** (#267, 2026-12-01; wall time from the run's start to its end, warm caches): a full
-PR run took **660 s** before, as one job (run 46407111257, PR #262's head, the last full PR run before the split), and
-**350–401 s** after: run 46605179403 (PR #270's head `bdd37f0`, 401 s; `unit-tests` 361 s, `release-build` 238 s,
-`lint` 125 s, `debug-build` 89 s, `script-checks` 9 s) and run 46604439301 (a manual run on a throwaway branch, 350 s).
-`unit-tests` sets the wall time. A run the decision skips takes about 15 s (run 46604444214, 13 s). The issue's
-estimate of 9½ minutes before was the sum of the steps; the 660 s includes each step's setup.
+So a cold cache made no clear difference in these 11 runs. `release-build` has grown since the split: its
+**Minified release build** step took 143 s in 46605179403 (2026-12-01) and 203–266 s in 48008577048 and 48323781421
+(2026-12-08 and 2026-12-09), and its **Release build checks** step 71 s against 94–134 s. Why has not been investigated.
+
+**History, superseded by the figures above.** The runs cited before 2026-11-23 were deleted that day, before the repo
+went public; their IDs remain as records.
+- 2026-10-12: about 2 minutes warm and 5 cold, before lint and the minified build.
+- 2026-11-11 and 2026-11-12, one job running every step in series: 10–14 minutes warm (587–851 s over six runs, e.g.
+  43191093845, 43189465936, 43051061277). The unit tests and coverage gate took 4–5½ minutes, lint 1½–2¼ and the
+  minified release build 3½–6. The last cold runs, on 2026-11-10 before lint was added, took 685–854 s (42783746385,
+  42785399324, 42785742119). Cold with lint was estimated at roughly 13–17 minutes and never measured in that layout.
+  Run 45176725551 (2026-11-23, `master`, Gradle home not restored) took 12½ minutes.
+- The split into parallel jobs (#267, 2026-12-01; wall time from the run's start to its end, warm caches): a full
+  PR run took **660 s** before, as one job (run 46407111257, PR #262's head, the last full PR run before the split),
+  and **350–401 s** after: run 46605179403 (PR #270's head `bdd37f0`, 401 s; `unit-tests` 361 s, `release-build`
+  238 s, `lint` 125 s, `debug-build` 89 s, `script-checks` 9 s) and run 46604439301 (a manual run on a throwaway branch,
+  350 s). Then `unit-tests` set the wall time. A skipped run took 13 s (46604444214). The issue's estimate of 9½
+  minutes before was the sum of the steps; the 660 s includes each step's setup.
 
 **Minutes per change** (#199, estimates from the figures above; a skipped run on `master` is the checkout, the Decide
 step and the job's setup, under a minute; a wiki-only PR's run also sets up Gradle and compiles the tests for
@@ -267,7 +287,7 @@ KSP stay in one group:
   under `directories:`: Dependabot reads a local action only from its own folder, #267), all in one PR.
 
 Each PR runs the Tests workflow. A Gradle bump changes setup-gradle's cache key and the toml part of the Robolectric one, so its run
-starts cold (roughly 13–17 minutes with lint, an estimate: Runtime, above); the Gradle distribution still comes from its own cache unless the wrapper itself is
+starts cold (about 8 minutes, no slower than a warm run: Runtime, above); the Gradle distribution still comes from its own cache unless the wrapper itself is
 bumped (Caches, above). Its `master` run after the merge runs in full too (it changed a cache key's inputs), which saves
 the new caches.
 

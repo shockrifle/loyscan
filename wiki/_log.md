@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-10 · CI runtime re-measured on the parallel-jobs layout: warm 364–473 s (7 PR runs), cold 467–495 s (4 runs with an empty Gradle home), `release-build` sets the wall time; older figures kept as superseded history, and the never-measured 13–17 min cold estimate replaced or annotated · [[ci]], [[2026-11-23-ci-run-trims]] · #135
 - 2026-12-09 · renamed the card list's `ListScreen`, `ListViewModel`, `ListDirections` and `listDirections()` to `CardListScreen`, `CardListViewModel`, `CardListDirections` and `cardListDirections()`, matching the `CardList` route; history (removed hack, decision note) keeps the old names with "now" · [[card-list]], [[architecture]], [[card-transition]], [[settings]], [[tdd]], [[google-play]], [[glossary]] and the pages naming them · #58
 - 2026-12-09 · review of PR #310: a framing rebuilt after a restore keeps its zoom at the screen's minimum; rounding had put an unzoomed card photo's crop past the picture, which the encoder refuses · [[2026-11-04-card-photos-interactive-crop]] · #100
 - 2026-12-09 · the crop screen keeps what was framed across a rotation and a process death (the framed region is saved, zoom and pan rebuilt by `cropTransformFor`); corrected the crop decision's stale "not usable in landscape" (fitted since #108); restore-at-another-size test technique · [[2026-11-04-card-photos-interactive-crop]], [[card-photos]], [[tdd]] · #100
