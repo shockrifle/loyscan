@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil.compose.AsyncImage
 import com.bdaniel.loyscan.ui.theme.CardShape
 import com.bdaniel.loyscan.ui.theme.Spacing
@@ -101,6 +102,11 @@ fun CardFormScreen(
     val camera = photoCamera { result ->
         viewModel.onPhotoTaken(taken = result == PhotoCamera.Result.TAKEN)
         if (result == PhotoCamera.Result.DENIED || result == PhotoCamera.Result.DENIED_PERMANENTLY) cameraProblem = result
+    }
+    // ... or until the user comes back with the camera allowed, e.g. from the settings (#97).
+    LifecycleResumeEffect(camera) {
+        if (camera.allowed) cameraProblem = null
+        onPauseOrDispose {}
     }
 
     LaunchedEffect(state.savedCardId) {

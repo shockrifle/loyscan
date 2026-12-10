@@ -96,6 +96,20 @@ class PhotoCameraTest {
     }
 
     @Test
+    fun allowed_readsThePermissionAfresh_soAGrantInTheSettingsIsSeen() { // #97
+        setContent()
+        composeRule.runOnIdle { assertThat(camera.allowed).isFalse() }
+        val before = camera
+
+        grant()
+
+        composeRule.runOnIdle {
+            assertThat(camera).isSameInstanceAs(before) // nothing recomposed: the same object reads the grant
+            assertThat(camera.allowed).isTrue()
+        }
+    }
+
+    @Test
     fun aCameraAppThatTookNone_isNotTaken() { // Back in the camera app
         grant()
         photoTaken = false

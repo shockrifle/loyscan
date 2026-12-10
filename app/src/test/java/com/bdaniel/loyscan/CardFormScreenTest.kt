@@ -28,7 +28,9 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -81,7 +83,7 @@ import java.time.ZoneOffset
 class CardFormScreenTest {
 
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     // Example rule: 8 digits shown in two groups, the last one a Luhn check digit (12345674 is valid).
     private val rule = CardNumberRule(
@@ -826,6 +828,55 @@ class CardFormScreenTest {
         composeRule.onNodeWithText("Open settings").performScrollTo().performClick()
 
         assertThat(camera.settingsOpened).isEqualTo(1)
+    }
+
+    @Test
+    fun aCameraDeniedForGood_isCleared_onAResumeWithTheCameraAllowed() { // #97: allowed in the settings, then back
+        val camera = FakePhotoCamera().apply { answer = PhotoCamera.Result.DENIED_PERMANENTLY }
+        setScreen(CardForm("ruled"), camera)
+        composeRule.onNodeWithText("Add front photo").performScrollTo().performClick()
+        composeRule.onNodeWithText("Take photo").performClick()
+        composeRule.onNodeWithText(CAMERA_TURNED_OFF).performScrollTo().assertIsDisplayed()
+
+        leaveAndComeBack { camera.allowed = true }
+
+        composeRule.onNodeWithText(CAMERA_TURNED_OFF).assertDoesNotExist()
+        composeRule.onNodeWithText("Open settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCameraDenied_isCleared_onAResumeWithTheCameraAllowed() { // #97
+        val camera = FakePhotoCamera().apply { answer = PhotoCamera.Result.DENIED }
+        setScreen(CardForm("ruled"), camera)
+        composeRule.onNodeWithText("Add front photo").performScrollTo().performClick()
+        composeRule.onNodeWithText("Take photo").performClick()
+        composeRule.onNodeWithText(CAMERA_NEEDED).performScrollTo().assertIsDisplayed()
+
+        leaveAndComeBack { camera.allowed = true }
+
+        composeRule.onNodeWithText(CAMERA_NEEDED).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCameraDeniedForGood_staysOnAResume_whileTheCameraIsStillNotAllowed() { // #97
+        val camera = FakePhotoCamera().apply { answer = PhotoCamera.Result.DENIED_PERMANENTLY }
+        setScreen(CardForm("ruled"), camera)
+        composeRule.onNodeWithText("Add front photo").performScrollTo().performClick()
+        composeRule.onNodeWithText("Take photo").performClick()
+        composeRule.onNodeWithText(CAMERA_TURNED_OFF).performScrollTo().assertIsDisplayed()
+
+        leaveAndComeBack { }
+
+        composeRule.onNodeWithText(CAMERA_TURNED_OFF).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Open settings").performScrollTo().assertIsDisplayed()
+    }
+
+    /** Pauses the form's activity (the settings opened over it), runs [meanwhile], and resumes it. */
+    private fun leaveAndComeBack(meanwhile: () -> Unit) {
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        meanwhile()
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        composeRule.waitForIdle()
     }
 
     @Test

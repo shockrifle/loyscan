@@ -92,7 +92,8 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   for it first and opens the camera once it is allowed ([[2026-11-03-card-photos-from-the-system-camera-app]]) (the target waiting on the dialog is saved over a rotation). A
   denial says "LoyScan needs the camera to take a photo of your card."; one for good (told apart as the scanner does,
   `cameraPermissionStatus`) says "Camera access is turned off for LoyScan. You can allow it in the app's settings." with
-  "Open settings". The next photo taken or picked clears either. Whether there is a camera app is read with
+  "Open settings". The next photo taken or picked clears either, and so does coming back to the form with the camera
+  allowed, e.g. from the settings (a resume reads `PhotoCamera.allowed` afresh, #97). Whether there is a camera app is read with
   `resolveActivity`, which on Android 11+ sees it only through the manifest's `<queries>` ([[android-app]]).
 - **A photo taken with the camera** goes through a capture file: `startCapture(side)` makes `<uuid>.jpg` in
   `files/card_photos/` (`CardPhotos.newCapture`) and returns its `content://<applicationId>.photos/…` Uri for the camera
@@ -199,12 +200,15 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   `aPictureThatCantBeCopiedIn_saysSo`; the camera:
   `withACameraApp_addingAPhoto_offersTheCameraOrTheGallery`, `withoutACameraApp_addingAPhoto_opensTheGalleryAtOnce`,
   `takingAPhoto_opensTheCameraAppOnACapture_andShowsThePhotoTaken`, `replacingAPhoto_offersTheCameraToo`,
-  `aCameraDenied_saysWhyItIsNeeded_untilTheNextPhoto`, `aCameraDeniedForGood_offersTheSettings`.
+  `aCameraDenied_saysWhyItIsNeeded_untilTheNextPhoto`, `aCameraDeniedForGood_offersTheSettings`,
+  `aCameraDeniedForGood_isCleared_onAResumeWithTheCameraAllowed`, `aCameraDenied_isCleared_onAResumeWithTheCameraAllowed`,
+  `aCameraDeniedForGood_staysOnAResume_whileTheCameraIsStillNotAllowed` (#97).
 - The crop maths: `ui/PhotoCropTest` (`photoCrop`, `clampCropOffset`, `cropTransform`) — the framed rectangle, the pan
   limits and the zoom clamp, pure. The gesture → crop path over a loaded picture:
   `CardFormScreenTest.theCropScreen_zoomAndPan_storeACardRatioPartOfThePicture` (two pointers through `performTouchInput`).
 - `ui/PhotoCameraTest` (the real glue, a test `ActivityResultRegistry` answering the dialog and the camera app):
-  allowed → the camera app on the target; asked first, then opened; a denial, then one for good; a dialog answered
+  allowed → the camera app on the target; `allowed` reads a grant made since, on the same object
+  (`allowed_readsThePermissionAfresh_soAGrantInTheSettingsIsSeen`, #97); asked first, then opened; a denial, then one for good; a dialog answered
   after a rotation still opens the camera; available only with an `IMAGE_CAPTURE` activity. Checked on a device
   (ASUS AI2302, Android 15, 2026-11-05, #96): the system camera app stores the photo upright in the slot; a capture
   taken with "Don't keep activities" on still lands back in the form; a denial shows the reason and a denial for good
