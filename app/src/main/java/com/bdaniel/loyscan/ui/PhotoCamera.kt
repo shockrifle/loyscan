@@ -32,6 +32,9 @@ interface PhotoCamera {
     /** Whether there is a camera app to take one. */
     val available: Boolean
 
+    /** Whether the camera permission is granted now; read afresh each time, so a grant in the settings is seen (#97). */
+    val allowed: Boolean
+
     /** Opens the camera app to write a photo into [target], asking for the camera permission first if needed. */
     fun take(target: Uri)
 
@@ -83,10 +86,12 @@ fun rememberPhotoCamera(onResult: (PhotoCamera.Result) -> Unit): PhotoCamera {
         object : PhotoCamera {
             override val available = available
 
-            override fun take(target: Uri) {
-                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            override val allowed: Boolean
+                get() = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                     PackageManager.PERMISSION_GRANTED
-                if (granted) return open(target)
+
+            override fun take(target: Uri) {
+                if (allowed) return open(target)
                 waiting = target
                 permission.launch(Manifest.permission.CAMERA)
             }
