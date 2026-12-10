@@ -7,7 +7,7 @@ Java, no Android or network code. Only its writers are used, in `BarcodeEncoder`
 
 ## Contract
 
-- `BarcodeEncoder.encode(content, format)` returns an `EncodedBarcode` (module grid, the format actually used, and the `content` a scanner reads) or
+- `BarcodeEncoder.encode(content, format)` returns an `EncodedBarcode` (module grid, the format actually used, and the `content` encoded, with the EAN/UPC check digit ZXing adds) or
   `null` in two cases (#36, #285): empty content, and content no format in the chain can draw. **A 1D barcode wider
   than `BarcodeEncoder.MAX_LINEAR_MODULES` (592 modules, quiet zones included) counts as content its format can't
   hold**, so the chain moves on ([[2026-12-03-linear-barcode-width-limit]]). ZXing's Code 128 and Codabar writers have
