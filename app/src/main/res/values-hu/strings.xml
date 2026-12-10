@@ -72,6 +72,7 @@
     <string name="close_full_screen">Teljes képernyő bezárása</string>
     <string name="barcode">Vonalkód</string>
     <string name="barcode_shown_as">Megjelenítve: %1$s</string>
+    <string name="barcode_encodes">A vonalkód tartalma: %1$s</string>
     <string name="barcode_too_long">Ez a szám túl hosszú ahhoz, hogy vonalkódként megjelenjen.</string>
     <string name="copy_number">Szám másolása</string>
     <string name="card_number_clip_label">Kártyaszám</string>

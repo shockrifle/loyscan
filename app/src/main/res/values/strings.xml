@@ -76,6 +76,7 @@
     <string name="close_full_screen">Close full screen</string>
     <string name="barcode">Barcode</string>
     <string name="barcode_shown_as">Shown as %1$s</string>
+    <string name="barcode_encodes">Barcode encodes %1$s</string>
     <string name="barcode_too_long">This number is too long to show as a barcode.</string>
     <string name="copy_number">Copy number</string>
     <string name="card_number_clip_label">Card number</string>

@@ -197,11 +197,23 @@ UUID string.
   `barcodeFormatName(format)` (`ui/BarcodeFormatName.kt`): `BarcodeFormat.displayName`, with the QR names translated (#72). A card drawn in its own format shows no note. Tests:
   `DetailScreenTest.cardDrawnInAFallbackFormat_namesTheFormatDrawn`, `contentNotEvenCode128CanHold_namesQrAsTheFormatDrawn`,
   `cardDrawnInItsOwnFormat_showsNoFormatNote`.
+- **Encoded number note** (#54): when the barcode holds other data than the card's `barcodeContent`, a `bodySmall`
+  line under it says what it holds: "Barcode encodes 5901234123457" ("A vonalkód tartalma: …", `barcode_encodes`).
+  Today that is only a typed EAN-13, EAN-8, UPC-A or UPC-E number one digit short (kept by "Save anyway", or from an
+  import), which ZXing completes with the check digit it computes (`EncodedBarcode.content`, [[zxing-core]] → Quirks).
+  The comparison is with the content, not the number shown: a rule's display pattern, GS1 `(01)…` text and GS1-128's
+  FNC1 are no different number. A fallback encodes the content as it is, so the two notes never show together. Like
+  the fallback note, the extra line isn't counted in the landscape barcode sizing (#234). Tests:
+  `DetailScreenTest.aNumberOneDigitShort_namesTheNumberTheBarcodeEncodes`,
+  `inHungarian_aNumberOneDigitShort_namesTheNumberInHungarian`, `aFullLengthEan13_showsNoEncodesNote`,
+  `aNumberFormattedByTheStoresRule_showsNoEncodesNote`, `scannedGs1_128Card_isDrawnAsGs1_128_withNoFormatNote`
+  (the last three are guards, seen red against a comparison with `displayNumber`).
 - **Scan mode shows no fallback note** (product choice, 2026-10-16, #37): it stays barcode and number only. The note
   is for the user, who has just seen it on the detail card they opened scan mode from. Whether tills accept a
   fallback barcode is unknown ([[zxing-core]]); if one rejects it, the cashier keys in the number shown below the
   barcode. The space goes to the barcode. Test:
-  `DetailScreenTest.scanMode_forAFallbackCard_showsNoFormatNote`.
+  `DetailScreenTest.scanMode_forAFallbackCard_showsNoFormatNote`. Nor the encoded number note (#54):
+  `scanMode_forAShortEanCard_showsNoEncodesNote`.
 - **Number:** `displayNumber` in `headlineMedium` below the barcode. A tap copies it to the clipboard exactly as
   shown, rule spacing included (product choice, 2026-10-15). Android 13+ confirms the copy itself; on 10–12 a toast
   says "Number copied".
