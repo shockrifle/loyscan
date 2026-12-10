@@ -152,26 +152,37 @@ Caches:
   **Save Robolectric jars** stores the new set under its own key; the next run restores it. When the two lists match,
   nothing was downloaded and the save step is skipped. A toml change (a Robolectric bump) starts this cache cold.
 
-**Runtime** (#135, measured 2026-12-10 with `gh run view <id> --json jobs` and the run's `run_started_at` and
-`updated_at`; every run cited was its first attempt and started when it was created). A full run takes **about 6–8¼
-minutes, warm or cold**: the jobs run in parallel and the slowest sets the wall time, which is `release-build` in 9 of
-these 11 runs and `unit-tests` in the other two.
-- **Warm** (setup-gradle restored its entry): **364–473 s** over seven full PR runs, 47827082435 (470 s),
-  47845385202 (374 s) and 47860940129 (467 s) on 2026-12-07, 48008577048 (364 s) and 48082796637 (473 s) on 2026-12-08,
-  48310919522 (386 s) and 48323781421 (461 s) on 2026-12-09. Jobs: `release-build` 321–441 s, `unit-tests` 219–345 s,
-  `lint` 142–210 s, `debug-build` 124–179 s, `script-checks` 8–10 s, `decide` 4–12 s.
-- **Cold** (every Gradle job's log says "Basic caching did not find an entry to restore"): **467–495 s** over four full
-  runs. 46607566497 (482 s, 2026-12-01, the Gradle wrapper bump: it also downloaded the Gradle distribution) and
-  46607521194 (467 s, 2026-12-01, the Kotlin bump), both Dependabot PRs; 48056470699 (481 s, 2026-12-08, PR #308's head,
-  which changed `app/build.gradle.kts`, a cache-key input) and 48057906594 (495 s, the `master` run after its merge,
-  whose jobs also save the new caches). All four restored the Robolectric jars from an older entry by a restore key.
-  Jobs: `release-build` 373–477 s, `unit-tests` 315–464 s, `lint` 199–261 s, `debug-build` 179–217 s, `script-checks`
-  8–12 s, `decide` 5–6 s.
+**Runtime** (#135, measured 2026-12-10). The sample is every full run (all four Gradle jobs ran) that succeeded on its
+first attempt from #267's merge, 2026-12-01, to 2026-12-09: 38 runs. Wall time is from the run's `run_started_at` to its
+`updated_at` (none of them queued), job time from `gh run view <id> --json jobs`. A run is **cold** when every Gradle
+job's log says "Basic caching did not find an entry to restore" (setup-gradle's key changed), **warm** when none does.
+A full run takes **about 5–8 minutes warm and 6½–8½ cold**; at the median a cold run is about 2 minutes slower. The jobs
+run in parallel and the slowest sets the wall time: `release-build` in 32 of the 38 runs, `unit-tests` in the other six.
+- **Warm**: **304–473 s**, median 365 s, over 29 runs (27 PR, 2 `master`). Jobs: `release-build` 250–441 s,
+  `unit-tests` 219–345 s, `lint` 112–210 s, `debug-build` 81–179 s, `script-checks` 7–15 s, `decide` 4–12 s. Runs:
+  - 2026-12-01: 46607366565 (`master`), 46620926260, 46621999357 (`master`), 46635297264, 46660809469;
+  - 2026-12-02: 46826507615, 46827268217, 46857032060, 46860034780;
+  - 2026-12-03: 47050788085, 47054281754, 47068434891, 47078650444, 47085538853, 47087127354, 47097911755,
+    47098992497, 47123089077;
+  - 2026-12-04: 47352591571;
+  - 2026-12-07: 47769148724, 47807731753 (308 s), 47808924273, 47827082435, 47845385202, 47860940129;
+  - 2026-12-08: 48008577048, 48082796637 (473 s);
+  - 2026-12-09: 48310919522, 48323781421.
+  The fastest is 47123089077 (304 s, 2026-12-03).
+- **Cold**: **384–507 s**, median 478 s, over 9 runs (6 PR, 3 `master`). Jobs: `release-build` 365–490 s,
+  `unit-tests` 291–464 s, `lint` 199–262 s, `debug-build` 172–251 s, `script-checks` 8–17 s, `decide` 5–8 s. All
+  restored the Robolectric jars from an older entry by a restore key. A `master` run's jobs also save the new caches.
+  - 2026-12-01, Dependabot PRs: 46607566497 (482 s, the Gradle wrapper bump: it also downloaded the Gradle
+    distribution) and 46607521194 (467 s, the Kotlin bump);
+  - 2026-12-03, PR #282 (changed `app/build.gradle.kts`): 47047732562 (476 s) and its `master` run 47048812358 (384 s);
+  - 2026-12-04, PR #299 (changed `app/build.gradle.kts` and the toml): 47373202912 (428 s), 47375011544 (478 s) and
+    its `master` run 47376592879 (507 s);
+  - 2026-12-08, PR #308 (changed `app/build.gradle.kts`): 48056470699 (481 s) and its `master` run 48057906594 (495 s).
 - **Skipped** (the decision found nothing to gate): 12–25 s on `master`, e.g. 48326497935 (16 s, 2026-12-09).
 
-So a cold cache made no clear difference in these 11 runs. `release-build` has grown since the split: its
-**Minified release build** step took 143 s in 46605179403 (2026-12-01) and 203–266 s in 48008577048 and 48323781421
-(2026-12-08 and 2026-12-09), and its **Release build checks** step 71 s against 94–134 s. Why has not been investigated.
+`release-build` has grown since the split: its **Minified release build** step took 143 s in 46605179403 (2026-12-01)
+and 203–266 s in 48008577048 and 48323781421 (2026-12-08 and 2026-12-09), and its **Release build checks** step 71 s
+against 94–134 s. Why has not been investigated.
 
 **History, superseded by the figures above.** The runs cited before 2026-11-23 were deleted that day, before the repo
 went public; their IDs remain as records.
@@ -287,7 +298,7 @@ KSP stay in one group:
   under `directories:`: Dependabot reads a local action only from its own folder, #267), all in one PR.
 
 Each PR runs the Tests workflow. A Gradle bump changes setup-gradle's cache key and the toml part of the Robolectric one, so its run
-starts cold (about 8 minutes, no slower than a warm run: Runtime, above); the Gradle distribution still comes from its own cache unless the wrapper itself is
+starts cold (about 8 minutes, some 2 minutes more than a warm run at the median: Runtime, above); the Gradle distribution still comes from its own cache unless the wrapper itself is
 bumped (Caches, above). Its `master` run after the merge runs in full too (it changed a cache key's inputs), which saves
 the new caches.
 
