@@ -147,6 +147,41 @@ class BarcodeEncoderTest {
     }
 
     @Test
+    fun aNumberOneDigitShort_isDrawnWithTheCheckDigitZxingAdds() { // #54: the card screen says what it encodes
+        // Published examples with their check digit, which ZXing's EAN and UPC writers add to the number without it.
+        val completed = mapOf(
+            ("590123412345" to BarcodeFormat.EAN_13) to "5901234123457",
+            ("9638507" to BarcodeFormat.EAN_8) to "96385074",
+            ("03600029145" to BarcodeFormat.UPC_A) to "036000291452",
+            // UPC-E's check digit is the one of its UPC-A expansion, 01234500006.
+            ("0123456" to BarcodeFormat.UPC_E) to "01234565",
+        )
+        for ((input, full) in completed) {
+            val (content, format) = input
+            val barcode = BarcodeEncoder.encode(content, format)!!
+
+            expect.withMessage("$format content").that(barcode.content).isEqualTo(full)
+            expect.withMessage("$format read back").that(decode(barcode)).isEqualTo(full)
+        }
+    }
+
+    @Test
+    fun contentDrawnAsIs_isTheContent() { // #54: the GS1 mark (FNC1, a QR code's %%) is not part of the content
+        val asIs = listOf(
+            "5901234123457" to BarcodeFormat.EAN_13,
+            "ABC-123" to BarcodeFormat.CODE_128,
+            "9799123456789012" to BarcodeFormat.GS1_128,
+            "0109501101020917" + "10AB%" to BarcodeFormat.GS1_QR_CODE,
+        )
+        for ((content, format) in asIs) {
+            val barcode = BarcodeEncoder.encode(content, format)!!
+
+            expect.withMessage("$format").that(barcode.format).isEqualTo(format)
+            expect.withMessage("$format").that(barcode.content).isEqualTo(content)
+        }
+    }
+
+    @Test
     fun holdsAsIs_isFalseForContentThatFallsBack() {
         assertThat(BarcodeEncoder.holdsAsIs("5901234123458", BarcodeFormat.EAN_13)).isFalse()
         assertThat(BarcodeEncoder.holdsAsIs("LoyScan", BarcodeFormat.CODE_128)).isTrue()
@@ -170,6 +205,7 @@ class BarcodeEncoderTest {
         // ZXing's Code 128 writer writes FNC1 for U+00F1; a GS as itself would be a literal character in code set A.
         val fnc1 = EncodedBarcode(
             BarcodeFormat.GS1_128,
+            content,
             MultiFormatWriter().encode(
                 "ñ0109501101020917" + "1012ABñ" + "21XYZ", ZxingFormat.CODE_128, 0, 0, mapOf(EncodeHintType.MARGIN to 0),
             ),

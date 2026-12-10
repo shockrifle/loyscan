@@ -2,16 +2,23 @@ package com.bdaniel.loyscan.ui.barcode
 
 import com.bdaniel.loyscan.domain.BarcodeFormat
 import com.bdaniel.loyscan.domain.Gs1
+import com.bdaniel.loyscan.domain.cardnumber.CheckDigitAlgorithm
 import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.WriterException
 import com.google.zxing.common.BitMatrix
+import com.google.zxing.oned.UPCEReader
 import com.google.zxing.BarcodeFormat as ZxingFormat
 
 /** A barcode ready to draw: a grid of dark (`true`) and light modules, quiet zone included. */
 class EncodedBarcode(
     /** The format actually encoded, which differs from the card's when it had to fall back. */
     val format: BarcodeFormat,
+    /**
+     * What a scanner reads from it: the content encoded, with the check digit ZXing's EAN and UPC writers add to a
+     * number one digit short (#54). The GS1 mark (a leading FNC1, a GS1 QR code's `%%`) is not part of it.
+     */
+    val content: String,
     private val matrix: BitMatrix,
     /** Light modules added on each side. ZXing is asked for none, since its own are too narrow or missing. */
     private val margin: Int = quietZoneModules(format),
@@ -88,7 +95,7 @@ object BarcodeEncoder {
      * drawn as a different, valid-looking number (#47 review).
      */
     fun holdsAsIs(content: String, format: BarcodeFormat): Boolean =
-        FULL_LENGTH[format]?.let { content.length == it } != false && encode(content, format)?.format == format
+        encode(content, format)?.let { it.format == format && it.content == content } == true
 
     /**
      * Whether [format] itself holds [content], but in a 1D barcode wider than [MAX_LINEAR_MODULES], so [encode] falls
@@ -96,6 +103,16 @@ object BarcodeEncoder {
      */
     fun tooWideToRead(content: String, format: BarcodeFormat): Boolean =
         content.isNotEmpty() && encodeIn(content, format)?.isTooWide() == true
+
+    /**
+     * [this], which ZXing encoded in [format], with the check digit ZXing's EAN and UPC writers add to a number one digit
+     * short. They compute it as GTIN does, over the UPC-A expansion for UPC-E (ZXing's `UPCEWriter`).
+     */
+    private fun String.completedFor(format: BarcodeFormat): String {
+        if (FULL_LENGTH[format] != length + 1) return this
+        val payload = if (format == BarcodeFormat.UPC_E) UPCEReader.convertUPCEtoUPCA(this) else this
+        return this + CheckDigitAlgorithm.GTIN_MOD10.compute(payload)
+    }
 
     /** The length with the check digit, for the formats whose ZXing writer also takes one digit fewer. */
     private val FULL_LENGTH = mapOf(
@@ -121,7 +138,7 @@ object BarcodeEncoder {
             // Size 0: the smallest matrix, one pixel per module (and one row for 1D); the screen scales it.
             val matrix = MultiFormatWriter()
                 .encode(content.withFnc1For(format).asBytesFor(zxingFormat), zxingFormat, 0, 0, hintsFor(format))
-            EncodedBarcode(format, matrix)
+            EncodedBarcode(format, content.completedFor(format), matrix)
         } catch (e: WriterException) {
             null
         } catch (e: IllegalArgumentException) {
