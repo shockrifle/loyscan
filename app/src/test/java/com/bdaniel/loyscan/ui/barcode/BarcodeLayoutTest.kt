@@ -13,7 +13,7 @@ class BarcodeLayoutTest {
     private fun barcode(format: BarcodeFormat, vararg rows: String): EncodedBarcode {
         val matrix = BitMatrix(rows[0].length, rows.size)
         rows.forEachIndexed { y, row -> row.forEachIndexed { x, c -> if (c == '#') matrix.set(x, y) } }
-        return EncodedBarcode(format, matrix, margin = 0)
+        return EncodedBarcode(format, "", matrix, margin = 0)
     }
 
     @Test
@@ -40,7 +40,7 @@ class BarcodeLayoutTest {
 
     @Test
     fun linear_inATallArea_keepsItsQuietZone() { // #34
-        val barcode = EncodedBarcode(BarcodeFormat.CODE_128, BitMatrix(2, 1).apply { set(0, 0); set(1, 0) })
+        val barcode = EncodedBarcode(BarcodeFormat.CODE_128, "", BitMatrix(2, 1).apply { set(0, 0); set(1, 0) })
 
         // 2 dark modules plus 11 light ones each side: 24 modules down 240 px, 10 px each.
         val rects = barcodeRects(barcode, Size(40f, 240f))

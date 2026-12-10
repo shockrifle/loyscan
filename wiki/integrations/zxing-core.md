@@ -7,7 +7,7 @@ Java, no Android or network code. Only its writers are used, in `BarcodeEncoder`
 
 ## Contract
 
-- `BarcodeEncoder.encode(content, format)` returns an `EncodedBarcode` (module grid + the format actually used) or
+- `BarcodeEncoder.encode(content, format)` returns an `EncodedBarcode` (module grid, the format actually used, and the `content` a scanner reads) or
   `null` in two cases (#36, #285): empty content, and content no format in the chain can draw. **A 1D barcode wider
   than `BarcodeEncoder.MAX_LINEAR_MODULES` (592 modules, quiet zones included) counts as content its format can't
   hold**, so the chain moves on ([[2026-12-03-linear-barcode-width-limit]]). ZXing's Code 128 and Codabar writers have
@@ -57,8 +57,12 @@ Java, no Android or network code. Only its writers are used, in `BarcodeEncoder`
   the detail screen says so under the barcode ([[card-detail]] → Fallback note). Whether tills accept that is unknown.
 - **EAN and UPC writers complete a short number.** The EAN-13, EAN-8, UPC-A and UPC-E writers also accept the number
   without its check digit (12, 7, 11, 7 digits) and add the one they compute, so a typed number one digit short draws
-  as a different, valid-looking number. `BarcodeEncoder.holdsAsIs` requires the full length; the card form uses it for
-  stores without a rule ([[add-card]]). Found in review, 2026-10-22. Test: `BarcodeEncoderTest.holdsAsIs_…`.
+  as a different, valid-looking number. `EncodedBarcode.content` is that completed number (#54): the input plus the
+  check digit, computed as ZXing does (GTIN mod 10, over the UPC-A expansion for UPC-E, `UPCEReader.convertUPCEtoUPCA`);
+  for any other content it is the input as given, without the GS1 mark (a leading FNC1, a GS1 QR code's `%%`).
+  `BarcodeEncoder.holdsAsIs` is true only when the format drawn is the card's and `content` is the input; the card form
+  uses it for stores without a rule ([[add-card]]). Found in review, 2026-10-22. Tests: `BarcodeEncoderTest.holdsAsIs_…`,
+  `aNumberOneDigitShort_isDrawnWithTheCheckDigitZxingAdds` (read back with ZXing's reader), `contentDrawnAsIs_isTheContent`.
 - **GS1-128 needs an escape character, not a hint.** ZXing has no GS1-128 format: it is Code 128 with a leading FNC1.
   `EncodeHintType.GS1_FORMAT` doesn't add that FNC1 to Code 128. In 3.5.3 `Code128Writer` reads only `CODE128_COMPACT`
   and `FORCE_CODE_SET` (checked in its bytecode, 2026-10-20; the class is unchanged in 3.5.4), and the GS1 hint is read only by 2D writers. Instead,
