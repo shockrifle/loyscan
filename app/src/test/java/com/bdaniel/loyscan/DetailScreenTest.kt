@@ -76,6 +76,7 @@ import com.bdaniel.loyscan.testing.FakeLoyaltyCardRepository
 import com.bdaniel.loyscan.domain.BarcodeFormat
 import com.bdaniel.loyscan.domain.LoyaltyCard
 import com.bdaniel.loyscan.domain.cardnumber.CardNumberRule
+import com.bdaniel.loyscan.domain.cardnumber.CheckDigitAlgorithm
 import com.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
 import com.bdaniel.loyscan.testing.aLoyaltyCard
 import com.bdaniel.loyscan.testing.aStore
@@ -1342,6 +1343,49 @@ class DetailScreenTest {
 
         composeRule.onNodeWithContentDescription("Barcode").assertExists()
         composeRule.onNodeWithText("Shown as", substring = true).assertDoesNotExist()
+        // #54 guard: the FNC1 drawn in front is the GS1 mark, not a different number.
+        composeRule.onNodeWithText("Barcode encodes", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNumberOneDigitShort_namesTheNumberTheBarcodeEncodes() { // #54: ZXing adds the check digit it computes
+        setScreen(card = aLoyaltyCard(store = aStore(defaultBarcodeFormat = BarcodeFormat.EAN_13), number = "590123412345"))
+
+        composeRule.onNodeWithText("Barcode encodes 5901234123457").assertIsDisplayed()
+        composeRule.onNodeWithText("590123412345").assertIsDisplayed()
+        composeRule.onNodeWithText("Shown as", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_aNumberOneDigitShort_namesTheNumberInHungarian() { // #54
+        setScreen(card = aLoyaltyCard(store = aStore(defaultBarcodeFormat = BarcodeFormat.EAN_13), number = "590123412345"))
+
+        composeRule.onNodeWithText("A vonalkód tartalma: 5901234123457").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFullLengthEan13_showsNoEncodesNote() { // #54
+        setScreen(card = aLoyaltyCard(store = aStore(defaultBarcodeFormat = BarcodeFormat.EAN_13), number = "5901234123457"))
+
+        composeRule.onNodeWithContentDescription("Barcode").assertExists()
+        composeRule.onNodeWithText("Barcode encodes", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNumberFormattedByTheStoresRule_showsNoEncodesNote() { // #54: the note compares the content, not the display
+        val rule = CardNumberRule(
+            id = "example",
+            format = BarcodeFormat.EAN_13,
+            minLength = 13,
+            maxLength = 13,
+            checkDigit = CardNumberRule.CheckDigit(CheckDigitAlgorithm.GTIN_MOD10, CardNumberRule.CheckDigit.Mode.VERIFY),
+            display = CardNumberRule.Display(pattern = "# ###### ######"),
+        )
+        setScreen(card = aLoyaltyCard(store = aStore(cardNumberRule = rule), number = "5901234123457"))
+
+        composeRule.onNodeWithText("5 901234 123457").assertIsDisplayed()
+        composeRule.onNodeWithText("Barcode encodes", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -1551,6 +1595,18 @@ class DetailScreenTest {
         composeRule.onNode(hasText("Shown as GS1-128") and !inScanMode, useUnmergedTree = true).assertExists()
         composeRule.onNode(hasText("0109012345678901") and inScanMode, useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNode(hasText("Shown as", substring = true) and inScanMode, useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun scanMode_forAShortEanCard_showsNoEncodesNote() { // #54, as #37: scan mode is barcode and number only
+        setScreen(card = aLoyaltyCard(store = aStore(defaultBarcodeFormat = BarcodeFormat.EAN_13), number = "590123412345"))
+        composeRule.onNodeWithContentDescription("Barcode").performTouchInput { doubleClick() }
+
+        val inScanMode = hasAnyAncestor(hasTestTag("scanMode"))
+        composeRule.onNode(hasText("Barcode encodes 5901234123457") and !inScanMode, useUnmergedTree = true).assertExists()
+        composeRule.onNode(hasText("590123412345") and inScanMode, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNode(hasText("Barcode encodes", substring = true) and inScanMode, useUnmergedTree = true)
             .assertDoesNotExist()
     }
 

@@ -356,6 +356,15 @@ fun SharedTransitionScope.DetailScreen(
                                         modifier = Modifier.padding(top = Spacing.xs),
                                     )
                                 }
+                                // ZXing's EAN and UPC writers complete a number one digit short with the check digit
+                                // they compute, so the barcode holds another number than the card's (#54).
+                                if (barcode.content != card.barcodeContent) {
+                                    Text(
+                                        text = stringResource(R.string.barcode_encodes, barcode.content),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.padding(top = Spacing.xs),
+                                    )
+                                }
                             } else if (card.barcodeContent.isNotEmpty()) {
                                 // Too long for every format the card screen can draw readably (#285); the number is below.
                                 // Empty content is a card not loaded yet.

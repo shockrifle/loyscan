@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-10 · the card screen says "Barcode encodes …" under a barcode whose data differs from the card's content (a one-digit-short EAN/UPC number ZXing completes); not in scan mode · [[card-detail]], [[zxing-core]] · #54
 - 2026-12-10 · `EncodedBarcode.content` carries what a barcode encodes, with the check digit ZXing's EAN/UPC writers add to a number one digit short; `holdsAsIs` compares it · [[zxing-core]] · #54
 - 2026-12-10 · the card form's camera message (a denial, or one for good) clears when the form resumes with the camera allowed, e.g. back from the settings; `PhotoCamera.allowed` reads the permission afresh · [[card-photos]], [[tdd]] · #97
 - 2026-12-10 · review of PR #312: CI runtime figures now cover every full first-attempt green run from 2026-12-01 to 2026-12-09 under a stated rule (warm 304–473 s over 29, cold 384–507 s over 9, cold about 2 min slower at the median; `release-build` sets the wall time in 32 of 38), replacing a hand-picked sample that left out runs and called cold no slower · [[ci]], [[2026-11-23-ci-run-trims]] · #135
