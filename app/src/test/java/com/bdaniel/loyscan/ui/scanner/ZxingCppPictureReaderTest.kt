@@ -92,12 +92,12 @@ class ZxingCppPictureReaderTest {
     }
 
     @Test
-    fun aPictureWhoseDecodeDoesNotFinishInTime_isUnreadable() = runTest { // #79: a cloud photo on a slow network
+    fun aPictureWhoseDecodeDoesNotFinishInTime_isTimedOut() = runTest { // #79, #81: a cloud photo on a slow network
         val download = CompletableDeferred<Unit>()
 
         val scan = reader(decode = { _, _ -> download.await(); picture }, decodeTimeout = 30.seconds).read(uri)
 
-        assertThat(scan).isEqualTo(PictureScan.Unreadable)
+        assertThat(scan).isEqualTo(PictureScan.TimedOut)
         assertThat(currentTime).isEqualTo(30.seconds.inWholeMilliseconds)
     }
 
@@ -110,7 +110,7 @@ class ZxingCppPictureReaderTest {
         download.complete(Unit)
         runCurrent()
 
-        assertThat(scan).isEqualTo(PictureScan.Unreadable)
+        assertThat(scan).isEqualTo(PictureScan.TimedOut)
         assertThat(picture.isRecycled).isTrue()
         assertThat(reads).isEqualTo(0)
     }

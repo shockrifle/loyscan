@@ -160,6 +160,15 @@ class ScannerViewModelTest {
     }
 
     @Test
+    fun aPictureThatTakesTooLong_saysSo() = runTest { // #81
+        pictureReader.result = PictureScan.TimedOut
+
+        viewModel.onPicturePicked(picture)
+
+        assertThat(viewModel.state.value.pictureProblem).isEqualTo(ScannerViewModel.PictureProblem.TIMED_OUT)
+    }
+
+    @Test
     fun anotherPicture_clearsTheLastProblemWhileItIsRead() = runTest {
         viewModel.onPicturePicked(picture)
         assertThat(viewModel.state.value.pictureProblem).isEqualTo(ScannerViewModel.PictureProblem.NO_BARCODE)
@@ -235,7 +244,7 @@ class ScannerViewModelTest {
             runCurrent()
             val timedOut = viewModel.state.value
             assertThat(timedOut.readingPicture).isFalse()
-            assertThat(timedOut.pictureProblem).isEqualTo(ScannerViewModel.PictureProblem.UNREADABLE)
+            assertThat(timedOut.pictureProblem).isEqualTo(ScannerViewModel.PictureProblem.TIMED_OUT)
 
             firstDownload.complete(Unit)
             runCurrent()

@@ -45,7 +45,7 @@ class ScannerViewModel(
     )
 
     /** Why the last picked picture gave no scan. */
-    enum class PictureProblem { NO_BARCODE, UNREADABLE }
+    enum class PictureProblem { NO_BARCODE, UNREADABLE, TIMED_OUT }
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
@@ -99,6 +99,7 @@ class ScannerViewModel(
                         is PictureScan.Found -> null
                         PictureScan.NoBarcode -> PictureProblem.NO_BARCODE
                         PictureScan.Unreadable -> PictureProblem.UNREADABLE
+                        PictureScan.TimedOut -> PictureProblem.TIMED_OUT
                     },
                 )
             }

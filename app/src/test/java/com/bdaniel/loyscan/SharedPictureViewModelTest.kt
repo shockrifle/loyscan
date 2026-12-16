@@ -62,6 +62,15 @@ class SharedPictureViewModelTest {
     }
 
     @Test
+    fun aPictureThatTakesTooLong_saysSo() = runTest { // #81
+        reader.result = PictureScan.TimedOut
+
+        val viewModel = SharedPictureViewModel(savedStateHandle, reader)
+
+        assertThat(viewModel.state.value).isEqualTo(PictureScan.TimedOut)
+    }
+
+    @Test
     fun afterProcessDeath_theBarcodeReadIsKept_andThePictureIsNotReadAgain() = runTest { // #77
         val gs1 = ScannedBarcode("10ABC\u001D9799123456", BarcodeFormat.GS1_128, gs1 = true)
         reader.result = PictureScan.Found(gs1)
@@ -76,7 +85,7 @@ class SharedPictureViewModelTest {
 
     @Test
     fun afterProcessDeath_aProblemIsKept_andThePictureIsNotReadAgain() = runTest { // #77
-        for (problem in listOf(PictureScan.NoBarcode, PictureScan.Unreadable)) {
+        for (problem in listOf(PictureScan.NoBarcode, PictureScan.Unreadable, PictureScan.TimedOut)) {
             val handle = SavedStateHandle(route = SharedPicture(SHARED_URI))
             SharedPictureViewModel(handle, FakePictureReader(problem))
             val restoredReader = FakePictureReader()

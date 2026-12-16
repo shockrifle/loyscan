@@ -82,6 +82,19 @@ class SharedPictureScreenTest {
     }
 
     @Test
+    fun aPictureThatTakesTooLong_saysSo_andOffersToEnterTheNumberByHand() { // #81: the picture isn't at fault
+        reader.result = PictureScan.TimedOut
+        setScreen()
+
+        composeRule.onNodeWithText("That picture took too long to open. Share it again with a better connection, or enter the number from the card by hand.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("couldn't be opened", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Enter the number by hand").performClick()
+
+        composeRule.runOnIdle { assertThat(manualEntries).isEqualTo(1) }
+    }
+
+    @Test
     fun back_goesBack() {
         reader.gate = CompletableDeferred()
         setScreen()
@@ -131,6 +144,19 @@ class SharedPictureScreenTest {
 
         shown.assertEveryTextIsTranslated()
         shown.assertSeen("Nem sikerült megnyitni a képet. A kártyán lévő számot kézzel is beírhatod.")
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_aPictureThatTakesTooLong_saysSo() { // #81
+        reader.result = PictureScan.TimedOut
+        setScreen()
+        val shown = ShownTexts(composeRule)
+
+        shown.collect()
+
+        shown.assertEveryTextIsTranslated()
+        shown.assertSeen("Túl sokáig tartott megnyitni a képet. Oszd meg újra jobb internetkapcsolattal, vagy írd be kézzel a kártyán lévő számot.")
     }
 
     private fun setScreen() {

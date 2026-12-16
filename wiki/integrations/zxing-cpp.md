@@ -60,7 +60,7 @@ Code: `app/src/main/java/com/bdaniel/loyscan/ui/scanner/ZxingCppFrameReader.kt` 
   picture (I/O, a revoked grant, any provider exception), a reader exception or a missing native library into
   `PictureScan.Unreadable`; a cancellation (the screen left mid-read) is rethrown, since `CancellationException` is
   an `IllegalStateException` and the broad catch would otherwise swallow it. **Opening times out** after
-  `PICTURE_DECODE_TIMEOUT` (30 s) as `Unreadable` (#79): a cloud photo on a slow or missing network would otherwise
+  `PICTURE_DECODE_TIMEOUT` (30 s) as `PictureScan.TimedOut`, its own result since the picture may be fine (#79, #81): a cloud photo on a slow or missing network would otherwise
   keep the button on "Reading the picture…" until the download ends. The decode blocks inside the provider, which a
   coroutine can't interrupt, so it runs in the reader's own scope, outside the caller's job (`decodeInTime`), and the
   caller stops waiting for it at the timeout or when it is cancelled. `decodePicture` opens the file as

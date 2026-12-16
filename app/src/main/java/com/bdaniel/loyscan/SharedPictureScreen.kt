@@ -62,25 +62,19 @@ fun SharedPictureScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            when (val current = scan) {
-                null, is PictureScan.Found -> {
-                    CircularProgressIndicator()
-                    Text(stringResource(R.string.reading_picture))
-                }
-                PictureScan.NoBarcode, PictureScan.Unreadable -> {
-                    Text(
-                        stringResource(
-                            if (current == PictureScan.NoBarcode) {
-                                R.string.shared_picture_no_barcode
-                            } else {
-                                R.string.shared_picture_unreadable
-                            }
-                        ),
-                        textAlign = TextAlign.Center,
-                    )
-                    FilledTonalButton(onClick = directions.toManualEntry, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.enter_number_by_hand))
-                    }
+            val problem = when (scan) {
+                null, is PictureScan.Found -> null
+                PictureScan.NoBarcode -> R.string.shared_picture_no_barcode
+                PictureScan.Unreadable -> R.string.shared_picture_unreadable
+                PictureScan.TimedOut -> R.string.shared_picture_timed_out
+            }
+            if (problem == null) {
+                CircularProgressIndicator()
+                Text(stringResource(R.string.reading_picture))
+            } else {
+                Text(stringResource(problem), textAlign = TextAlign.Center)
+                FilledTonalButton(onClick = directions.toManualEntry, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.enter_number_by_hand))
                 }
             }
         }
