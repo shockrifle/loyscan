@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-16 · a picture that takes longer than 30 s to open is its own result (`PictureScan.TimedOut`) with its own message on the scanner and the shared-picture screen, not "couldn't be opened" · [[zxing-cpp]], [[barcode-scanner]], [[add-card]] · #81
 - 2026-12-16 · review of PR #315: the minimum-height test says it covers only the narrowest widget, and the 128dp a wider one-column widget needs is pinned · [[2026-12-16-widget-tile-shape-from-its-real-width]] · #236
 - 2026-12-16 · a widget tile's shape comes from its real width (two stacked sizers: square up to 120dp, then 120dp tall, then card-shaped), the layouts (110, 240dp) pick only the columns; `minResizeHeight` kept at 110dp; the render test's mutation table redone; decisions count in the index corrected · [[2026-12-16-widget-tile-shape-from-its-real-width]] (new), [[2026-11-25-widget-tile-height-from-its-real-width]], [[2026-12-01-faster-widget-render-test]], [[2026-11-12-design-tokens-and-card-shape]], [[card-widget]] · #236
 - 2026-12-10 · review of PR #314: the `encode` contract says `EncodedBarcode.content` is the content encoded with the EAN/UPC check digit, not what a scanner reads · [[zxing-core]] · #54

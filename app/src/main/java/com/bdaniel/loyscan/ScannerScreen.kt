@@ -138,6 +138,7 @@ fun ScannerScreen(
                                 when (pictureProblem) {
                                     PictureProblem.NO_BARCODE -> R.string.scanner_picture_no_barcode
                                     PictureProblem.UNREADABLE -> R.string.scanner_picture_unreadable
+                                    PictureProblem.TIMED_OUT -> R.string.scanner_picture_timed_out
                                 }
                             ),
                             modifier = Modifier.padding(Spacing.l),

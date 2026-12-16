@@ -184,6 +184,7 @@
     <string name="camera_unavailable">The camera isn\'t available. It may be in use by another app. Enter the number from the card instead.</string>
     <string name="scanner_picture_no_barcode">No barcode was found in that picture. Try another picture, or enter the number by hand.</string>
     <string name="scanner_picture_unreadable">That picture couldn\'t be opened. Try another picture, or enter the number by hand.</string>
+    <string name="scanner_picture_timed_out">That picture took too long to open. Try again with a better connection, or enter the number by hand.</string>
     <string name="scan_hint">Card won\'t scan? Hold it flat and steady, about 15 cm from the camera, in good light. Try the torch, or enter the number by hand.</string>
     <string name="reading_picture">Reading the picture…</string>
     <string name="scan_from_image">Scan from image</string>
@@ -194,6 +195,7 @@
     <!-- Shared picture -->
     <string name="shared_picture_no_barcode">No barcode was found in that picture. You can enter the number from the card by hand.</string>
     <string name="shared_picture_unreadable">That picture couldn\'t be opened. You can enter the number from the card by hand.</string>
+    <string name="shared_picture_timed_out">That picture took too long to open. Share it again with a better connection, or enter the number from the card by hand.</string>
     <string name="enter_number_by_hand">Enter the number by hand</string>
     <!-- Store logo (#151) -->
     <string name="store_logo">Store logo</string>

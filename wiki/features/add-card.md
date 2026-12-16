@@ -49,7 +49,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `inHungarian_theLogoModesTitle_isTranslated`, `AddCardDirectionsTest.aStoreTappedInLogoMode_…`,
   `aSecondTapOnAStoreInLogoMode_opensOneLogoScreen`.
 - **Language** (#72): every text on the store picker, its search, the scanner ([[barcode-scanner]]), the shared
-  picture screen (`SharedPictureScreenTest.inHungarian_…`: reading, no barcode, an unreadable picture), the card form
+  picture screen (`SharedPictureScreenTest.inHungarian_…`: reading, no barcode, an unreadable picture, one that took too long), the card form
   (its problem messages, photo slots and "Choose store" dialog) and the photo crop screen is a string resource, in
   English or Hungarian by the phone's language; store names are data and aren't translated ([[add-a-string]]). Tests:
   `StorePickerScreenTest.inHungarian_everyTextOnThePicker_isTranslated`, `CardFormScreenTest.inHungarian_…`
@@ -273,8 +273,9 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   - `SharedPicture(uri)` opens over the card list, in place of anything open above it, and says "Reading the
     picture…". Its barcode replaces it with the store picker holding the scan (`StorePicker(scannedContent,
     scannedFormat)`), so back from the picker returns to the list.
-  - No barcode, or a picture that can't be opened, says so with "Enter the number by hand", which opens the picker
-    with `manualEntry = true`. Back returns to the list.
+  - No barcode, a picture that can't be opened, or one that takes longer than 30 s to open (#81: it asks to share it
+    again with a better connection; there is no retry on the screen), says so with "Enter the number by hand", which
+    opens the picker with `manualEntry = true`. Back returns to the list.
   - From that picker, a store opens its card form directly, with the scan or empty (`addCardStep` in
     `Navigation.kt`), not the scanner. While nothing is searched, the picker lists the stores whose card-number rule
     reads the barcode under "Suggested", above "Frequently added", ranked as the card form ranks the stores it offers

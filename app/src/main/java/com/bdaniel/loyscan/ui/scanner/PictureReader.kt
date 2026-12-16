@@ -34,6 +34,9 @@ sealed interface PictureScan {
 
     /** The picture couldn't be opened or decoded, or the reader couldn't run. */
     data object Unreadable : PictureScan
+
+    /** Opening the picture took too long (#81): a cloud photo on a slow network, most likely. */
+    data object TimedOut : PictureScan
 }
 
 /** Reads a barcode from a picture the user picked (#76); [ZxingCppPictureReader] in the app, a fake in tests. */
@@ -67,7 +70,7 @@ class ZxingCppPictureReader(
         val bitmap = try {
             decodeInTime(uri) ?: run {
                 Timber.w("Opening the picked picture took longer than %s", decodeTimeout)
-                return PictureScan.Unreadable
+                return PictureScan.TimedOut
             }
         } catch (e: IOException) { // missing, not an image, or a format the decoder doesn't know
             Timber.w(e, "Couldn't decode the picked picture")
@@ -121,7 +124,7 @@ class ZxingCppPictureReader(
     private val decodeScope = CoroutineScope(SupervisorJob() + decodeContext)
 }
 
-/** How long opening a picked picture may take before it is reported as unreadable (#79): a cloud photo downloads. */
+/** How long opening a picked picture may take before it is [PictureScan.TimedOut] (#79): a cloud photo downloads. */
 internal val PICTURE_DECODE_TIMEOUT = 30.seconds
 
 /** zxing-cpp on a bitmap. Not unit-tested: the native library doesn't run on the JVM (wiki: integrations/zxing-cpp). */

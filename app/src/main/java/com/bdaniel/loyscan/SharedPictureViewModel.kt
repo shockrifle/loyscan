@@ -56,6 +56,7 @@ private fun SavedStateHandle.save(scan: PictureScan) {
         }
         PictureScan.NoBarcode -> set(RESULT_KEY, "none")
         PictureScan.Unreadable -> set(RESULT_KEY, "unreadable")
+        PictureScan.TimedOut -> set(RESULT_KEY, "timed out")
     }
 }
 
@@ -69,5 +70,6 @@ private fun SavedStateHandle.restoredScan(): PictureScan? = when (get<String>(RE
     )
     "none" -> PictureScan.NoBarcode
     "unreadable" -> PictureScan.Unreadable
+    "timed out" -> PictureScan.TimedOut
     else -> null
 }

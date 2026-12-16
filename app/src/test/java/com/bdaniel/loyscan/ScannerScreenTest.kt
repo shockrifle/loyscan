@@ -400,6 +400,25 @@ class ScannerScreenTest {
     }
 
     @Test
+    fun aPictureThatTakesTooLong_saysSo_andAnotherCanBePicked() { // #81: the picture isn't at fault
+        pictureReader.result = PictureScan.TimedOut
+        setScreen(FakeCameraPermission(Status.GRANTED))
+
+        composeRule.onNodeWithText("Scan from image").performClick()
+
+        composeRule.onNodeWithText("That picture took too long to open. Try again with a better connection, or enter the number by hand.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("couldn't be opened", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Enter manually").assertIsDisplayed()
+
+        val barcode = ScannedBarcode("5901234123457", BarcodeFormat.EAN_13)
+        pictureReader.result = PictureScan.Found(barcode)
+        composeRule.onNodeWithText("Scan from image").performClick()
+
+        composeRule.runOnIdle { assertThat(scanned).containsExactly(barcode) }
+    }
+
+    @Test
     fun cancellingThePicker_leavesTheScannerAsItWas() {
         pickedPicture = null
         setScreen(FakeCameraPermission(Status.GRANTED))
@@ -550,5 +569,19 @@ class ScannerScreenTest {
 
         shown.assertEveryTextIsTranslated()
         shown.assertSeen("Nem sikerült megnyitni a képet. Próbálj ki egy másik képet, vagy írd be a számot kézzel.")
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_aPictureThatTakesTooLong_saysSo() { // #81
+        pictureReader.result = PictureScan.TimedOut
+        setScreen(FakeCameraPermission(Status.GRANTED))
+        val shown = ShownTexts(composeRule)
+
+        composeRule.onNodeWithText("Beolvasás képről").performClick()
+        shown.collect()
+
+        shown.assertEveryTextIsTranslated()
+        shown.assertSeen("Túl sokáig tartott megnyitni a képet. Próbáld újra jobb internetkapcsolattal, vagy írd be a számot kézzel.")
     }
 }
