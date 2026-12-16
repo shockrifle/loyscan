@@ -48,9 +48,9 @@ The app lock leaves the widget as it is: it still shows the cards' names on the 
   `WidgetTile.backgroundColor()` / `.textColor()` reuse [[card-detail]]'s `toBrandColorOrNull()` and
   `contrastingTextColor()`, falling back to a neutral grey for an empty or malformed brand colour.
 - `widget/CardWidgetContent` — the Glance composable (since #108, [[design-system]]): a `LazyVerticalGrid` of
-  tiles, one column below 240dp of widget width and two from 240dp, on `appWidgetBackground()`. A tile narrower than
-  120dp is square, a wider one has the card's ratio (#216): at the card's ratio a narrow tile was too low for a logo and
-  its label. A tile is
+  tiles, one column below 240dp of widget width and two from 240dp, on `appWidgetBackground()`. A tile is
+  square up to 120dp of width, then 120dp tall, then at the card's ratio from about 190dp (#216, #236): at the card's
+  ratio a narrow tile was too low for a logo and its label. A tile is
   the brand colour with the store's initials over the label, like the list's plain tile. **A tile whose store's logo
   decoded** (#181) shows the logo instead of the initials, drawn the way the user chose for the store (#240,
   [[store-logo]]: `WidgetTile.logoTreatment`, applied by `WidgetPictures` after decoding, on the tile's own colour, which
@@ -84,26 +84,25 @@ The app lock leaves the widget as it is: it still shows the cards' names on the 
   computes the columns from `LocalSize`, and 2dp of padding around the grid and around each tile
   (`WIDGET_HALF_SPACING`) makes the 4dp edge and the 4dp gap between tiles (`WIDGET_SPACING`, #182; both were 8dp).
   **A tile's height comes from its real width (#216):** each tile is `res/layout/widget_tile.xml`, a `RelativeLayout`
-  embedded with Glance's `AndroidRemoteViews`. Its sizer, an `ImageView` as wide as the cell with `adjustViewBounds`,
-  shows a transparent shape, square or at the card's ratio (`res/drawable/widget_tile_square.xml`, 856 × 856dp, or
-  `widget_tile_card.xml`, 856 × 539.8dp; larger than any tile so it is only scaled down), so it is as tall as that
-  shape at the cell's real width. The layout's width picks the shape (`widgetTileShape`). The face, which Glance
+  embedded with Glance's `AndroidRemoteViews`. Its sizer holds two `ImageView`s as wide as the cell with
+  `adjustViewBounds`, each showing a transparent shape (larger than any tile, so it is only scaled down): one at the
+  card's ratio (`res/drawable/widget_tile_card.xml`, 856 × 539.8dp), one square and at most 120dp tall
+  (`widget_tile_square.xml`, 856 × 856dp). The sizer is as tall as the taller, so the tile's shape comes from its real
+  width too (#236, [[2026-12-16-widget-tile-shape-from-its-real-width]]; until then the layout's width picked one of
+  the two). The face, which Glance
   fills (`containerViewId`), is aligned to the sizer's top and bottom, so a logo can't make the tile taller. Until #216
   the height was worked out for the layout's width (`widgetTileSize`), so a layout shown in a narrower widget gave tiles
   taller than a card, and taller than wide when much narrower ([[2026-11-25-widget-tile-height-from-its-real-width]]).
-  The widget is laid out for 4 sizes (`SizeMode.Responsive(WIDGET_SIZES)`), each 40dp high, at the switch points: one
-  column of square tiles from 110dp, of card tiles from 128dp, two columns of square tiles from 240dp, of card tiles from
-  252dp. From Android 12 the home screen picks the widest that fits the widget's real width, and the layout's width
-  chooses the columns and the shape. Until #216 there were 16 sizes, 110 to 410dp, stepped so that a height worked out
-  for the layout's width stayed within 10% of the card's ratio. A tile is square below 120dp only while the launcher
-  picks the layout for the widget's real width: shown a layout made for another width, a tile takes that layout's shape,
-  at its own real width, so it is never taller than wide (a 126dp widget shown the 128dp layout has a low 118dp card
-  tile). It was `SizeMode.Exact`, which lays out the sizes the launcher reports: on a device
+  The widget is laid out for 2 sizes (`SizeMode.Responsive(WIDGET_SIZES)`), each 40dp high: one column from 110dp, two
+  from 240dp. From Android 12 the home screen picks the widest that fits the widget's real width, and the layout's width
+  chooses only the columns (from #216 to #236 there were 4, and it chose the shape too). Until #216 there were 16 sizes, 110 to 410dp, stepped so that a height worked out
+  for the layout's width stayed within 10% of the card's ratio. Shown a layout made for
+  another width, a tile still gets its own real width's shape, never taller than wide. It was `SizeMode.Exact`, which lays out the sizes the launcher reports: on a device
   (2026-11-12, Nova launcher) it reported 131×432dp and a landscape 263dp-wide size for a widget about 131×386dp, none
   fit, Android showed the smallest, the landscape layout, and its fixed-width tile was cut to half.
   A launcher can still show a layout made for another width: the Android 12L launcher on a tablet kept the 410dp
-  layout after the widget was resized to ~215dp (2026-11-12). Tiles fill their cells and keep the card's ratio, so
-  nothing is cut or stretched, but such a widget can show two columns where one fits, or the other shape. A card-ratio Glance `Image` that
+  layout after the widget was resized to ~215dp (2026-11-12). Tiles fill their cells and take
+  their real width's shape, so nothing is cut or stretched, but such a widget can show two columns where one fits. A card-ratio Glance `Image` that
   fills the cell was tried for the height before #216 and failed: Glance's `Image` doesn't set `adjustViewBounds`, so it
   kept its intrinsic height. Each
   tile's `clickable` is `actionStartActivity(openCardIntent(…))`. **With no cards** (#103) the widget shows "No cards
@@ -114,9 +113,9 @@ The app lock leaves the widget as it is: it still shows the cards' names on the 
   checked on a device yet: how the line reads in light and dark mode, with dynamic colour, at 110dp and in Hungarian. At its narrowest (110dp) the widget can't be resized
   below one square tile's height: `minResizeHeight` is 110dp, a 102dp tile and its 4dp edges (`res/xml/card_widget_info.xml`,
   #216; 90dp for a card tile since #108, 40dp before, a thin strip). A wider one-column widget has taller tiles, so
-  resized to 110dp it cuts its tile (a 127dp one has a 119dp square tile and needs 127dp); the launcher has no per-width
-  minimum. A launcher makes a widget a whole number of its own cells, so `minResizeWidth` can't make it narrower than
-  one cell: on the Android 14 handheld one cell is 160dp, so its tiles are never square there.
+  resized to 110dp it cuts its tile (from 128dp to 198dp of width the tile is 120dp tall and needs 128dp; the owner kept
+  110dp on 2026-12-16, #236); the launcher has no per-width minimum. A launcher makes a widget a whole number of its own cells, so `minResizeWidth` can't make it narrower than
+  one cell: on the Android 14 handheld one cell is 160dp, so its tiles are never square there (120dp tall at 160dp, since #236).
   Glance's unit test can't see a node's size or the grid's columns; `widget/CardWidgetRenderTest` measures them on the
   real RemoteViews (#216, Android 12+ only), and a device check on 2026-11-12 saw one column at ~131dp and two at
   ~278dp, tiles uncut. **Checked on devices on 2026-11-25 (#216)**, tiles measured from `uiautomator dump`: Nova on an
@@ -124,7 +123,7 @@ The app lock leaves the widget as it is: it still shows the cards' names on the 
   74.9dp tiles, at 131 and 180dp one column of card tiles, at 278dp two columns of card tiles; the Android 14 handheld's
   launcher at its narrowest, 160dp, card tiles; an Android 11 emulator (Launcher3, the pre-Android-12 grid through a
   `RemoteViewsService`) at its narrowest, 130dp, a card tile. No tile was taller than wide, and on the Nova phone a tapped tile still opened its card (the click now sits in
-  the tile layout's face). Not reached on a device: two
+  the tile layout's face). These were #216's shapes: since #236 the tiles from 120 to 190dp wide are 120dp tall, not checked on a device yet. Not reached on a device: two
   columns of square tiles (240–252dp) and square tiles before Android 12; the render tests cover the first. Nor is the widget checked at a large font
   scale: a small tile's two lines can be cut there.
 
@@ -210,8 +209,9 @@ Glance's `@layout/glance_default_loading_layout` as the initial layout). Glance 
   It also checks the background radius is 12dp from Android 12 and none before (`widgetBackgroundRadius(sdkInt)`);
   `ui/theme/ThemeTest` pins `WIDGET_CORNER_RADIUS`. `widget/CardWidgetInfoTest` reads the provider XML through
   the app's resources and checks `minResizeHeight` fits one tile at `minResizeWidth` (#108; 110dp for a square tile
-  since #216). `WidgetLayoutTest` also checks the shape (square below 120dp of tile width, in one and two columns) and
-  that, for every width from 110 to 480dp, the layout a launcher picks for it has that width's columns and shape (#216).
+  since #216). `WidgetLayoutTest` also checks the shape (square, 120dp tall, card-shaped: `widgetTileSize`, #236), that the
+  layouts are 110 and 240dp wide, and that, for every width from 110 to 480dp, the layout a launcher picks for it has
+  that width's columns (#216).
   `widget/glance/CardWidgetTest` pins `sizeMode` to `SizeMode.Responsive(WIDGET_SIZES)`, which the render tests assume. Since #181 also the logo
   box, 200 × 120.21dp, and its pixels at a density (550 × 330 at 2.75).
 - `widget/WidgetPicturesTest` — real PNGs in a `TemporaryFolder`, `@GraphicsMode(NATIVE)` (#181). How a logo is drawn
@@ -258,15 +258,16 @@ Glance's `@layout/glance_default_loading_layout` as the initial layout). Glance 
 - `widget/CardWidgetRenderTest` — the tiles as a home screen lays them out (#216): the real RemoteViews for a layout
   width, inflated at a real width that may differ from it (`widget/WidgetRender.kt`, [[tdd]]), each tile's size read from
   its view. A layout shown at its own width has card tiles filling their cells, in one and two columns; one shown in a
-  narrower widget fills the real width and keeps the card's ratio there; every layout at each width of `SWEEP` draws no
-  tile taller than wide. Since the square tiles: the layout picked for each width of `SWEEP` draws square tiles below
-  120dp and card tiles from 120dp, at 1x and again at a phone's 2.75 density, with four widths in a row at each switch
-  point there (a tile's padding is whole pixels, so sizes are checked within a few pixels). `SWEEP` is both sides of
-  each switch point (127/128, 239/240, 251/252), 110, 160, 300 and 480dp, and every 30dp from 110; until #265 the sweeps
+  narrower widget fills the real width and gets its height from it; every layout at each width of `SWEEP` draws no
+  tile taller than wide. Since #236 every layout at each width of `SWEEP` draws tiles square below 120dp, 120dp tall up to
+  190.3dp and at the card's ratio from there, and the layout picked for each width does so again at a phone's 2.75
+  density, with four widths in a row at each switch point there (a tile's padding is whole pixels, so sizes are checked
+  within a few pixels); the height doesn't jump between the two sides of a switch. `SWEEP` is both sides of
+  each switch point (127/128, 198/199, 239/240, 251/252, 392/393), 110, 160, 300 and 480dp, and every 30dp from 110; until #265 the sweeps
   took every 5th dp (every 3rd at 2.75), which made the class the suite's longest
   ([[2026-12-01-faster-widget-render-test]]); the 110dp widget at its 110dp minimum height shows a
-  whole square tile, 4dp from the bottom. A layout shown at another width keeps its shape at the real width: the 128dp
-  layout in a 115dp widget has card tiles, the 110dp layout in a 200dp widget square ones. Since #185 one of the four
+  whole square tile, 4dp from the bottom. A layout shown at another width gives the real width's shape: the 240dp
+  layout in a 200dp widget has 94dp square tiles, the 110dp layout in a 300dp widget card tiles. Since #185 one of the four
   tiles is a photo tile with a tall 100 × 400px bitmap, and every check above holds for it too: a photo doesn't make
   its tile taller. Each test draws what it measured into `app/build/outputs/widget-renders/` (the 2.75 sweep doesn't).
 - `widget/CardWidgetUpdaterTest` — the live-update trigger: it fires when a card or the sort changes the tiles, not on

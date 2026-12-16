@@ -1,19 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A widget tile (#216): as wide as its cell, and as tall as the sizer's transparent picture's ratio at that width
-     (adjustViewBounds). A RemoteViews layout can't be told a ratio, and a height worked out for the layout's width is
-     wrong when the launcher shows the layout at another width. The face, which Glance fills, is aligned to the sizer's
+<!-- A widget tile (#216): as wide as its cell, and as tall as the sizer makes it at that width. A RemoteViews layout
+     can't be told a ratio, and a height worked out for the layout's width is wrong when the launcher shows the layout
+     at another width. The sizer is as tall as the taller of two transparent pictures, each as wide as the cell with its
+     height following its ratio (adjustViewBounds): a card, and a square that stops at 120dp. So a tile is square up to
+     120dp, then 120dp tall, then card-shaped from about 190dp (#236). The face, which Glance fills, is aligned to the sizer's
      top and bottom, so it gets the sizer's height and what it shows (a logo) can't make the tile taller. -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <ImageView
+    <FrameLayout
         android:id="@+id/widget_tile_sizer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:adjustViewBounds="true"
-        android:importantForAccessibility="no"
-        android:src="@drawable/widget_tile_card" />
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_tile_card" />
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:importantForAccessibility="no"
+            android:maxHeight="120dp"
+            android:src="@drawable/widget_tile_square" />
+    </FrameLayout>
 
     <FrameLayout
         android:id="@+id/widget_tile_face"

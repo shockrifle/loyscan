@@ -56,7 +56,8 @@ For the widget, the choices were **square tiles** or **card-ratio tiles**.
 - **Widget:**
   - Tiles have the card ratio and `CardShape`-like corners. Their height is computed from `LocalSize`, because
     Glance has no `aspectRatio`. *Amended by #216 (2026-11-25):* the height comes from the tile's real width through
-    a layout of our own, and a tile narrower than 120dp is square ([[2026-11-25-widget-tile-height-from-its-real-width]]). *Implementation note (2026-11-12, on a device):* the sizes come from
+    a layout of our own, and a tile narrower than 120dp is square ([[2026-11-25-widget-tile-height-from-its-real-width]]);
+    since #236 one from 120 to 190dp is 120dp tall ([[2026-12-16-widget-tile-shape-from-its-real-width]]). *Implementation note (2026-11-12, on a device):* the sizes come from
     `SizeMode.Responsive` with a fixed set of widths, not `SizeMode.Exact`, and a tile fills its cell's width. With
     `Exact` a launcher's reported sizes decided the layout, and one that reported sizes the widget didn't have got a
     layout cut in half ([[card-widget]]).
