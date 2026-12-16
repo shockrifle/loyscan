@@ -205,6 +205,24 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun whileThePhotosAreCountedAgain_theLastAnswerStays() = runTest { // else the note would blink off after an import
+        preferences.cloudBackup.value = CloudBackup.ON
+        space.leftOut = 1
+        assertThat(viewModel.cloudBackup.value).isEqualTo(CloudBackupSetting(on = true, photosLeftOut = true))
+        documents.contents[DOCUMENT] = byteArrayOf(1)
+        backup.importResult = ImportResult.Imported(added = 1, alreadyHere = 0)
+        val gate = CompletableDeferred<Unit>().also { space.gate = it }
+
+        viewModel.import(DOCUMENT)
+        viewModel.state.first { it is BackupState.Imported }
+        assertThat(viewModel.cloudBackup.value).isEqualTo(CloudBackupSetting(on = true, photosLeftOut = true))
+
+        space.leftOut = 0
+        gate.complete(Unit)
+        assertThat(viewModel.cloudBackup.first { it?.photosLeftOut == false }?.on).isTrue()
+    }
+
+    @Test
     fun theAppLockSetting_isTheStoredOne() {
         preferences.appLock.value = true
         preferences.relockAfter.value = RelockDelay.MINUTE_1

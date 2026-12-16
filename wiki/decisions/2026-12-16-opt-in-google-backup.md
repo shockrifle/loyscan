@@ -49,9 +49,12 @@ left an opt-in to #24. The owner settled the open points on 2026-12-16 and chose
   `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud` pins it.
 - **Restricted mode is discouraged.** Android's documentation (`PackageManager.PROPERTY_USE_RESTRICTED_BACKUP_MODE`, API 36)
   advises against `true` "unless absolutely necessary" and may drop it. We set it because `LoyScanApplication` starts the
-  widget updater, which could open the database while a restore replaces it. Not checked on an Android 16 device.
+  widget updater, which could open the database while a restore replaces it. Not checked on an Android 16 device. It is a
+  documented setting doing what it is for, so it has no page under `hacks/`; if Android drops it, the updater has to stay
+  out of a backup's process some other way.
 - The old copy goes at the next backup, about a day later, not at once.
 - The agent copies the database's files as they are, with the write-ahead log, as the platform's default does. A write in
-  the middle of a backup could tear the copy; Android runs backups on an idle phone.
+  the middle of a backup could tear the copy; Android runs backups on an idle phone. The transfer to a new phone has always
+  worked this way, so this adds no debt of its own.
 - A restored card whose photo didn't fit shows as having none (#87, [[card-photos]]).
 - Play's Data safety page doesn't mention Android's own backup ([[google-play]]).
