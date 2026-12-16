@@ -2,9 +2,11 @@ package com.bdaniel.loyscan.data.repository
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.bdaniel.loyscan.domain.CardSort
+import com.bdaniel.loyscan.domain.CloudBackup
 import com.bdaniel.loyscan.domain.RelockDelay
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
@@ -140,6 +142,49 @@ class DataStoreUserPreferencesRepositoryTest {
 
         assertThat(repository.appLock.first()).isFalse()
         assertThat(repository.relockAfter.first()).isEqualTo(RelockDelay.SECONDS_30)
+    }
+
+    @Test
+    fun withNothingStored_cloudBackupWasNeverOn() = runBlocking {
+        assertThat(open().cloudBackup.first()).isEqualTo(CloudBackup.NEVER_ON)
+    }
+
+    @Test
+    fun aTurnedOnCloudBackup_survivesARestart() = runBlocking {
+        open().setCloudBackup(true)
+        scopes.removeFirst().coroutineContext.job.cancelAndJoin()
+
+        assertThat(open().cloudBackup.first()).isEqualTo(CloudBackup.ON)
+    }
+
+    @Test
+    fun aStoredOff_readsAsTurnedOff_notAsNeverOn() = runBlocking { // what turning it off after it was on stores
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob()).also { scopes += it }
+        val dataStore = DataStoreUserPreferencesRepository.createDataStore(scope) { file }
+        dataStore.edit { it[booleanPreferencesKey("cloud_backup")] = false }
+
+        assertThat(DataStoreUserPreferencesRepository(dataStore).cloudBackup.first()).isEqualTo(CloudBackup.TURNED_OFF)
+    }
+
+    @Test
+    fun turningCloudBackupOff_afterItWasOn_isTurnedOff() = runBlocking {
+        // Two writes of one file: runs on CI (Linux), skipped on Windows.
+        assumeFalse(System.getProperty("os.name").startsWith("Windows"))
+        val repository = open()
+        repository.setCloudBackup(true)
+
+        repository.setCloudBackup(false)
+
+        assertThat(repository.cloudBackup.first()).isEqualTo(CloudBackup.TURNED_OFF)
+    }
+
+    @Test
+    fun turningCloudBackupOff_whenItWasNeverOn_leavesItNeverOn() = runBlocking {
+        val repository = open()
+
+        repository.setCloudBackup(false)
+
+        assertThat(repository.cloudBackup.first()).isEqualTo(CloudBackup.NEVER_ON)
     }
 
     /** A store whose reads and writes fail with [error], as a disk error makes DataStore's. */

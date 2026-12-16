@@ -2,10 +2,11 @@ package com.bdaniel.loyscan.testing
 
 import com.bdaniel.loyscan.data.repository.UserPreferencesRepository
 import com.bdaniel.loyscan.domain.CardSort
+import com.bdaniel.loyscan.domain.CloudBackup
 import com.bdaniel.loyscan.domain.RelockDelay
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** In-memory [UserPreferencesRepository]. Set [cardSort], [appLock] or [relockAfter] to drive what observers see. */
+/** In-memory [UserPreferencesRepository]. Set [cardSort], [appLock], [relockAfter] or [cloudBackup] to drive what observers see. */
 class FakeUserPreferencesRepository(cardSort: CardSort = CardSort.NAME) : UserPreferencesRepository {
 
     override val cardSort = MutableStateFlow(cardSort)
@@ -30,5 +31,16 @@ class FakeUserPreferencesRepository(cardSort: CardSort = CardSort.NAME) : UserPr
     override suspend fun setRelockAfter(delay: RelockDelay) {
         setFailure?.let { throw it }
         relockAfter.value = delay
+    }
+
+    override val cloudBackup = MutableStateFlow(CloudBackup.NEVER_ON)
+
+    override suspend fun setCloudBackup(on: Boolean) {
+        setFailure?.let { throw it }
+        cloudBackup.value = when {
+            on -> CloudBackup.ON
+            cloudBackup.value == CloudBackup.NEVER_ON -> CloudBackup.NEVER_ON
+            else -> CloudBackup.TURNED_OFF
+        }
     }
 }

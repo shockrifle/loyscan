@@ -23,6 +23,9 @@ is the interface ViewModels use; `DataStoreUserPreferencesRepository` implements
 
 - Values are stored by enum name. A value this version doesn't know (a later version's, after a downgrade, or a
   renamed entry) reads as the default.
+- The Google backup choice (#24) is a Boolean whose absence has a meaning: no key is "never on", `false` is "was on, now
+  off" (`CloudBackup`, `app/src/main/java/com/bdaniel/loyscan/domain/CloudBackup.kt`). Only the second has a copy in the
+  user's Google account. Turning it off when it was never on writes nothing.
 - A corrupt file is replaced with empty preferences (`ReplaceFileCorruptionHandler`), and a read `IOException`
   reads as the defaults (`catch` on `data`), so the start screen never fails on its preferences. The flow ends
   there: until the list re-subscribes (back after 5 s, or a new ViewModel), it stays on the defaults, even if a
