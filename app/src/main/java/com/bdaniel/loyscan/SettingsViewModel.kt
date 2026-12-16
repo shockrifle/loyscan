@@ -95,6 +95,9 @@ class SettingsViewModel @Inject constructor(
     val exportFileName: String
         get() = "loyscan-backup-${LocalDate.now(clock)}.zip"
 
+    /** The last answer to whether photos are left out of the Google backup: it stays shown while they are counted again. */
+    private var photosLeftOut = false
+
     /**
      * The Google backup's setting (#24); `null` until it has been read. Whether the photos fit is worked out while it is
      * on, and again after an import, which can add many.
@@ -104,8 +107,11 @@ class SettingsViewModel @Inject constructor(
         combine(preferences.cloudBackup, _state.map { it is BackupState.Imported }.distinctUntilChanged()) { choice, _ ->
             choice == CloudBackup.ON
         }.transformLatest { on ->
-            emit(CloudBackupSetting(on, photosLeftOut = false))
-            if (on && cloudBackupSpace.photosLeftOut() > 0) emit(CloudBackupSetting(on = true, photosLeftOut = true))
+            emit(CloudBackupSetting(on, on && photosLeftOut))
+            if (on) {
+                photosLeftOut = cloudBackupSpace.photosLeftOut() > 0
+                emit(CloudBackupSetting(on = true, photosLeftOut))
+            }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Turns the backup to the user's Google account on or off. A setting that can't be saved stays as it was. */

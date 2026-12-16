@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-16 · review of PR #317: the "some photos don't fit" note stays while the photos are counted again; why the restricted backup mode and the plain file copy have no hack or tech-debt page · [[2026-12-16-opt-in-google-backup]] · #24
 - 2026-12-16 · the "Back up to Google" switch on Settings, with its notes; the privacy policy, store listing and App content answers describe the opt-in backup; Play's Data safety "No" kept, with the reading behind it · [[google-backup]], [[settings]], [[google-play]], [[tdd]], [[glossary]] · #24
 - 2026-12-16 · Android's backup runs our own agent: nothing to the cloud until the stored choice is on, then the cards first under the quota, and a card-free file after it is turned off; a new phone still gets everything. Cloud rules now let a restore in; the claim tables cite the agent's test · [[2026-12-16-opt-in-google-backup]] (new), [[google-backup]] (new), [[2026-11-05-no-cloud-backup-in-v1]], [[2026-10-28-datastore-for-user-preferences]], [[2026-11-03-card-photos-as-private-files]], [[android-app]], [[architecture]], [[card-photos]], [[reset-local-database]], [[google-play]], [[tdd]] · #24
 - 2026-12-16 · the Google backup choice in the preferences file: never on, on, or turned off (an absent key and `false` differ) · [[2026-10-28-datastore-for-user-preferences]] · #24
