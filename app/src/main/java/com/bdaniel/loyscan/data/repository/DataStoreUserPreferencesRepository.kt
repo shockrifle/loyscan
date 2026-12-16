@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.bdaniel.loyscan.domain.CardSort
+import com.bdaniel.loyscan.domain.CloudBackup
 import com.bdaniel.loyscan.domain.RelockDelay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -62,11 +63,26 @@ class DataStoreUserPreferencesRepository @Inject constructor(
         dataStore.edit { it[RELOCK_AFTER] = delay.name }
     }
 
+    override val cloudBackup: Flow<CloudBackup> = preferences.map(::cloudBackupIn).distinctUntilChanged()
+
+    override suspend fun setCloudBackup(on: Boolean) {
+        dataStore.edit { if (on || it[CLOUD_BACKUP] != null) it[CLOUD_BACKUP] = on }
+    }
+
     companion object {
         // Stored by enum name: renaming a CardSort entry resets the users who chose it to the default.
         private val CARD_SORT = stringPreferencesKey("card_sort")
         private val APP_LOCK = booleanPreferencesKey("app_lock")
         private val RELOCK_AFTER = stringPreferencesKey("relock_after")
+
+        // Absent until it is first turned on: false is "was on, now off" (#24).
+        private val CLOUD_BACKUP = booleanPreferencesKey("cloud_backup")
+
+        private fun cloudBackupIn(preferences: Preferences): CloudBackup = when (preferences[CLOUD_BACKUP]) {
+            null -> CloudBackup.NEVER_ON
+            true -> CloudBackup.ON
+            false -> CloudBackup.TURNED_OFF
+        }
 
         /** The store as the app opens it: a corrupt file is replaced with empty preferences rather than failing reads. */
         fun createDataStore(scope: CoroutineScope, produceFile: () -> File): DataStore<Preferences> =

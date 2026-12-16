@@ -1,6 +1,7 @@
 package com.bdaniel.loyscan.data.repository
 
 import com.bdaniel.loyscan.domain.CardSort
+import com.bdaniel.loyscan.domain.CloudBackup
 import com.bdaniel.loyscan.domain.RelockDelay
 import kotlinx.coroutines.flow.Flow
 
@@ -21,4 +22,10 @@ interface UserPreferencesRepository {
     val relockAfter: Flow<RelockDelay>
 
     suspend fun setRelockAfter(delay: RelockDelay)
+
+    /** Whether LoyScan's data goes into the backup to the user's Google account (#24); never on until the user turns it on. */
+    val cloudBackup: Flow<CloudBackup>
+
+    /** Turning it off when it was never on leaves it [CloudBackup.NEVER_ON]: there is no copy to overwrite. */
+    suspend fun setCloudBackup(on: Boolean)
 }
