@@ -149,6 +149,7 @@ Shared helpers are in `testing/`:
 - **`FakeBackup`** and **`FakeDocuments`** stand in for `Backup` and `Documents` in the Settings tests (#19): the
   backup writes `archive` and answers `importResult`, with `failure` and `gate`; the documents keep `contents` per Uri,
   set when a written one is closed (`closed` completes then), and `failure` makes opening throw.
+- **`FakeCloudBackupSpace`** says how many photos the Google backup leaves out (`leftOut`), in the Settings tests (#24).
 - **`FakeCardPhotos`** stands in for `CardPhotos` in ViewModel and screen tests: `stored` is the set of photo names
   that exist. `stage` names staged files `staged-1`, `staged-2`… (listed in `staged`), `crop` names the framed photo
   `photo-1`, `photo-2`… (the pairs in `cropped`) and drops the staged one; `cropLogo` does the same for a store logo,

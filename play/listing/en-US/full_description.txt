@@ -13,8 +13,8 @@ At the till
 
 Your cards stay on your phone
 • No account, no ads, no analytics.
-• LoyScan itself never goes online: your cards, notes and photos stay on the phone.
-• Cards aren't backed up to Google's cloud. They are copied only when you transfer your data to a new phone.
+• LoyScan itself never goes online: your cards, notes and photos stay on the phone unless you choose to copy them.
+• Backup to your Google account is off until you turn it on. When you transfer your data to a new phone, your cards go too.
 
 In English and Hungarian.
 

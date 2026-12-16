@@ -17,6 +17,10 @@
     <string name="export_cards_note">A kártyáidat, a fotókat és a logókat egy általad választott fájlba menti. A fájl nincs titkosítva: aki megnyitja, látja a kártyaszámaidat és a fotóidat.</string>
     <string name="import_cards">Kártyák importálása</string>
     <string name="import_cards_note">Hozzáadja a kártyákat egy mentésfájlból. A telefonon már meglévő kártyák nem változnak.</string>
+    <string name="google_backup">Mentés a Google-fiókba</string>
+    <string name="google_backup_note">Másolatot tart a kártyáidról, a fotóidról, a logóidról és a beállításaidról a Google-fiókodban, és visszahozza őket, amikor újratelepíted a LoyScant, vagy új telefonra telepíted.</string>
+    <string name="google_backup_phone">A biztonsági mentésnek a telefon beállításaiban is bekapcsolva kell lennie. Az Android nagyjából naponta egyszer ment.</string>
+    <string name="google_backup_photos_left_out">Néhány fotó nem fér bele a Google biztonsági mentésébe. A kártyáid ezek nélkül kerülnek mentésre.</string>
     <string name="exporting">Exportálás…</string>
     <string name="importing">Importálás…</string>
     <string name="exported">A kártyáid exportálva.</string>

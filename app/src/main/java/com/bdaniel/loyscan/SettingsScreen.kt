@@ -1,6 +1,7 @@
 package com.bdaniel.loyscan
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectable
@@ -113,6 +114,7 @@ fun SettingsScreen(
                         .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
+            GoogleBackupRow(viewModel, rowColours)
             HorizontalDivider(Modifier.padding(vertical = Spacing.s))
             ListItem(
                 headlineContent = { Text(stringResource(R.string.about)) },
@@ -224,6 +226,29 @@ private fun relockTimeName(delay: RelockDelay): String = stringResource(
         RelockDelay.MINUTES_5 -> R.string.relock_5_minutes
     },
 )
+
+/**
+ * The backup to the user's Google account (#24): its switch, what it keeps and where, and while it is on what it needs
+ * from the phone (an app can't see whether the phone's own backup is on) and whether some photos don't fit. Nothing shows
+ * until the setting has been read.
+ */
+@Composable
+private fun GoogleBackupRow(viewModel: SettingsViewModel, rowColours: ListItemColors) {
+    val backup = viewModel.cloudBackup.collectAsState().value ?: return
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.google_backup)) },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(stringResource(R.string.google_backup_note))
+                if (backup.on) Text(stringResource(R.string.google_backup_phone))
+                if (backup.photosLeftOut) Text(stringResource(R.string.google_backup_photos_left_out))
+            }
+        },
+        trailingContent = { Switch(checked = backup.on, onCheckedChange = null) },
+        colors = rowColours,
+        modifier = Modifier.toggleable(value = backup.on, role = Role.Switch, onValueChange = viewModel::setCloudBackup),
+    )
+}
 
 /** What the screen says about the backup that runs, or the last one; nothing before the first. */
 @Composable

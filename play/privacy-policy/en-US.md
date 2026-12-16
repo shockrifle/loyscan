@@ -1,6 +1,6 @@
 # LoyScan privacy policy
 
-Last updated: 7 December 2026
+Last updated: 16 December 2026
 
 LoyScan is an Android app that keeps your loyalty cards on your phone. This policy says what it does with your data.
 
@@ -28,13 +28,14 @@ Android and Google Play may collect their own diagnostics, such as crash reports
 
 ## Backup and a new phone
 
-- Nothing from LoyScan goes to Google's cloud backup.
+- Nothing from LoyScan goes to Google's cloud backup unless you turn on "Back up to Google" in Settings. Then Android copies your cards, photos, logos and settings to your Google account, under Google's privacy policy.
+- If you turn it off again, Android's next backup replaces that copy with one that holds no cards.
 - When you transfer your data to a new phone, your cards, photos and settings are copied to it.
 - You can export your cards, photos and logos to a file you choose; the file isn't encrypted, and importing one only adds cards.
 
 ## Who sees your cards
 
-- LoyScan doesn't send your cards to anyone: there is no LoyScan server, and no company gets them.
+- LoyScan itself doesn't send your cards to anyone: there is no LoyScan server, and no company gets them unless you turn on "Back up to Google".
 - If you add the home-screen widget, it shows your cards' names on your home screen.
 - If you turn on the app lock, LoyScan asks for your fingerprint, face or screen lock when you open it, and again after the time away you choose, and while your phone can ask, it hides LoyScan in recent apps and blocks screenshots; the widget still shows your cards' names.
 

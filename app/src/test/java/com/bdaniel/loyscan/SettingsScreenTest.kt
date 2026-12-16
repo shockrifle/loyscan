@@ -16,9 +16,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bdaniel.loyscan.data.backup.ImportResult
+import com.bdaniel.loyscan.domain.CloudBackup
 import com.bdaniel.loyscan.domain.RelockDelay
 import com.bdaniel.loyscan.testing.FakeAuthenticator
 import com.bdaniel.loyscan.testing.FakeBackup
+import com.bdaniel.loyscan.testing.FakeCloudBackupSpace
 import com.bdaniel.loyscan.testing.FakeDocuments
 import com.bdaniel.loyscan.testing.FakeUserPreferencesRepository
 import com.bdaniel.loyscan.testing.ShownTexts
@@ -55,9 +57,10 @@ class SettingsScreenTest {
     private val documents = FakeDocuments().apply { contents[DOCUMENT] = "AN ARCHIVE".toByteArray() }
     private val viewModel by lazy {
         SettingsViewModel(
-            backup, documents, Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), ZoneOffset.UTC), preferences,
+            backup, documents, Clock.fixed(Instant.parse("2026-12-03T10:00:00Z"), ZoneOffset.UTC), preferences, space,
         )
     }
+    private val space = FakeCloudBackupSpace()
     private val preferences = FakeUserPreferencesRepository()
     private val authenticator = FakeAuthenticator()
 
@@ -70,7 +73,7 @@ class SettingsScreenTest {
     fun about_opensAbout() {
         setScreen()
 
-        composeRule.onNodeWithText("About").performClick()
+        composeRule.onNodeWithText("About").performScrollTo().performClick()
 
         assertThat(abouts).isEqualTo(1)
     }
@@ -235,6 +238,74 @@ class SettingsScreenTest {
         )
         shown.assertEveryTextIsTranslated()
     }
+
+    // ---- The Google backup (#24) ----
+
+    @Test
+    fun googleBackup_isOffUntilTurnedOn_andSaysWhatIsKeptWhere() {
+        setScreen()
+
+        googleBackupSwitch().performScrollTo().assertIsOff()
+        composeRule.onNodeWithText(GOOGLE_BACKUP_NOTE).assertIsDisplayed()
+        composeRule.onNodeWithText(PHONE_BACKUP_NOTE).assertDoesNotExist()
+    }
+
+    @Test
+    fun turningGoogleBackupOn_storesIt_andSaysThePhonesBackupMustBeOnToo() {
+        setScreen()
+
+        googleBackupSwitch().performScrollTo().performClick()
+
+        googleBackupSwitch().assertIsOn()
+        assertThat(preferences.cloudBackup.value).isEqualTo(CloudBackup.ON)
+        composeRule.onNodeWithText(PHONE_BACKUP_NOTE).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(PHOTOS_LEFT_OUT_NOTE).assertDoesNotExist()
+
+        googleBackupSwitch().performScrollTo().performClick()
+
+        googleBackupSwitch().assertIsOff()
+        assertThat(preferences.cloudBackup.value).isEqualTo(CloudBackup.TURNED_OFF)
+        composeRule.onNodeWithText(PHONE_BACKUP_NOTE).assertDoesNotExist()
+    }
+
+    @Test
+    fun photosThatDontFitInTheGoogleBackup_areSaid() {
+        preferences.cloudBackup.value = CloudBackup.ON
+        space.leftOut = 1
+        setScreen()
+
+        composeRule.onNodeWithText(PHOTOS_LEFT_OUT_NOTE).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_theGoogleBackupNotesFit() {
+        preferences.cloudBackup.value = CloudBackup.ON
+        space.leftOut = 1
+        setScreen(fontScale = 2f)
+        composeRule.onNodeWithText(PHOTOS_LEFT_OUT_NOTE).performScrollTo().assertExists()
+
+        composeRule.assertTextFitsAndDoesNotOverlap()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theGoogleBackupTextsAreTranslated() {
+        preferences.cloudBackup.value = CloudBackup.ON
+        space.leftOut = 1
+        setScreen()
+        val shown = ShownTexts(composeRule)
+        shown.collect()
+
+        shown.assertSeen(
+            "Mentés a Google-fiókba",
+            "A biztonsági mentésnek a telefon beállításaiban is bekapcsolva kell lennie. Az Android nagyjából naponta egyszer ment.",
+            "Néhány fotó nem fér bele a Google biztonsági mentésébe. A kártyáid ezek nélkül kerülnek mentésre.",
+        )
+        shown.assertEveryTextIsTranslated()
+    }
+
+    private fun googleBackupSwitch() = composeRule.onNode(hasText("Back up to Google") and isToggleable())
 
     // ---- The app lock (#20) ----
 
@@ -440,5 +511,9 @@ class SettingsScreenTest {
 
     private companion object {
         val DOCUMENT: Uri = Uri.parse("content://documents.test/document/1")
+        const val GOOGLE_BACKUP_NOTE =
+            "Keeps a copy of your cards, photos, logos and settings in your Google account, and brings them back when you install LoyScan again or on a new phone."
+        const val PHONE_BACKUP_NOTE = "Backup must also be on in your phone's settings. Android backs up about once a day."
+        const val PHOTOS_LEFT_OUT_NOTE = "Some photos don't fit in Google's backup. Your cards are backed up without them."
     }
 }

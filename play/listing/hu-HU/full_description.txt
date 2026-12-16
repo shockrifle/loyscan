@@ -13,8 +13,8 @@ A kasszánál
 
 A kártyáid a telefonodon maradnak
 • Nincs fiók, nincsenek reklámok és nincs analitika.
-• A LoyScan maga soha nem kapcsolódik az internetre: a kártyáid, a jegyzeteid és a fotóid a telefonon maradnak.
-• A kártyákról nem készül mentés a Google felhőjébe. Csak akkor másolódnak át, amikor az adataidat egy új telefonra viszed át.
+• A LoyScan maga soha nem kapcsolódik az internetre: a kártyáid, a jegyzeteid és a fotóid a telefonon maradnak, amíg te magad nem másolod át őket.
+• A Google-fiókodba csak akkor készül mentés, ha bekapcsolod. Amikor az adataidat új telefonra viszed át, a kártyáid is átkerülnek.
 
 Magyarul és angolul.
 

@@ -9,9 +9,14 @@ it, about once a day, and puts it back when LoyScan is installed again or on a n
 - `data/backup/CloudBackupFiles.kt`: which files go, in what order, and how many photos don't fit.
 - The choice: `UserPreferencesRepository.cloudBackup` (`domain/CloudBackup.kt`); the agent reads its file with
   `DataStoreUserPreferencesRepository.readCloudBackup`, not through a second DataStore.
+- The switch: `SettingsScreen.kt` (`GoogleBackupRow`) on [[settings]], `SettingsViewModel.cloudBackup` / `setCloudBackup`.
+  Whether the photos fit comes from `CloudBackupSpace` (`di/CloudBackupModule.kt`), over the same plan as the agent's.
 
 ## Behavior
 
+- **The switch** "Back up to Google" is off on a fresh install and says what is kept and where. While it is on, it also says
+  backup must be on in the phone's settings (an app has no public way to see that), and, when some photos are past Android's
+  limit, that they don't fit. That is worked out when Settings opens, when the switch changes and after an import.
 - **Never turned on:** nothing goes to Google.
 - **On:** the cards and stores, the settings (the sort, the app lock and this choice), the store logos and the card photos.
   Android allows an app 25 MB: past that, the photos of the cards used longest ago stay out. An abandoned photo pick never goes.
@@ -25,4 +30,6 @@ it, about once a day, and puts it back when LoyScan is installed again or on a n
   unreadable settings, on and restored into an emptied app (also on Android 10), over the limit, turned off, and a new phone.
 - `data/backup/CloudBackupFilesTest`: the order, what fits, the archive's overhead, missing, foreign and unreadable files.
 - `BackupRulesTest`: the manifest and the two rules files.
+- `SettingsViewModelTest`, `SettingsScreenTest`: the switch, a failed save, the notes, 2× font, Hungarian;
+  `di/CloudBackupModuleTest`: the space check over the app's own files.
 - On a phone: [[test-backup-on-a-device]].

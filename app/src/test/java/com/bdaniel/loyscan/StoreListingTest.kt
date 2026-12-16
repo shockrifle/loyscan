@@ -400,13 +400,20 @@ class StoreListingTest {
             // An account, ads and analytics all need the network, which the app can't use.
             ListingClaim("No account, no ads, no analytics.", NO_NETWORK),
             ListingClaim("Offline, with no account and no ads.", NO_NETWORK),
-            ListingClaim("LoyScan itself never goes online: your cards, notes and photos stay on the phone.", NO_NETWORK),
             ListingClaim(
-                "Cards aren't backed up to Google's cloud. They are copied only when you transfer your data to a new phone.",
+                "LoyScan itself never goes online: your cards, notes and photos stay on the phone unless you choose to copy them.",
+                NO_NETWORK + LoyScanBackupAgentTest::class.tests(LoyScanBackupAgentTest::neverTurnedOn_nothingGoesToTheCloud),
+            ),
+            ListingClaim(
+                "Backup to your Google account is off until you turn it on. When you transfer your data to a new phone, your cards go too.",
                 BackupRulesTest::class.tests(
                     BackupRulesTest::theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud,
                     BackupRulesTest::deviceTransfer_carriesDatabasePrefsAndPhotos,
-                ) + LoyScanBackupAgentTest::class.tests(LoyScanBackupAgentTest::withNoSettingsStoredYet_nothingGoesToTheCloud),
+                ) + LoyScanBackupAgentTest::class.tests(
+                    LoyScanBackupAgentTest::withNoSettingsStoredYet_nothingGoesToTheCloud,
+                    LoyScanBackupAgentTest::turnedOn_aReinstallGetsBackTheCards_photos_logosAndSettings,
+                    LoyScanBackupAgentTest::aNewPhone_getsEverything_neverTurnedOn,
+                ) + SettingsScreenTest::class.tests(SettingsScreenTest::googleBackup_isOffUntilTurnedOn_andSaysWhatIsKeptWhere),
             ),
             ListingClaim(
                 "In English and Hungarian.",

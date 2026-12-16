@@ -12,6 +12,9 @@ required by `Modifier.sharedElement`. See [[card-transition]].
 the photo and logo files. Its format and import rules: [[2026-12-03-card-backup-archive]]; the feature:
 [[backup-and-restore]].
 
+**Google backup** — The optional copy Android makes in the user's own Google account (#24), off until they turn it on. Not
+the backup archive, which is a file the user keeps: [[google-backup]].
+
 **Barcode content** — The exact string a card's barcode encodes. Derived from the core number by the store's
 card-number rule (`CardNumberEngine.barcodeContent`); equals the raw number when there is no rule.
 See [[2026-10-09-card-number-rule-engine]].
