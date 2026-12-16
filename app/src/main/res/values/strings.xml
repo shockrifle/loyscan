@@ -20,6 +20,10 @@
     <string name="export_cards_note">Saves your cards, photos and logos to a file you choose. The file isn\'t encrypted: anyone who opens it can read your card numbers and see your photos.</string>
     <string name="import_cards">Import cards</string>
     <string name="import_cards_note">Adds the cards from a backup file. Cards already on this phone stay as they are.</string>
+    <string name="google_backup">Back up to Google</string>
+    <string name="google_backup_note">Keeps a copy of your cards, photos, logos and settings in your Google account, and brings them back when you install LoyScan again or on a new phone.</string>
+    <string name="google_backup_phone">Backup must also be on in your phone\'s settings. Android backs up about once a day.</string>
+    <string name="google_backup_photos_left_out">Some photos don\'t fit in Google\'s backup. Your cards are backed up without them.</string>
     <string name="exporting">Exporting…</string>
     <string name="importing">Importing…</string>
     <string name="exported">Your cards were exported.</string>

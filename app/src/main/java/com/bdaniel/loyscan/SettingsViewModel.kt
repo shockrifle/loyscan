@@ -4,20 +4,26 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bdaniel.loyscan.data.backup.Backup
+import com.bdaniel.loyscan.data.backup.CloudBackupSpace
 import com.bdaniel.loyscan.data.backup.ImportResult
 import com.bdaniel.loyscan.data.device.Documents
 import com.bdaniel.loyscan.data.repository.UserPreferencesRepository
+import com.bdaniel.loyscan.domain.CloudBackup
 import com.bdaniel.loyscan.domain.RelockDelay
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -42,9 +48,13 @@ sealed interface BackupState {
 /** The app lock's setting as Settings shows it (#20). */
 data class AppLockSetting(val on: Boolean, val relockAfter: RelockDelay)
 
+/** The Google backup as Settings shows it (#24); [photosLeftOut]: some photos don't fit in it. */
+data class CloudBackupSetting(val on: Boolean, val photosLeftOut: Boolean)
+
 /**
  * Backup and restore on the Settings screen (#19): writes the [Backup] archive to the document the user picked, or
- * imports one, and says how it went. One at a time. And the app lock's setting (#20).
+ * imports one, and says how it went. One at a time. And the settings of the app lock (#20) and of the Google
+ * backup (#24).
  */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -52,6 +62,7 @@ class SettingsViewModel @Inject constructor(
     private val documents: Documents,
     private val clock: Clock,
     private val preferences: UserPreferencesRepository,
+    private val cloudBackupSpace: CloudBackupSpace,
 ) : ViewModel() {
 
     /** The app lock's setting (#20); `null` until it has been read. */
@@ -83,6 +94,22 @@ class SettingsViewModel @Inject constructor(
     /** The name the save picker suggests: today's date where the phone is, e.g. `loyscan-backup-2026-12-03.zip`. */
     val exportFileName: String
         get() = "loyscan-backup-${LocalDate.now(clock)}.zip"
+
+    /**
+     * The Google backup's setting (#24); `null` until it has been read. Whether the photos fit is worked out while it is
+     * on, and again after an import, which can add many.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val cloudBackup: StateFlow<CloudBackupSetting?> =
+        combine(preferences.cloudBackup, _state.map { it is BackupState.Imported }.distinctUntilChanged()) { choice, _ ->
+            choice == CloudBackup.ON
+        }.transformLatest { on ->
+            emit(CloudBackupSetting(on, photosLeftOut = false))
+            if (on && cloudBackupSpace.photosLeftOut() > 0) emit(CloudBackupSetting(on = true, photosLeftOut = true))
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Turns the backup to the user's Google account on or off. A setting that can't be saved stays as it was. */
+    fun setCloudBackup(on: Boolean) = save("the Google backup") { preferences.setCloudBackup(on) }
 
     private val running get() = _state.value == BackupState.Exporting || _state.value == BackupState.Importing
 

@@ -129,9 +129,11 @@ class AppContentTest {
         const val NO_INTERNET =
             "LoyScan has no internet access: it doesn't ask Android for it, so it can't send anything over the internet itself."
         const val NO_ACCOUNT_OR_ADS = "There is no account, no ads, no analytics and no crash reporting of LoyScan's own."
-        const val SENT_TO_NO_ONE = "LoyScan doesn't send your cards to anyone: there is no LoyScan server, and no company gets them."
+        const val SENT_TO_NO_ONE =
+            "LoyScan itself doesn't send your cards to anyone: there is no LoyScan server, and no company gets them unless you turn on \"Back up to Google\"."
         const val PRIVATE_STORAGE = "All of it is kept in LoyScan's private storage on your phone."
-        const val NO_CLOUD_BACKUP = "Nothing from LoyScan goes to Google's cloud backup."
+        const val CLOUD_BACKUP_ONLY_IF_TURNED_ON =
+            "Nothing from LoyScan goes to Google's cloud backup unless you turn on \"Back up to Google\" in Settings. Then Android copies your cards, photos, logos and settings to your Google account, under Google's privacy policy."
         const val EXPORT_TO_A_FILE =
             "You can export your cards, photos and logos to a file you choose; the file isn't encrypted, and importing one only adds cards."
         const val CAMERA_APP = "A photo of a card is taken with your camera app, which saves it straight into LoyScan's private storage."
@@ -146,15 +148,15 @@ class AppContentTest {
             AppContentAnswer(
                 "Does your app collect or share any of the required user data types? No.",
                 listOf(
-                    NO_INTERNET, SENT_TO_NO_ONE, NO_ACCOUNT_OR_ADS, NO_CLOUD_BACKUP, EXPORT_TO_A_FILE, CAMERA_APP,
+                    NO_INTERNET, SENT_TO_NO_ONE, NO_ACCOUNT_OR_ADS, CLOUD_BACKUP_ONLY_IF_TURNED_ON, EXPORT_TO_A_FILE, CAMERA_APP,
                     PICTURE_READ_ON_THE_PHONE, LOGO_SEARCH,
                 ),
                 // The export goes where the user picks, through Android's file picker: the user sends it, not LoyScan.
                 SettingsScreenTest::class.tests(SettingsScreenTest::export_opensThePicker_onAFileNamedForToday_andSaysWhenItIsSaved),
             ),
             AppContentAnswer(
-                "Cards, notes, photos and logos are handled only on the phone, so they are not collected: they never leave it through LoyScan.",
-                listOf(PRIVATE_STORAGE, NO_INTERNET, NO_CLOUD_BACKUP),
+                "LoyScan itself handles cards, notes, photos and logos only on the phone, so they are not collected. If the user turns on \"Back up to Google\", Android copies them to the user's own Google account; the developer never gets them.",
+                listOf(PRIVATE_STORAGE, NO_INTERNET, CLOUD_BACKUP_ONLY_IF_TURNED_ON),
             ),
             AppContentAnswer(
                 "Does your app contain ads? No.",

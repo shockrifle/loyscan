@@ -17,7 +17,7 @@ backup and restore of the cards ([[backup-and-restore]]) and the About entry, mo
 - A Back arrow and the title "Settings", then the app lock (#20): an "App lock" switch (while it is on, its note
   also says LoyScan is hidden in recent apps and screenshots are blocked) and, while it is on, a "Lock
   after" row that opens a dialog of four times ([[app-lock]]), a divider, then a "Back up and restore" section ("Export cards", "Import cards", and the
-  last result under them; [[backup-and-restore]]), a divider, and "About" with the Info icon → [[about]].
+  last result under them; [[backup-and-restore]]) and a "Back up to Google" switch ([[google-backup]]), a divider, and "About" with the Info icon → [[about]].
 - `SettingsScreen` takes its `SettingsViewModel`, the two system pickers and the phone's prompt (`Authenticator`,
   `LocalAuthenticator` from `MainActivity` by default) as parameters.
 - The page scrolls, so every row stays reachable at a large font scale. Portrait on a phone, like every screen but the
@@ -27,7 +27,7 @@ backup and restore of the cards ([[backup-and-restore]]) and the About entry, mo
 ## Tests
 
 - `SettingsScreenTest`: the About row calls `toAbout`, Back calls `toBack`, nothing clips at 2× font on a 320dp screen,
-  in Hungarian every text is translated; the backup rows: [[backup-and-restore]]; the app lock's rows: [[app-lock]].
+  in Hungarian every text is translated; the backup rows: [[backup-and-restore]], [[google-backup]]; the app lock's rows: [[app-lock]].
 - `CardListScreenTest.theSettingsIcon_opensSettings`.
 - `SettingsDirectionsTest`: Settings opens over the list, Back returns to it; About opens over Settings; a second tap
   opens one screen (#69).

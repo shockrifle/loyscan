@@ -6,8 +6,7 @@ import android.app.backup.BackupDataOutput
 import android.app.backup.FullBackupDataOutput
 import android.os.ParcelFileDescriptor
 import com.bdaniel.loyscan.data.repository.DataStoreUserPreferencesRepository
-import com.bdaniel.loyscan.di.CardPhotosModule
-import com.bdaniel.loyscan.di.DatabaseModule
+import com.bdaniel.loyscan.di.CloudBackupModule
 import com.bdaniel.loyscan.di.PreferencesModule
 import com.bdaniel.loyscan.domain.CloudBackup
 import kotlinx.coroutines.runBlocking
@@ -28,14 +27,10 @@ class LoyScanBackupAgent : BackupAgent() {
             super.onFullBackup(data)
             return
         }
-        val preferences = PreferencesModule.userPreferencesFile(this)
-        when (runBlocking { DataStoreUserPreferencesRepository.readCloudBackup(preferences) }) {
+        val settings = PreferencesModule.userPreferencesFile(this)
+        when (runBlocking { DataStoreUserPreferencesRepository.readCloudBackup(settings) }) {
             CloudBackup.NEVER_ON -> Unit
-            CloudBackup.ON -> {
-                val photos = File(filesDir, CardPhotosModule.PHOTO_DIRECTORY)
-                CloudBackupFiles(getDatabasePath(DatabaseModule.DATABASE_NAME), preferences, photos).plan(data.quota)
-                    .files.forEach { fullBackupFile(it, data) }
-            }
+            CloudBackup.ON -> CloudBackupModule.cloudBackupFiles(this).plan(data.quota).files.forEach { fullBackupFile(it, data) }
             CloudBackup.TURNED_OFF -> replaceTheCopy(data)
         }
     }

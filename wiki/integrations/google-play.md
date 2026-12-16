@@ -63,8 +63,8 @@ set: the store icon, the listing texts, the privacy policy and the App content a
   | Tiles in their store's colour; search, sort, tap to open | `CardListScreenTest.aTile_isInItsStoresColour`, `CardListScreenTest.searching_showsOnlyTheMatchingCards`, `CardListScreenTest.choosingASort_storesIt_andReordersTheTiles`, `AppNavigationTest.tappingACard_opensItsDetail_andBackReturnsToTheList` |
   | Full brightness, the barcode and its number; a double-tap shows the barcode full screen | `DetailScreenTest.turnsTheScreenToFullBrightness`, `DetailScreenTest.showsTheCardsBarcode`, `DetailScreenTest.showsTheCardLabelAndNumber`, `DetailScreenTest.doubleTappingTheBarcode_opensScanMode_whichKeepsTheScreenOn`, `DetailScreenTest.scanMode_showsTheBarcode_overTheWholeScreen` |
   | The home-screen widget opens a card with one tap ([[card-widget]]) | `CardWidgetInfoTest.theWidget_isOfferedToTheLauncher`, `CardWidgetContentTest.content_showsOneClickableTilePerCard_withItsInitialsAndLabel`, `WidgetTapOpensCardTest.aColdOpenCardIntent_opensThatCardsDetail_fromADeadProcess` |
-  | No account, no ads, no analytics; the short description's "no account and no ads"; LoyScan never goes online, cards, notes and photos stay on the phone | `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`: no `INTERNET` permission, and an account, ads and analytics all need the network. "Find a logo online" opens the browser, another app ([[store-logo]]) |
-  | Not in Google's cloud backup; copied only by a transfer to a new phone | `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud`, `LoyScanBackupAgentTest.withNoSettingsStoredYet_nothingGoesToTheCloud`, `BackupRulesTest.deviceTransfer_carriesDatabasePrefsAndPhotos` (#71; the device check is #104) |
+  | No account, no ads, no analytics; the short description's "no account and no ads"; LoyScan never goes online, cards, notes and photos stay on the phone unless the user copies them | `LoyScanBackupAgentTest.neverTurnedOn_nothingGoesToTheCloud`; `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`: no `INTERNET` permission, and an account, ads and analytics all need the network. "Find a logo online" opens the browser, another app ([[store-logo]]) |
+  | Backup to the Google account is off until turned on; a transfer to a new phone copies the cards | `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud`, `LoyScanBackupAgentTest.withNoSettingsStoredYet_nothingGoesToTheCloud`, `LoyScanBackupAgentTest.turnedOn_aReinstallGetsBackTheCards_photos_logosAndSettings`, `LoyScanBackupAgentTest.aNewPhone_getsEverything_neverTurnedOn`, `SettingsScreenTest.googleBackup_isOffUntilTurnedOn_andSaysWhatIsKeptWhere`, `BackupRulesTest.deviceTransfer_carriesDatabasePrefsAndPhotos` (#71; the device check is #104) |
   | In English and Hungarian | `StringResourcesTest.theAppsHungarianStrings_translateEveryDefaultString` |
   | Not affiliated with or endorsed by the retailers | `StoreListingTest.everyLocale_followsTheListingRules`, `AppNavigationTest.about_opensFromSettings_saysLoyScanIsNotAffiliated_andBackReturnsToSettings_thenTheList` ([[about]]) |
 - **Store icon** `play/store-icon.png`: 512×512, 32-bit PNG (RGBA), at most 1024 KB, a full opaque square. Play draws
@@ -111,9 +111,10 @@ bullets (App content, below), so changing a cited bullet fails `AppContentTest`.
 | The camera reads barcodes, only in the scanner, only once allowed | `ScannerScreenTest.permissionNotAskedYet_isRequestedOnEntry`, `ScannerScreenTest.permissionDenied_explainsWhyAndAsksAgain`, `CameraXScannerTest.aBarcodeInAFrame_isReportedAsScanned`, `CameraXScannerTest.leaving_closesTheCamera` |
 | The camera app saves a card photo into LoyScan's storage | `CardFormScreenTest.takingAPhoto_opensTheCameraAppOnACapture_andShowsThePhotoTaken`, `CardPhotosModuleTest.aCapture_isSharedThroughTheAppsFileProvider_forTheCameraAppToWriteIntoThePhotoDirectory` (CI only), `CardPhotosModuleTest.thePhotos_areKeptInTheAppsPrivateFiles` |
 | A picked or shared picture is read on the phone | `ScannerScreenTest.aPictureWithABarcode_isHandedOnAsAScan`, `ShareToLoyScanTest.sharingAPictureWithABarcode_opensThePicker_andPickingAStoreOpensTheFormWithIt` |
-| No internet access of its own; no account, ads, analytics or crash reporting of its own; no server, no company gets the cards | `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`, `AppPermissionsTest.thePermissionList_comesFromTheMergedManifest` |
+| No internet access of its own; no account, ads, analytics or crash reporting of its own; no server, no company gets the cards unless "Back up to Google" is on (`LoyScanBackupAgentTest.neverTurnedOn_nothingGoesToTheCloud`) | `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`, `AppPermissionsTest.thePermissionList_comesFromTheMergedManifest` |
 | "Find a logo online" is a Google image search in the browser | `LogoSearchTest.logoSearchUri_isAGoogleImageSearchForTheStoresLogo`, `LogoSearchTest.aLogoSearch_opensTheSearchInTheBrowser` ([[store-logo]]) |
-| Nothing goes to Google's cloud backup | `BackupRulesTest.theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles`, `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud`, `LoyScanBackupAgentTest.withNoSettingsStoredYet_nothingGoesToTheCloud` |
+| Nothing goes to Google's cloud backup unless "Back up to Google" is on; then cards, photos, logos and settings do (#24, [[google-backup]]) | `BackupRulesTest.theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles`, `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud`, `LoyScanBackupAgentTest.withNoSettingsStoredYet_nothingGoesToTheCloud`, `LoyScanBackupAgentTest.neverTurnedOn_nothingGoesToTheCloud`, `LoyScanBackupAgentTest.turnedOn_aReinstallGetsBackTheCards_photos_logosAndSettings`, `SettingsScreenTest.googleBackup_isOffUntilTurnedOn_andSaysWhatIsKeptWhere` |
+| Turned off again, the next backup replaces the copy | `LoyScanBackupAgentTest.turnedOff_oneSmallFileWithNoCardData_replacesTheCopy` |
 | A transfer to a new phone copies cards, photos and settings | `BackupRulesTest.deviceTransfer_carriesDatabasePrefsAndPhotos`, `BackupRulesTest.legacyRules_transferEveryDomainToANewPhone` (the device check is #104) |
 | Cards, photos and logos can be exported to a file the user chooses, unencrypted; an import only adds cards (#19) | `RoomBackupTest.exportThenImport_intoAnEmptyDatabase_givesBackEveryCardAndStore`, `RoomBackupTest.anExistingCard_isKept_andCountedAsAlreadyHere`, `RoomBackupTest.importingTwice_addsNothingTheSecondTime`, `SettingsScreenTest.export_saysTheFileIsUnencrypted` ([[backup-and-restore]]) |
 | The widget shows the cards' names on the home screen | `CardWidgetContentTest.content_showsOneClickableTilePerCard_withItsInitialsAndLabel` ([[card-widget]]) |
@@ -135,7 +136,13 @@ What else could look like it leaves the phone doesn't go through LoyScan:
   doing ([[backup-and-restore]]);
 - **"Find a logo online"** opens the browser, another app ([[store-logo]]); a **card photo** is taken by the camera
   app, which writes it into LoyScan's private storage;
-- a **transfer to a new phone** is Android's, and nothing goes to Google's cloud backup (#71).
+- a **transfer to a new phone** is Android's;
+- the **Google backup** is off until the user turns it on, and then Android, not LoyScan, copies the data to the user's own
+  Google account, which the developer can't see ([[google-backup]], #24).
+
+**The Google backup is our reading, not Google's word.** Play's Data safety help defines "collect" as "transmitting data from
+your app off a user's device" and doesn't mention Android's own backup (read 2026-12-16). The owner chose to keep "No" with
+the reason written in the answer; Play's policy support can settle it if the form's review asks.
 
 So every data type is "not collected", and the form's later questions (encryption in transit, deletion requests) are
 not asked. If LoyScan ever gains the `INTERNET` permission, the advertising ID, a location permission or Play Billing,
@@ -159,7 +166,7 @@ controlled substances or gambling), the other declarations, and the open privacy
 | Answer | Tests of its own (beyond its policy bullets') |
 |---|---|
 | Collects or shares no user data | `SettingsScreenTest.export_opensThePicker_onAFileNamedForToday_andSaysWhenItIsSaved` |
-| Cards, notes, photos and logos are handled only on the phone | (its policy bullets' only) |
+| Cards, notes, photos and logos are handled only on the phone; Android backs them up if the user turns it on | (its policy bullets' only) |
 | No ads; no advertising ID | `AppPermissionsTest.theApp_doesNotDeclareTheAdvertisingId` |
 | Everything works without a login; the app lock is the user's own, off until turned on | `AppNavigationTest.addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt`, `DataStoreUserPreferencesRepositoryTest.withNothingStored_theAppLockIsOff_andRelocksAfter30Seconds` |
 | Users don't interact or exchange content | (its policy bullets' only) |
@@ -170,7 +177,8 @@ The cited policy bullets' tests: `AppPermissionsTest.theApp_doesNotAskForNetwork
 `AppPermissionsTest.thePermissionList_comesFromTheMergedManifest`, `DatabaseModuleTest.theDatabase_isKeptInTheAppsPrivateStorage`,
 `CardPhotosModuleTest.thePhotos_areKeptInTheAppsPrivateFiles`, `PreferencesModuleTest.theUserPreferences_areKeptInTheAppsPrivateFiles_underAStableName`,
 `BackupRulesTest.theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles`, `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud`,
-`LoyScanBackupAgentTest.withNoSettingsStoredYet_nothingGoesToTheCloud`,
+`LoyScanBackupAgentTest.withNoSettingsStoredYet_nothingGoesToTheCloud`, `LoyScanBackupAgentTest.neverTurnedOn_nothingGoesToTheCloud`,
+`LoyScanBackupAgentTest.turnedOn_aReinstallGetsBackTheCards_photos_logosAndSettings`, `SettingsScreenTest.googleBackup_isOffUntilTurnedOn_andSaysWhatIsKeptWhere`,
 `RoomBackupTest.exportThenImport_intoAnEmptyDatabase_givesBackEveryCardAndStore`, `RoomBackupTest.anExistingCard_isKept_andCountedAsAlreadyHere`,
 `RoomBackupTest.importingTwice_addsNothingTheSecondTime`, `SettingsScreenTest.export_saysTheFileIsUnencrypted`,
 `CardFormScreenTest.takingAPhoto_opensTheCameraAppOnACapture_andShowsThePhotoTaken`,

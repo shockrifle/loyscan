@@ -1,6 +1,6 @@
 # A LoyScan adatvédelmi tájékoztatója
 
-Frissítve: 2026. december 7.
+Frissítve: 2026. december 16.
 
 A LoyScan egy Android-alkalmazás, amely a telefonodon tárolja a hűségkártyáidat. Ez a tájékoztató leírja, mit kezd az adataiddal.
 
@@ -28,13 +28,14 @@ Az Android és a Google Play a telefonod beállításai szerint gyűjthet saját
 
 ## Biztonsági mentés és új telefon
 
-- A LoyScan adataiból semmi sem kerül a Google felhőalapú biztonsági mentésébe.
+- A LoyScan adataiból semmi sem kerül a Google felhőalapú biztonsági mentésébe, hacsak be nem kapcsolod a „Mentés a Google-fiókba” beállítást. Ekkor az Android a Google-fiókodba másolja a kártyáidat, a fotóidat, a logóidat és a beállításaidat, a Google adatvédelmi szabályai szerint.
+- Ha újra kikapcsolod, az Android következő mentése ezt a másolatot egy olyanra cseréli, amelyben nincsenek kártyák.
 - Ha új telefonra viszed át az adataidat, a kártyáid, fotóid és beállításaid is átkerülnek.
 - A kártyáidat, fotóidat és logóidat egy általad választott fájlba exportálhatod; a fájl nincs titkosítva, és egy ilyen fájl importálása csak hozzáad kártyákat.
 
 ## Ki látja a kártyáidat
 
-- A LoyScan senkinek sem küldi el a kártyáidat: nincs LoyScan-szerver, és egyetlen cég sem kapja meg őket.
+- A LoyScan maga senkinek sem küldi el a kártyáidat: nincs LoyScan-szerver, és egyetlen cég sem kapja meg őket, hacsak be nem kapcsolod a „Mentés a Google-fiókba” beállítást.
 - Ha kiteszed a kezdőképernyő-widgetet, az a kártyáid nevét mutatja a kezdőképernyőn.
 - Ha bekapcsolod az alkalmazászárat, a LoyScan megnyitáskor és a választott távollét után az ujjlenyomatodat, az arcodat vagy a képernyőzáradat kéri, és amíg a telefonod kérni tudja, elrejti a LoyScant a legutóbbi alkalmazások között, és letiltja a képernyőképeket; a widget továbbra is mutatja a kártyáid nevét.
 

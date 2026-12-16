@@ -5,8 +5,10 @@ import android.net.Uri
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bdaniel.loyscan.data.backup.ImportResult
+import com.bdaniel.loyscan.domain.CloudBackup
 import com.bdaniel.loyscan.domain.RelockDelay
 import com.bdaniel.loyscan.testing.FakeBackup
+import com.bdaniel.loyscan.testing.FakeCloudBackupSpace
 import com.bdaniel.loyscan.testing.FakeDocuments
 import com.bdaniel.loyscan.testing.FakeUserPreferencesRepository
 import com.bdaniel.loyscan.testing.MainDispatcherRule
@@ -34,7 +36,8 @@ class SettingsViewModelTest {
     private val documents = FakeDocuments()
     private val clock = Clock.fixed(Instant.parse("2026-12-03T22:30:00Z"), ZoneOffset.UTC)
     private val preferences = FakeUserPreferencesRepository()
-    private val viewModel by lazy { SettingsViewModel(backup, documents, clock, preferences) }
+    private val space = FakeCloudBackupSpace()
+    private val viewModel by lazy { SettingsViewModel(backup, documents, clock, preferences, space) }
 
     @Test
     fun theExportFile_isNamedForToday() {
@@ -44,7 +47,7 @@ class SettingsViewModelTest {
     @Test
     fun theExportFile_isNamedForTheDayWhereThePhoneIs() { // 23:30 UTC is already the next day in Budapest
         val lateEvening = Clock.fixed(Instant.parse("2026-12-03T23:30:00Z"), java.time.ZoneId.of("Europe/Budapest"))
-        val inBudapest = SettingsViewModel(backup, documents, lateEvening, preferences)
+        val inBudapest = SettingsViewModel(backup, documents, lateEvening, preferences, space)
 
         assertThat(inBudapest.exportFileName).isEqualTo("loyscan-backup-2026-12-04.zip")
     }
@@ -142,7 +145,7 @@ class SettingsViewModelTest {
         backup.gate = gate
         val closed = CompletableDeferred<Unit>().also { documents.closed[DOCUMENT] = it }
         val store = ViewModelStore()
-        val viewModel = store.keep { SettingsViewModel(backup, documents, clock, preferences) }
+        val viewModel = store.keep { SettingsViewModel(backup, documents, clock, preferences, space) }
         viewModel.export(DOCUMENT)
         viewModel.state.first { it == BackupState.Exporting }
 
@@ -151,6 +154,54 @@ class SettingsViewModelTest {
 
         closed.await()
         assertThat(documents.contents[DOCUMENT]).isEqualTo("ARCHIVE".toByteArray())
+    }
+
+    @Test
+    fun googleBackup_isOffUntilTurnedOn() {
+        assertThat(viewModel.cloudBackup.value).isEqualTo(CloudBackupSetting(on = false, photosLeftOut = false))
+    }
+
+    @Test
+    fun turningGoogleBackupOnAndOff_isStored() {
+        viewModel.setCloudBackup(true)
+        assertThat(preferences.cloudBackup.value).isEqualTo(CloudBackup.ON)
+        assertThat(viewModel.cloudBackup.value).isEqualTo(CloudBackupSetting(on = true, photosLeftOut = false))
+
+        viewModel.setCloudBackup(false)
+        assertThat(preferences.cloudBackup.value).isEqualTo(CloudBackup.TURNED_OFF)
+        assertThat(viewModel.cloudBackup.value).isEqualTo(CloudBackupSetting(on = false, photosLeftOut = false))
+    }
+
+    @Test
+    fun aGoogleBackupSettingThatFailsToSave_staysAsItWas() {
+        preferences.setFailure = IOException("disk full")
+
+        viewModel.setCloudBackup(true)
+
+        assertThat(viewModel.cloudBackup.value).isEqualTo(CloudBackupSetting(on = false, photosLeftOut = false))
+    }
+
+    @Test
+    fun photosThatDontFit_areSaid_onlyWhileGoogleBackupIsOn() {
+        space.leftOut = 3
+        assertThat(viewModel.cloudBackup.value).isEqualTo(CloudBackupSetting(on = false, photosLeftOut = false))
+
+        viewModel.setCloudBackup(true)
+
+        assertThat(viewModel.cloudBackup.value).isEqualTo(CloudBackupSetting(on = true, photosLeftOut = true))
+    }
+
+    @Test
+    fun anImportThatFillsTheBackup_isSaidAtOnce() = runTest {
+        preferences.cloudBackup.value = CloudBackup.ON
+        assertThat(viewModel.cloudBackup.value).isEqualTo(CloudBackupSetting(on = true, photosLeftOut = false))
+        documents.contents[DOCUMENT] = byteArrayOf(1)
+        backup.importResult = ImportResult.Imported(added = 30, alreadyHere = 0)
+        space.leftOut = 5
+
+        viewModel.import(DOCUMENT)
+
+        assertThat(viewModel.cloudBackup.first { it?.photosLeftOut == true }?.on).isTrue()
     }
 
     @Test
