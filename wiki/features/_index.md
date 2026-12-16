@@ -14,6 +14,7 @@ One page per non-trivial user-visible feature or flow. Lead with what the user e
 - [[app-lock]] — an optional lock: the phone's screen lock or biometrics on a fresh start and after time away (#20)
 - [[settings]] — the Settings screen from the list's gear: backup and restore, and About (#19)
 - [[backup-and-restore]] — export every card to one archive file, and import one without overwriting (#19)
+- [[google-backup]] — an optional copy in the user's own Google account, made and restored by Android (#24)
 - [[about]] — the About screen: name, version, and the note that LoyScan isn't affiliated with the retailers (#150)
 - [[barcode-scanner]] — camera scanner (CameraX + zxing-cpp), permission flow, torch, hint
 - [[store-catalogue]] — the shipped store list, synced into the database on every open

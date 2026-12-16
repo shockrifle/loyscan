@@ -46,13 +46,13 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
   intent (`openCardIntent` / `Intent.openCard()`) the widget fires.
 - Launcher icon (`@mipmap/ic_launcher`, `ic_launcher_round`): adaptive vectors only, in `mipmap-anydpi` (minSdk 29 is past API 26, so no raster fallbacks). Two fanned cards, the front card's barcode shaped as a heart, on plum `#5B2A4E` ([[2026-11-18-launcher-icon]]). Its own `ic_launcher_monochrome` cuts the barcode out of the card and the back card back from the front one, because a themed icon (Android 13+) is tinted by alpha alone. `LauncherIconTest` checks both layers' pixels (#75). Play's 512×512 store icon, `play/store-icon.png`, is rendered from the same layers and kept in step by `StoreIconTest` ([[google-play]] → Store listing assets).
 - Native code: zxing-cpp ships `.so` files for `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64` ([[zxing-cpp]]).
-- `allowBackup="true"`, but **cloud backup carries no app data** ([[2026-11-05-no-cloud-backup-in-v1]], #71,
-  `BackupRulesTest`). `data_extraction_rules.xml` (Android 12+) excludes every domain (`root`/`file`/`database`/
-  `sharedpref`/`external` and their `device_*` counterparts) from `<cloud-backup>` and has no `<device-transfer>`
-  section, so device-to-device transfer still carries everything. `backup_rules.xml` (10–11, one rule set for both transfers) is include-only with every
-  include gated by `requireFlags="deviceToDeviceTransfer"`, so the cloud gets nothing and a new phone gets the db,
-  DataStore prefs and card photos ([[card-photos]], #10) — which the old bare exclude had kept out of D2D on 10–11.
-  `allowBackup` stays `true` because `="false"` also drops D2D on some devices. Opt-in cloud backup is #24. This closed
+- `allowBackup="true"` with a backup agent of our own, `LoyScanBackupAgent` (`backupAgent`, `fullBackupOnly`): nothing goes
+  to the user's Google account until they turn the backup on, and a transfer to a new phone always carries everything
+  ([[google-backup]], [[2026-12-16-opt-in-google-backup]], `BackupRulesTest`, `LoyScanBackupAgentTest`). Two rules files
+  stand beside it: `data_extraction_rules.xml` (Android 12+) lets the cloud have the database and the files, which a
+  restore checks; `backup_rules.xml` (10–11, one rule set for both) gates every domain to device transfers
+  ([[2026-11-05-no-cloud-backup-in-v1]], #71). `PROPERTY_USE_RESTRICTED_BACKUP_MODE` keeps `LoyScanApplication` from
+  starting for a backup. `allowBackup` stays `true` because `="false"` also drops D2D on some devices. #71 closed
   the 2026-11-03 install-crash path: a fresh `installDebug` had got a `loyscan.db` restored from the Google account's
   backup at install (`BackupManagerService: restoreAtInstall`), written by an older debug build with the same
   `version = 2` but another schema, and the app crashed on launch with Room's identity-hash `IllegalStateException` until

@@ -83,7 +83,8 @@ by deleting its custom store, where `ON DELETE CASCADE` deletes the rows in SQLi
   carries them on every supported version. (Changed 2026-11-05 for #71: cloud backup now carries no app data at all, not
   just the photos, and device-to-device transfer carries the photos on Android 10–11 too, via
   `requireFlags="deviceToDeviceTransfer"` includes — see [[2026-11-05-no-cloud-backup-in-v1]]. This bullet used to say
-  only the photos were excluded from cloud backup and that 10–11 D2D left them behind, which was #71's to write.)
+  only the photos were excluded from cloud backup and that 10–11 D2D left them behind, which was #71's to write. Changed 2026-12-16 for #24: the
+  user can opt in, and the photos go last, only while they fit: [[2026-12-16-opt-in-google-backup]].)
 - A photo picked in a form that is then abandoned is left to the orphan sweep: the form's `onCleared` deletes no pick,
   because it can't tell a real close from the activity being destroyed with the form still on the back stack, which the
   restored form must survive ([[card-photos]], #95). So an abandoned pick — and a pick a failed save leaves after the

@@ -1,0 +1,212 @@
+package com.bdaniel.loyscan.data.backup
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.bdaniel.loyscan.data.local.db.AppDatabase
+import com.bdaniel.loyscan.data.repository.DataStoreUserPreferencesRepository
+import com.bdaniel.loyscan.di.CardPhotosModule
+import com.bdaniel.loyscan.di.DatabaseModule
+import com.bdaniel.loyscan.di.PreferencesModule
+import com.bdaniel.loyscan.domain.CardSort
+import com.bdaniel.loyscan.domain.CloudBackup
+import com.bdaniel.loyscan.testing.ArchivedFile
+import com.bdaniel.loyscan.testing.BackupTarget
+import com.bdaniel.loyscan.testing.CARD_ID
+import com.bdaniel.loyscan.testing.ShadowFullBackup
+import com.bdaniel.loyscan.testing.aLoyaltyCardEntity
+import com.bdaniel.loyscan.testing.aStoreEntity
+import com.bdaniel.loyscan.testing.cardId
+import com.bdaniel.loyscan.testing.fullBackup
+import com.bdaniel.loyscan.testing.restore
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.File
+import java.io.RandomAccessFile
+import java.time.Instant
+
+private const val MB = 1024L * 1024
+
+/**
+ * What really leaves the phone (#24): the app's backup agent, run as Android runs it over the app's own database,
+ * settings and photos, with only the native tar writer replaced ([ShadowFullBackup]).
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(shadows = [ShadowFullBackup::class])
+class LoyScanBackupAgentTest {
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val settings = File(context.filesDir, "datastore/user_preferences.preferences_pb")
+    private val photos = File(context.filesDir, "card_photos")
+
+    @Before
+    fun setUp() = runBlocking<Unit> {
+        aPhoto("front-photo", 1000)
+        aPhoto("shop-logo", 500)
+        aPhoto("abandoned-pick", 100)
+        withDatabase { db ->
+            db.storeDao().insert(aStoreEntity(name = "Corner Shop", logo = "shop-logo", isCustom = true))
+            db.loyaltyCardDao().insert(
+                aLoyaltyCardEntity(label = "Coffee card", number = "9876543210", frontPhotoPath = "front-photo", lastUsedAt = Instant.EPOCH),
+            )
+        }
+    }
+
+    @After
+    fun tearDown() = emptyTheApp()
+
+    @Test
+    fun neverTurnedOn_nothingGoesToTheCloud() {
+        store(cloudBackup = null)
+
+        assertThat(backUp(BackupTarget.CLOUD)).isEmpty()
+    }
+
+    @Test
+    fun withNoSettingsStoredYet_nothingGoesToTheCloud() {
+        assertThat(backUp(BackupTarget.CLOUD)).isEmpty()
+    }
+
+    @Test
+    fun settingsThatCantBeRead_sendNothingToTheCloud() {
+        settings.parentFile!!.mkdirs()
+        settings.writeText("not a preferences file")
+
+        assertThat(backUp(BackupTarget.CLOUD)).isEmpty()
+    }
+
+    @Test
+    fun turnedOn_aReinstallGetsBackTheCards_photos_logosAndSettings() = turnedOnRoundTrip()
+
+    @Test
+    @Config(sdk = [29])
+    fun turnedOn_onAndroid10_aReinstallGetsBackTheCards_photos_logosAndSettings() = turnedOnRoundTrip() // its own rules file
+
+    private fun turnedOnRoundTrip() = runBlocking<Unit> {
+        store(cloudBackup = true)
+        val backup = backUp(BackupTarget.CLOUD)
+        assertThat(backup.map { it.name }).containsAtLeast("loyscan.db", "user_preferences.preferences_pb", "shop-logo", "front-photo")
+        assertThat(backup.map { it.name }).doesNotContain("abandoned-pick")
+
+        emptyTheApp()
+        restore(context, LoyScanBackupAgent(), BackupTarget.CLOUD, backup)
+
+        withDatabase { db ->
+            val card = db.loyaltyCardDao().getByIdWithStore(CARD_ID).first()!!
+            assertThat(card.loyaltyCard.label).isEqualTo("Coffee card")
+            assertThat(card.loyaltyCard.number).isEqualTo("9876543210")
+            assertThat(card.store.name).isEqualTo("Corner Shop")
+        }
+        assertThat(File(photos, "front-photo").length()).isEqualTo(1000)
+        assertThat(File(photos, "shop-logo").length()).isEqualTo(500)
+        withSettings { repository ->
+            assertThat(repository.cardSort.first()).isEqualTo(CardSort.MOST_USED)
+            assertThat(repository.appLock.first()).isTrue()
+            assertThat(repository.cloudBackup.first()).isEqualTo(CloudBackup.ON)
+        }
+    }
+
+    @Test
+    fun overAndroidsQuota_theCardsGo_withTheMostRecentlyUsedCardsPhotos() = runBlocking<Unit> {
+        store(cloudBackup = true)
+        aPhoto("recent-photo", 2 * MB)
+        aPhoto("older-photo", 2 * MB)
+        withDatabase { db ->
+            db.loyaltyCardDao().insert(aLoyaltyCardEntity(id = cardId(2), frontPhotoPath = "older-photo", lastUsedAt = Instant.ofEpochSecond(1)))
+            db.loyaltyCardDao().insert(aLoyaltyCardEntity(id = cardId(3), frontPhotoPath = "recent-photo", lastUsedAt = Instant.ofEpochSecond(2)))
+        }
+
+        val names = backUp(BackupTarget.CLOUD, quota = 4 * MB).map { it.name }
+
+        assertThat(names).containsAtLeast("loyscan.db", "user_preferences.preferences_pb", "shop-logo", "recent-photo")
+        assertThat(names).doesNotContain("older-photo")
+    }
+
+    @Test
+    fun turnedOff_oneSmallFileWithNoCardData_replacesTheCopy() {
+        store(cloudBackup = false)
+
+        val backup = backUp(BackupTarget.CLOUD)
+
+        assertThat(backup).hasSize(1)
+        val text = backup.single().content.decodeToString()
+        assertThat(text).isNotEmpty() // Android rejects an empty backup, and the old copy would stay
+        listOf("Coffee card", "9876543210", "Corner Shop", "front-photo", "shop-logo").forEach { assertThat(text).doesNotContain(it) }
+        assertThat(backup.single().file.exists()).isFalse() // nothing is left in the app
+    }
+
+    @Test
+    fun aNewPhone_getsEverything_neverTurnedOn() = everythingGoesToANewPhone(cloudBackup = null)
+
+    @Test
+    fun aNewPhone_getsEverything_turnedOn() = everythingGoesToANewPhone(cloudBackup = true)
+
+    @Test
+    fun aNewPhone_getsEverything_turnedOff() = everythingGoesToANewPhone(cloudBackup = false)
+
+    @Test
+    @Config(sdk = [29])
+    fun aNewPhone_getsEverything_fromAndroid10() = everythingGoesToANewPhone(cloudBackup = null)
+
+    private fun everythingGoesToANewPhone(cloudBackup: Boolean?) {
+        store(cloudBackup)
+
+        val names = backUp(BackupTarget.NEW_PHONE).map { it.name }
+
+        assertThat(names).containsAtLeast("loyscan.db", "user_preferences.preferences_pb", "front-photo", "shop-logo", "abandoned-pick")
+    }
+
+    private fun backUp(target: BackupTarget, quota: Long = 25 * MB): List<ArchivedFile> =
+        fullBackup(context, LoyScanBackupAgent(), target, quota)
+
+    /** The settings file as the app writes it, in one write (a second one fails on Windows); `null` leaves the choice unmade. */
+    private fun store(cloudBackup: Boolean?) = runBlocking<Unit> {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        PreferencesModule.userPreferencesDataStore(context, scope).edit {
+            it[stringPreferencesKey("card_sort")] = "MOST_USED"
+            it[booleanPreferencesKey("app_lock")] = true
+            if (cloudBackup != null) it[booleanPreferencesKey("cloud_backup")] = cloudBackup
+        }
+        scope.coroutineContext.job.cancelAndJoin()
+    }
+
+    private suspend fun withSettings(check: suspend (DataStoreUserPreferencesRepository) -> Unit) {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        check(DataStoreUserPreferencesRepository(PreferencesModule.userPreferencesDataStore(context, scope)))
+        scope.coroutineContext.job.cancelAndJoin()
+    }
+
+    private suspend fun withDatabase(use: suspend (AppDatabase) -> Unit) {
+        val db = DatabaseModule.provideAppDatabase(context, CardPhotosModule.provideFileCardPhotos(context))
+        try {
+            use(db)
+        } finally {
+            db.close()
+        }
+    }
+
+    private fun aPhoto(name: String, length: Long) {
+        photos.mkdirs()
+        RandomAccessFile(File(photos, name), "rw").use { it.setLength(length) }
+    }
+
+    private fun emptyTheApp() {
+        context.deleteDatabase("loyscan.db")
+        photos.deleteRecursively()
+        settings.delete()
+    }
+}

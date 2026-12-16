@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-16 · Android's backup runs our own agent: nothing to the cloud until the stored choice is on, then the cards first under the quota, and a card-free file after it is turned off; a new phone still gets everything. Cloud rules now let a restore in; the claim tables cite the agent's test · [[2026-12-16-opt-in-google-backup]] (new), [[google-backup]] (new), [[2026-11-05-no-cloud-backup-in-v1]], [[2026-10-28-datastore-for-user-preferences]], [[2026-11-03-card-photos-as-private-files]], [[android-app]], [[architecture]], [[card-photos]], [[reset-local-database]], [[google-play]], [[tdd]] · #24
 - 2026-12-16 · the Google backup choice in the preferences file: never on, on, or turned off (an absent key and `false` differ) · [[2026-10-28-datastore-for-user-preferences]] · #24
 - 2026-12-16 · a picture that takes longer than 30 s to open is its own result (`PictureScan.TimedOut`) with its own message on the scanner and the shared-picture screen, not "couldn't be opened" · [[zxing-cpp]], [[barcode-scanner]], [[add-card]] · #81
 - 2026-12-16 · review of PR #315: the minimum-height test says it covers only the narrowest widget, and the 128dp a wider one-column widget needs is pinned · [[2026-12-16-widget-tile-shape-from-its-real-width]] · #236

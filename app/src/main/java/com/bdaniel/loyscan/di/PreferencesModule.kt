@@ -13,6 +13,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.io.File
 import javax.inject.Singleton
 
 @Module
@@ -26,5 +27,7 @@ object PreferencesModule {
         userPreferencesDataStore(context, CoroutineScope(Dispatchers.IO + SupervisorJob()))
 
     fun userPreferencesDataStore(context: Context, scope: CoroutineScope): DataStore<Preferences> =
-        DataStoreUserPreferencesRepository.createDataStore(scope) { context.preferencesDataStoreFile("user_preferences") }
+        DataStoreUserPreferencesRepository.createDataStore(scope) { userPreferencesFile(context) }
+
+    fun userPreferencesFile(context: Context): File = context.preferencesDataStoreFile("user_preferences")
 }

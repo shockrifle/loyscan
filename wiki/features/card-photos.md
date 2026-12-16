@@ -163,9 +163,9 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   the card screen shows no thumbnail or viewer for it, the tile shows the store's logo, else the initials (#89), and the form shows that side
   as "Add … photo". Saving the edit writes the side as `null`, which
   clears the name; until then the row keeps it.
-- **Backup:** cloud backup carries no app data at all, the photos included, on every supported version; device-to-device
-  transfer to a new phone carries them ([[2026-11-05-no-cloud-backup-in-v1]], [[android-app]],
-  [[2026-11-03-card-photos-as-private-files]], #71). Opt-in cloud backup is #24.
+- **Backup:** the Google backup carries the photos a card names only once the user turns it on, the most recently used
+  cards' first while they fit ([[google-backup]], #24); device-to-device transfer to a new phone carries all of them
+  ([[2026-11-05-no-cloud-backup-in-v1]], [[android-app]], [[2026-11-03-card-photos-as-private-files]], #71).
 - Images load through `hiltImageLoader()`, never Coil's default ([[coil-image-loading]]).
 - **Files are deleted on every path:**
   - replacing or removing a photo in an edit ([[edit-card]]);
@@ -237,8 +237,7 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
 - A backup archive (#19): `CardPhotos.importFile` copies an archive's file in as it is, under a new name, and
   `exportFile` writes one out (`FileCardPhotosTest.importFile_…`, `exportFile_…`: a failure or cancel leaves no file).
   `RoomBackupTest` checks the files an import leaves: one per added photo and applied logo, none after a refusal.
-- `BackupRulesTest`: cloud backup excludes every domain and includes nothing (Android 12+); the 10–11 rules are
-  include-only with every include gated to device-to-device transfer, which carries every domain, the photos included.
+- `BackupRulesTest`, `LoyScanBackupAgentTest`: what a transfer to a new phone and the Google backup carry ([[google-backup]]).
 - `data/photos/FileCardPhotosTest` (native graphics, real pixels, #88). A stored photo goes through `stage` then `crop`
   (`importWhole` helper): `stored_dropsTheLocationAndTheOtherExif` (a fixture JPEG with GPS, make and date tags),
   `stored_scalesALargePictureDown_toItsLongSideLimit`, `stored_keepsTheSizeOfASmallerPicture`,
@@ -258,7 +257,5 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
 
 ## Not implemented
 
-The photos now stay out of cloud backup and travel on device-to-device transfer on every supported version
-([[2026-11-05-no-cloud-backup-in-v1]], #71), which was the last code piece of #10's backup criterion; opt-in cloud
-backup of the app's data is #24, after v1. Cropping to the card's ratio is done (interactive crop screen,
+Cropping to the card's ratio is done (interactive crop screen,
 [[2026-11-04-card-photos-interactive-crop]]).

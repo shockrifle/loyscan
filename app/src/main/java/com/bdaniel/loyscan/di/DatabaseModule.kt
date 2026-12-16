@@ -17,12 +17,14 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
+    const val DATABASE_NAME = "loyscan.db"
+
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context, photos: FileCardPhotos): AppDatabase {
         return Room.databaseBuilder(
                 context,
-                AppDatabase::class.java, "loyscan.db"
+                AppDatabase::class.java, DATABASE_NAME
         )
                 // No destructive fallback: a missing migration must crash, not delete the user's cards (#12).
                 .addMigrations(*AppDatabase.MIGRATIONS)

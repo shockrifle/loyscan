@@ -1,5 +1,6 @@
 package com.bdaniel.loyscan
 
+import com.bdaniel.loyscan.data.backup.LoyScanBackupAgentTest
 import com.bdaniel.loyscan.data.local.db.ShippedCatalogueTest
 import com.bdaniel.loyscan.domain.catalogue.StoreCatalogue
 import com.bdaniel.loyscan.testing.DEFAULT_STRINGS
@@ -403,10 +404,9 @@ class StoreListingTest {
             ListingClaim(
                 "Cards aren't backed up to Google's cloud. They are copied only when you transfer your data to a new phone.",
                 BackupRulesTest::class.tests(
-                    BackupRulesTest::cloudBackup_includesNothing,
-                    BackupRulesTest::cloudBackup_excludesEveryDataDomain,
+                    BackupRulesTest::theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud,
                     BackupRulesTest::deviceTransfer_carriesDatabasePrefsAndPhotos,
-                ),
+                ) + LoyScanBackupAgentTest::class.tests(LoyScanBackupAgentTest::withNoSettingsStoredYet_nothingGoesToTheCloud),
             ),
             ListingClaim(
                 "In English and Hungarian.",
