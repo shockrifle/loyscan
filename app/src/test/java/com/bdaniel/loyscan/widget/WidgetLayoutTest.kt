@@ -125,6 +125,9 @@ class WidgetLayoutTest {
     fun theHeightOfAWidgetHoldingOneTile_isTheTileAndThePadding() {
         // At 110dp: a square 102dp tile (#216), and the 4dp edge above and below.
         assertThat(widgetHeightForOneTile(110.dp).value).isWithin(0.01f).of(110f)
+        // From 128dp to 198dp: a 120dp tall tile (#236), more than the 110dp a widget can be resized to.
+        assertThat(widgetHeightForOneTile(128.dp).value).isWithin(0.01f).of(128f)
+        assertThat(widgetHeightForOneTile(198.dp).value).isWithin(0.01f).of(128f)
     }
 
     @Test

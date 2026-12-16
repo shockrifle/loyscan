@@ -21,7 +21,9 @@ class CardWidgetInfoTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
-    fun theWidget_cantBeResizedBelowTheHeightOfOneTile() { // #108
+    fun theNarrowestWidget_cantBeResizedBelowTheHeightOfOneTile() { // #108
+        // Only the narrowest: a one-column widget from 128dp wide needs 128dp for its tile, and the owner chose to let
+        // it be cut at the lowest height (#236, wiki/decisions/2026-12-16-widget-tile-shape-from-its-real-width.md).
         val minWidth = dimensionDp("minResizeWidth")
         val minHeight = dimensionDp("minResizeHeight")
 
