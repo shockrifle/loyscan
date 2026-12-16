@@ -8,8 +8,8 @@ import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 
 /**
- * The widget's grid (#108): one column below 240dp of width, two from 240dp, card-ratio tiles, square below 120dp of
- * tile width (#216). Expected sizes are worked out by hand: the edge and the gap between tiles are 4dp (#182), made of 2dp around the grid and 2dp around every tile,
+ * The widget's grid (#108): one column below 240dp of width, two from 240dp. A tile is square up to 120dp of width,
+ * then 120dp tall, then at the card's ratio from about 190dp (#236). Expected sizes are worked out by hand: the edge and the gap between tiles are 4dp (#182), made of 2dp around the grid and 2dp around every tile,
  * so a cell is (width − 4) / columns and a tile 4dp narrower.
  */
 class WidgetLayoutTest {
@@ -27,15 +27,15 @@ class WidgetLayoutTest {
     }
 
     @Test
-    fun aTile_hasTheCardsRatio_inTwoColumns() {
-        val tile = widgetTileSize(300.dp) // cells of 148dp
+    fun aWideTile_hasTheCardsRatio_inTwoColumns() {
+        val tile = widgetTileSize(420.dp) // cells of 208dp
 
-        assertThat(tile.width.value).isWithin(0.01f).of(144f)
-        assertThat(tile.height.value).isWithin(0.01f).of(90.81f) // 144 × 53.98 / 85.60
+        assertThat(tile.width.value).isWithin(0.01f).of(204f)
+        assertThat(tile.height.value).isWithin(0.01f).of(128.64f) // 204 × 53.98 / 85.60
     }
 
     @Test
-    fun aTile_hasTheCardsRatio_inOneColumn() {
+    fun aWideTile_hasTheCardsRatio_inOneColumn() {
         val tile = widgetTileSize(200.dp) // one cell of 196dp
 
         assertThat(tile.width.value).isWithin(0.01f).of(192f)
@@ -43,25 +43,17 @@ class WidgetLayoutTest {
     }
 
     @Test
-    fun aTileNarrowerThan120dp_isSquare_inOneColumn() { // #216
-        assertThat(widgetTileShape(110.dp)).isEqualTo(WidgetTileShape.SQUARE)
+    fun aTileUpTo120dp_isSquare() { // #216
         assertThat(widgetTileSize(110.dp)).isEqualTo(DpSize(102.dp, 102.dp)) // one cell of 106dp
-        assertThat(widgetTileShape(127.9.dp)).isEqualTo(WidgetTileShape.SQUARE) // a 119.9dp tile
+        assertThat(widgetTileSize(128.dp)).isEqualTo(DpSize(120.dp, 120.dp)) // one cell of 124dp
+        assertThat(widgetTileSize(240.dp)).isEqualTo(DpSize(114.dp, 114.dp)) // two cells of 118dp
     }
 
     @Test
-    fun aTileNarrowerThan120dp_isSquare_inTwoColumns() { // #216
-        assertThat(widgetTileShape(240.dp)).isEqualTo(WidgetTileShape.SQUARE)
-        assertThat(widgetTileSize(240.dp)).isEqualTo(DpSize(114.dp, 114.dp)) // cells of 118dp
-        assertThat(widgetTileShape(251.9.dp)).isEqualTo(WidgetTileShape.SQUARE) // 119.95dp tiles
-    }
-
-    @Test
-    fun aTileFrom120dp_hasTheCardsRatio() { // #216
-        assertThat(widgetTileShape(128.dp)).isEqualTo(WidgetTileShape.CARD) // one cell of 124dp, a 120dp tile
-        assertThat(widgetTileSize(128.dp).height.value).isWithin(0.01f).of(75.67f) // 120 x 53.98 / 85.60
-        assertThat(widgetTileShape(239.dp)).isEqualTo(WidgetTileShape.CARD)
-        assertThat(widgetTileShape(252.dp)).isEqualTo(WidgetTileShape.CARD) // cells of 124dp, 120dp tiles
+    fun aTileFrom120dp_is120dpTall_untilTheCardsRatioIsTaller() { // #236
+        assertThat(widgetTileSize(160.dp)).isEqualTo(DpSize(152.dp, 120.dp))
+        assertThat(widgetTileSize(198.dp)).isEqualTo(DpSize(190.dp, 120.dp)) // at the card's ratio: 119.8dp
+        assertThat(widgetTileSize(300.dp)).isEqualTo(DpSize(144.dp, 120.dp)) // two cells of 148dp
     }
 
     @Test
@@ -113,18 +105,19 @@ class WidgetLayoutTest {
     }
 
     @Test
-    fun theLayoutChosenForAnyWidth_hasThatWidthsColumnsAndTileShape() { // #216
+    fun theLayoutSizes_areOneColumnFrom110dp_andTwoFrom240dp() { // #236: the layout chooses only the columns
+        assertThat(WIDGET_SIZES.map { it.width }).containsExactly(110.dp, 240.dp)
+    }
+
+    @Test
+    fun theLayoutChosenForAnyWidth_hasThatWidthsColumns() { // #216
         // From Android 12 a launcher that picks the layout for the widget's width shows the widest that fits.
         val layouts = WIDGET_SIZES.map { it.width }.sorted()
         for (tenths in 1100..4800) {
             val width = tenths / 10f
             val layout = layouts.last { it.value <= width }
-            val columns = if (width < 240f) 1 else 2
-            val tileWidth = (width - 4f) / columns - 4f
-            val shape = if (tileWidth < 120f) WidgetTileShape.SQUARE else WidgetTileShape.CARD
 
-            assertWithMessage("columns at ${width}dp").that(widgetColumns(layout)).isEqualTo(columns)
-            assertWithMessage("shape at ${width}dp").that(widgetTileShape(layout)).isEqualTo(shape)
+            assertWithMessage("columns at ${width}dp").that(widgetColumns(layout)).isEqualTo(if (width < 240f) 1 else 2)
         }
     }
 

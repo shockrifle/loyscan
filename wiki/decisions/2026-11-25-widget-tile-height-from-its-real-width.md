@@ -1,7 +1,7 @@
 # Widget tiles get their height from their real width
 
 **Status:** Active · amends [[2026-11-12-design-tokens-and-card-shape]] (how the tile height is computed; square tiles
-below 120dp) ·
+below 120dp); the shape and the layout sizes amended by [[2026-12-16-widget-tile-shape-from-its-real-width]] ·
 **Date:** 2026-11-25 · **Issue:** [#216](https://github.com/shockrifle/loyscan/issues/216)
 
 ## Context
@@ -31,6 +31,9 @@ Each tile is `res/layout/widget_tile.xml`, embedded with `AndroidRemoteViews`: a
 aligned to the sizer's top and bottom that Glance fills with the tile's content. The tile's height is the shape's ratio
 at its real width, whatever layout the launcher shows.
 
+*Amended by #236 (2026-12-16):* the shape comes from the tile's real width too, through two stacked sizers, and the
+layouts are 110 and 240dp ([[2026-12-16-widget-tile-shape-from-its-real-width]]). Until then:
+
 The shape is square below 120dp of tile width and the card's above (#216): `widgetTileShape` picks
 `widget_tile_square.xml` or `widget_tile_card.xml` from the layout's width. `WIDGET_SIZES` are the four switch points
 (110, 128, 240, 252dp); the 16 finer steps existed only to keep a layout-computed height near the card's ratio.
@@ -47,16 +50,16 @@ The shape is square below 120dp of tile width and the card's above (#216): `widg
 
 ## Consequences
 
-- The shape still comes from the layout, the only width a RemoteViews layout knows: a tile is square below 120dp only
+- *Until #236:* the shape still comes from the layout, the only width a RemoteViews layout knows: a tile is square below 120dp only
   where the launcher picks the layout for the widget's real width. Shown another width's layout, it takes that layout's
   shape, never taller than wide (#216's first criterion holds for such a launcher only; agreed with the owner,
   2026-11-25).
 - A launcher sizes a widget in whole cells of its own grid; where one cell is 128dp or wider (the Android 14 handheld's
-  is 160dp, 2026-11-25), a one-column widget never has square tiles.
+  is 160dp, 2026-11-25), a one-column widget never has square tiles. (Since #236 its tiles are 120dp tall up to 190dp of width.)
 - The logo box stays 200 × 120.2dp, a 216dp card tile less the margins, kept from the 16-size layouts; on the widest
   one-column tiles (up to 232dp) a logo is drawn up to 7% larger than it was decoded.
 - A tile is never taller than its shape allows, on any launcher, for any layout it picks.
-- The layout's width now chooses only the columns and the shape. Where a launcher shows a layout made for another width,
+- The layout's width now chooses only the columns and, until #236, the shape. Where a launcher shows a layout made for another width,
   the columns can be the other width's (two columns in a widget that would show one).
 - The tile's height is a view of our own, not a Glance modifier, so Glance's unit test can't see it; the render test
   does.
