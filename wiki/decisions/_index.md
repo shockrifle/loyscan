@@ -30,7 +30,7 @@ inferred whys as inferred.
 - [[2026-11-04-card-photos-interactive-crop]] — a picked or taken photo is framed to the card's ratio in an interactive crop screen (pan/zoom, or keep the whole picture), staged so it survives process death (#10)
 - [[2026-11-04-home-screen-widget]] — a Glance widget; it opens a card via an intent extra `MainActivity` reads (not a URI deep link); brand-colour tiles, no photo, in the first slice (#11)
 - [[2026-10-22-store-suggestion-trigger]] — the card form offers other stores for a scan the picked store rejects, reads only by symbology, or has no rule for; exact format ranks first
-- [[2026-11-05-no-cloud-backup-in-v1]] — cloud backup carries no app data; device-to-device transfer carries all of it; `allowBackup` stays `true` so D2D survives; opt-in backup is #24 (#71)
+- [[2026-11-05-no-cloud-backup-in-v1]] — cloud backup carries no app data; device-to-device transfer carries all of it; `allowBackup` stays `true` so D2D survives (#71; the cloud half amended by [[2026-12-16-opt-in-google-backup]])
 - [[2026-11-05-r8-smoke-test-on-a-device]] — release runs R8; a debug-signed `smoke` copy is tested on a device by a UiAutomator test, run by hand (not CI); one app keep rule, for the enum route argument, pinned by `RouteKeepRulesTest` (#73)
 - [[2026-11-05-room-schema-frozen-from-v2]] — v2 is the first released schema; every change is a version bump with a migration, no destructive fallback; pinned hashes and a v2-database open test enforce it (#12)
 - [[2026-11-09-ui-language]] — English default UI with a Hungarian translation (informal register); tests stay in English
@@ -63,6 +63,7 @@ inferred whys as inferred.
 - [[2026-12-04-app-lock]] — the app lock locks on a fresh start and after a time away the user picks (never on a rotation), with the app not composed while locked; widget unchanged; it accepts a weak biometric or the screen lock (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`); a phone that can't authenticate opens LoyScan unlocked; while it is on (and the phone can authenticate) `FLAG_SECURE` hides LoyScan in recents and blocks screenshots; stable `androidx.biometric` 1.1.0, so `MainActivity` is a `FragmentActivity` (#20)
 - [[2026-12-07-remove-logo-background]] — Remove background saves the cut as a new logo file (Undo until the screen is left), not a draw-time column; the edge is the box around the non-clear pixels, any logo is cut (the "already transparent" rule dropped in slice 2); a tolerance slider ΔE 0–40 from 10 with a one-ring soft edge (#252)
 - [[2026-12-08-play-app-content]] — Play's App content answers: no user data collected or shared (nothing leaves the phone through LoyScan), target audience 13 and over, category Tools, a content rating with every question "no"; written in `play/app-content.md`, each answer citing the privacy policy's bullets (#75)
+- [[2026-12-16-opt-in-google-backup]] — Android's Auto Backup behind our own agent: off until the user opts in, the cards first under 25 MB, the copy replaced after turning it off (#24)
 
 ## Superseded
 

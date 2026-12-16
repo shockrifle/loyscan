@@ -13,10 +13,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 private const val ANDROID = "http://schemas.android.com/apk/res/android"
 
 /**
- * Cloud backup carries no app data (#71): the user's cards, their photos (#10) and preferences don't go to the user's
- * Google account unasked, and a `loyscan.db` restored from the cloud at install can't crash the app on a schema it
- * doesn't match ([[no-room-migrations]], #12; device-to-device transfer still carries the db, so it keeps that path
- * open). Device-to-device transfer to a new phone still carries all of it. Opt-in cloud backup is #24, after v1.
+ * The rules files Android reads beside the app's backup agent (#24, #71). A transfer to a new phone carries everything.
+ * What goes to the user's Google account is the agent's choice (`LoyScanBackupAgentTest`): nothing until they turn it on.
+ * The rules still count there: a restore checks them, and they are what would go if the manifest didn't name the agent.
  *
  * The app targets API 36, so Android 12+ reads `data_extraction_rules.xml` and Android 10–11 (minSdk 29) reads
  * `backup_rules.xml`. The two formats express "nothing to the cloud, everything to a new phone" differently:
@@ -30,9 +29,8 @@ class BackupRulesTest {
 
     /**
      * Every domain an `<include>`/`<exclude>` can name (https://developer.android.com/identity/data/autobackup#xml-include-exclude).
-     * Excluding all of them leaves the cloud backup empty whatever the app writes; including all of them (D2D-gated, on
-     * 10–11) carries all of it to a new phone. The app writes only in `file`/`database` today, but pinning the full set
-     * keeps a future file written outside them from leaking to the cloud or being left behind on transfer.
+     * Including all of them (D2D-gated, on 10–11) carries all of it to a new phone. The app writes only in
+     * `file`/`database` today, but pinning the full set keeps a future file written outside them from being left behind.
      */
     private val allDomains = setOf(
         "root", "file", "database", "sharedpref", "external",
@@ -53,17 +51,36 @@ class BackupRulesTest {
     // --- Android 12+ : data_extraction_rules.xml ---
 
     @Test
-    fun cloudBackup_excludesEveryDataDomain() { // nothing reaches the user's Google account
-        val excludedDomains = rules(R.xml.data_extraction_rules, inside = "cloud-backup", tag = "exclude")
-            .filter { it.path == "." }
-            .map { it.domain }
-            .toSet()
-        assertThat(excludedDomains).containsAtLeastElementsIn(allDomains)
+    fun theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud() {
+        // Without the agent the rules below would send the cards to Google unasked; without fullBackupOnly Android would
+        // ask the agent for key/value backups, which it doesn't make.
+        val application = manifestApplication()
+
+        assertThat(application["backupAgent"]).isEqualTo(".data.backup.LoyScanBackupAgent")
+        assertThat(application["fullBackupOnly"]).isEqualTo("true")
     }
 
     @Test
-    fun cloudBackup_includesNothing() { // an <include> would re-enable cloud backup for whatever it names
-        assertThat(rules(R.xml.data_extraction_rules, inside = "cloud-backup", tag = "include")).isEmpty()
+    fun theManifest_keepsTheAppFromStartingForABackup() {
+        // Android 16 may start LoyScanApplication for a backup or a restore; it could open the database as it is replaced.
+        assertThat(manifestProperty("android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE")).isEqualTo("true")
+    }
+
+    @Test
+    fun theManifest_doesntRestoreANewerVersionsBackup() { // its database could have a schema this version can't open
+        assertThat(manifestApplication()["restoreAnyVersion"]).isAnyOf(null, "false")
+    }
+
+    @Test
+    fun cloudBackup_allowsOnlyTheDatabaseAndTheFiles() { // a restore from the cloud is refused anything else
+        assertThat(rules(R.xml.data_extraction_rules, inside = "cloud-backup", tag = "include"))
+            .containsExactly(Rule("database", ".", requireFlags = null), Rule("file", ".", requireFlags = null))
+    }
+
+    @Test
+    fun cloudBackup_runsOnAPhoneWithoutEndToEndEncryption() { // #24: a phone with no screen lock is backed up too
+        assertThat(attribute(R.xml.data_extraction_rules, of = "cloud-backup", name = "disableIfNoEncryptionCapabilities"))
+            .isAnyOf(null, "false")
     }
 
     @Test
@@ -79,7 +96,8 @@ class BackupRulesTest {
     @Test
     fun legacyRules_areIncludeOnlyAndEveryIncludeIsDeviceToDeviceOnly() {
         // Any <include> makes the file include-only (the default "back up everything" is dropped). Gating every include
-        // with deviceToDeviceTransfer means the cloud transfer, which doesn't set that flag, is left with nothing.
+        // with deviceToDeviceTransfer leaves the cloud with nothing but what the agent sends itself. A restore on these
+        // versions doesn't look at the flag (LoyScanBackupAgentTest restores on both).
         val includes = rules(R.xml.backup_rules, inside = "full-backup-content", tag = "include")
         assertThat(includes).isNotEmpty()
         assertThat(includes.all { it.requireFlags?.contains("deviceToDeviceTransfer") == true }).isTrue()
@@ -105,6 +123,24 @@ class BackupRulesTest {
         return (0 until attributes.length).map { attributes.item(it) }
             .filter { it.namespaceURI == ANDROID }
             .associate { it.localName to it.nodeValue }
+    }
+
+    /** The value of the app manifest's `<property>` [name]; `null` without one. */
+    private fun manifestProperty(name: String): String? {
+        val properties = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml")).getElementsByTagName("property")
+        return (0 until properties.length).map { properties.item(it).attributes }
+            .firstOrNull { it.getNamedItemNS(ANDROID, "name").nodeValue == name }
+            ?.getNamedItemNS(ANDROID, "value")?.nodeValue
+    }
+
+    /** The attribute [name] of the first [of] element in the rules file [xml]; `null` without it. Fails without the element. */
+    private fun attribute(xml: Int, of: String, name: String): String? {
+        val parser = context.resources.getXml(xml)
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType == XmlPullParser.START_TAG && parser.name == of) return parser.getAttributeValue(null, name)
+        }
+        throw AssertionError("no <$of>")
     }
 
     private data class Rule(val domain: String?, val path: String?, val requireFlags: String?)

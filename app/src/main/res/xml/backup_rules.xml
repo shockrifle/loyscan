@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?><!--
    What Android 10 and 11 back up; Android 12+ reads data_extraction_rules.xml instead.
    See https://developer.android.com/identity/data/autobackup#include-exclude-android-11
-   These versions have one rule set for both cloud backup and device-to-device transfer. Cloud backup must carry no
-   app data (#71), but a new phone must still get all of it. An <include> makes the file include-only (the default
+   These versions have one rule set for both cloud backup and device-to-device transfer. Nothing may go to the cloud by
+   these rules (#71), but a new phone must get all of it. An <include> makes the file include-only (the default
    "back up everything" is dropped), and requireFlags="deviceToDeviceTransfer" limits each include to the transfer:
    the cloud backup doesn't set that flag, so it is left with nothing, while a new phone gets the Room database, the
-   DataStore preferences and the card photos (#10). Opt-in cloud backup is #24.
+   DataStore preferences and the card photos (#10). With the opt-in Google backup on (#24), LoyScanBackupAgent sends its
+   files itself, which these rules don't limit; a restore on these versions ignores requireFlags, so it takes them back.
 -->
 <full-backup-content>
     <include domain="root" path="." requireFlags="deviceToDeviceTransfer" />

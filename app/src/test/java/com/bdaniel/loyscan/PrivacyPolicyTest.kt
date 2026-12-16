@@ -1,5 +1,6 @@
 package com.bdaniel.loyscan
 
+import com.bdaniel.loyscan.data.backup.LoyScanBackupAgentTest
 import com.bdaniel.loyscan.data.backup.RoomBackupTest
 import com.bdaniel.loyscan.data.photos.FileCardPhotosTest
 import com.bdaniel.loyscan.data.repository.RoomLoyaltyCardRepositoryTest
@@ -241,10 +242,8 @@ class PrivacyPolicyTest {
                 "Nothing from LoyScan goes to Google's cloud backup.",
                 BackupRulesTest::class.tests(
                     BackupRulesTest::theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles,
-                    BackupRulesTest::cloudBackup_includesNothing,
-                    BackupRulesTest::cloudBackup_excludesEveryDataDomain,
-                    BackupRulesTest::legacyRules_areIncludeOnlyAndEveryIncludeIsDeviceToDeviceOnly,
-                ),
+                    BackupRulesTest::theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud,
+                ) + LoyScanBackupAgentTest::class.tests(LoyScanBackupAgentTest::withNoSettingsStoredYet_nothingGoesToTheCloud),
             ),
             ListingClaim(
                 "When you transfer your data to a new phone, your cards, photos and settings are copied to it.",

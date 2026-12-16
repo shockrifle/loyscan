@@ -22,9 +22,10 @@ adb logcat -d | grep -iE "sqlite|room|loyscan|catalogue" | tail -50
 
 Alternative: uninstall (`adb uninstall com.bdaniel.loyscan`), then `./gradlew installDebug`.
 
-**Caution:** `allowBackup="true"` is set, but since #71 cloud backup carries no app data, so a *cloud* restore can no
-longer bring back an old `loyscan.db` on reinstall or first install ([[2026-11-05-no-cloud-backup-in-v1]]; before #71
-this crashed a first install from an earlier debug build's backup — seen 2026-11-03, [[android-app]] → Manifest facts).
+**Caution:** with "Back up to Google" on ([[google-backup]], #24), a *cloud* restore brings `loyscan.db` back on a reinstall;
+without it nothing is in the cloud ([[2026-11-05-no-cloud-backup-in-v1]]; before #71 an unasked one crashed a first install
+from an earlier debug build's backup — seen 2026-11-03, [[android-app]] → Manifest facts). Android doesn't restore a backup
+made by a higher `versionCode`, but two dev builds can share one.
 A `loyscan.db` from another build can still arrive by **device-to-device transfer**, which still carries it (and an
 upgrade across a schema change from a dev build that changed the schema without a bump; released schemas are frozen
 and migrated since #12, [[2026-11-05-room-schema-frozen-from-v2]]). If a wiped-then-reinstalled app still opens an

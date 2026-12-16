@@ -64,7 +64,7 @@ set: the store icon, the listing texts, the privacy policy and the App content a
   | Full brightness, the barcode and its number; a double-tap shows the barcode full screen | `DetailScreenTest.turnsTheScreenToFullBrightness`, `DetailScreenTest.showsTheCardsBarcode`, `DetailScreenTest.showsTheCardLabelAndNumber`, `DetailScreenTest.doubleTappingTheBarcode_opensScanMode_whichKeepsTheScreenOn`, `DetailScreenTest.scanMode_showsTheBarcode_overTheWholeScreen` |
   | The home-screen widget opens a card with one tap ([[card-widget]]) | `CardWidgetInfoTest.theWidget_isOfferedToTheLauncher`, `CardWidgetContentTest.content_showsOneClickableTilePerCard_withItsInitialsAndLabel`, `WidgetTapOpensCardTest.aColdOpenCardIntent_opensThatCardsDetail_fromADeadProcess` |
   | No account, no ads, no analytics; the short description's "no account and no ads"; LoyScan never goes online, cards, notes and photos stay on the phone | `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`: no `INTERNET` permission, and an account, ads and analytics all need the network. "Find a logo online" opens the browser, another app ([[store-logo]]) |
-  | Not in Google's cloud backup; copied only by a transfer to a new phone | `BackupRulesTest.cloudBackup_includesNothing`, `BackupRulesTest.cloudBackup_excludesEveryDataDomain`, `BackupRulesTest.deviceTransfer_carriesDatabasePrefsAndPhotos` (#71; the device check is #104) |
+  | Not in Google's cloud backup; copied only by a transfer to a new phone | `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud`, `LoyScanBackupAgentTest.withNoSettingsStoredYet_nothingGoesToTheCloud`, `BackupRulesTest.deviceTransfer_carriesDatabasePrefsAndPhotos` (#71; the device check is #104) |
   | In English and Hungarian | `StringResourcesTest.theAppsHungarianStrings_translateEveryDefaultString` |
   | Not affiliated with or endorsed by the retailers | `StoreListingTest.everyLocale_followsTheListingRules`, `AppNavigationTest.about_opensFromSettings_saysLoyScanIsNotAffiliated_andBackReturnsToSettings_thenTheList` ([[about]]) |
 - **Store icon** `play/store-icon.png`: 512×512, 32-bit PNG (RGBA), at most 1024 KB, a full opaque square. Play draws
@@ -113,7 +113,7 @@ bullets (App content, below), so changing a cited bullet fails `AppContentTest`.
 | A picked or shared picture is read on the phone | `ScannerScreenTest.aPictureWithABarcode_isHandedOnAsAScan`, `ShareToLoyScanTest.sharingAPictureWithABarcode_opensThePicker_andPickingAStoreOpensTheFormWithIt` |
 | No internet access of its own; no account, ads, analytics or crash reporting of its own; no server, no company gets the cards | `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`, `AppPermissionsTest.thePermissionList_comesFromTheMergedManifest` |
 | "Find a logo online" is a Google image search in the browser | `LogoSearchTest.logoSearchUri_isAGoogleImageSearchForTheStoresLogo`, `LogoSearchTest.aLogoSearch_opensTheSearchInTheBrowser` ([[store-logo]]) |
-| Nothing goes to Google's cloud backup | `BackupRulesTest.theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles`, `BackupRulesTest.cloudBackup_includesNothing`, `BackupRulesTest.cloudBackup_excludesEveryDataDomain`, `BackupRulesTest.legacyRules_areIncludeOnlyAndEveryIncludeIsDeviceToDeviceOnly` |
+| Nothing goes to Google's cloud backup | `BackupRulesTest.theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles`, `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud`, `LoyScanBackupAgentTest.withNoSettingsStoredYet_nothingGoesToTheCloud` |
 | A transfer to a new phone copies cards, photos and settings | `BackupRulesTest.deviceTransfer_carriesDatabasePrefsAndPhotos`, `BackupRulesTest.legacyRules_transferEveryDomainToANewPhone` (the device check is #104) |
 | Cards, photos and logos can be exported to a file the user chooses, unencrypted; an import only adds cards (#19) | `RoomBackupTest.exportThenImport_intoAnEmptyDatabase_givesBackEveryCardAndStore`, `RoomBackupTest.anExistingCard_isKept_andCountedAsAlreadyHere`, `RoomBackupTest.importingTwice_addsNothingTheSecondTime`, `SettingsScreenTest.export_saysTheFileIsUnencrypted` ([[backup-and-restore]]) |
 | The widget shows the cards' names on the home screen | `CardWidgetContentTest.content_showsOneClickableTilePerCard_withItsInitialsAndLabel` ([[card-widget]]) |
@@ -169,8 +169,8 @@ controlled substances or gambling), the other declarations, and the open privacy
 The cited policy bullets' tests: `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`,
 `AppPermissionsTest.thePermissionList_comesFromTheMergedManifest`, `DatabaseModuleTest.theDatabase_isKeptInTheAppsPrivateStorage`,
 `CardPhotosModuleTest.thePhotos_areKeptInTheAppsPrivateFiles`, `PreferencesModuleTest.theUserPreferences_areKeptInTheAppsPrivateFiles_underAStableName`,
-`BackupRulesTest.theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles`, `BackupRulesTest.cloudBackup_includesNothing`,
-`BackupRulesTest.cloudBackup_excludesEveryDataDomain`, `BackupRulesTest.legacyRules_areIncludeOnlyAndEveryIncludeIsDeviceToDeviceOnly`,
+`BackupRulesTest.theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles`, `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud`,
+`LoyScanBackupAgentTest.withNoSettingsStoredYet_nothingGoesToTheCloud`,
 `RoomBackupTest.exportThenImport_intoAnEmptyDatabase_givesBackEveryCardAndStore`, `RoomBackupTest.anExistingCard_isKept_andCountedAsAlreadyHere`,
 `RoomBackupTest.importingTwice_addsNothingTheSecondTime`, `SettingsScreenTest.export_saysTheFileIsUnencrypted`,
 `CardFormScreenTest.takingAPhoto_opensTheCameraAppOnACapture_andShowsThePhotoTaken`,

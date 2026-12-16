@@ -25,6 +25,9 @@ A backup archive (#19) is read and written by `Backup` (`data/backup/`, `RoomBac
 transaction (`StoreDao.all`, `LoyaltyCardDao.all`) and imports in one through `AppDatabase.withTransaction`, with the
 photo files through `CardPhotos` ([[2026-12-03-card-backup-archive]]).
 
+Android's own backup (#24) runs `LoyScanBackupAgent` (`data/backup/`) without the app's `Application`, so without Hilt, Room or
+DataStore: it reads the database and the settings file itself ([[google-backup]]).
+
 Note: `LoyaltyCardRepository` also counts a store's cards (`countForStore`, a `Flow<Int>`, #53). Its writes are `recordUse(id)` (a card left open 2 s counts a use, #4, #292), `resetUsage(id)` and `restoreUsage(id, usage)` (Reset usage and its Undo, #292: one `UPDATE` of `useCount` and `lastUsedAt` each, `LoyaltyCardDao.resetUsage` reading the usage before in the same transaction), `resetUsages(ids)` and `restoreUsages(usages)` (the same for the cards selected on My cards: one `UPDATE … WHERE id IN`, and the Undo in one transaction), `delete(id)` and `update(card)` (#8), `deleteAll(ids)` (the list's
 multi-select, #7: one `DELETE … WHERE id IN (:ids)`), and
 `add(card)` (the add-card flow, #6), which maps the domain card to its row with `LoyaltyCard.toEntity()` (`data/mapper/LoyaltyCardMapper.kt`).

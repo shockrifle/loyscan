@@ -1,6 +1,6 @@
 # No cloud backup in v1; device-to-device transfer only
 
-**Status:** Active · **Date:** 2026-11-05 · **Commits:** 2261a7c · **Issue:** [#71](https://github.com/shockrifle/loyscan/issues/71)
+**Status:** Active for device-to-device transfer; the cloud half amended by [[2026-12-16-opt-in-google-backup]] (#24: opt-in, in v1) · **Date:** 2026-11-05 · **Commits:** 2261a7c · **Issue:** [#71](https://github.com/shockrifle/loyscan/issues/71)
 
 ## Context
 The manifest shipped the Android Studio template: `allowBackup="true"` with backup rules that excluded only
@@ -52,7 +52,7 @@ because `allowBackup="false"` is documented to also drop D2D on some devices.
   `version = 2` with different schemas — the same identity-hash crash can still happen through D2D. #12 is the fix; this
   change only removes the cloud path. (Update 2026-11-05: #12 froze the schema from v2 and wired migrations, so a
   transferred database from a release is migrated on open: [[2026-11-05-room-schema-frozen-from-v2]].)
-- Nothing in the app is in cloud backup now. When opt-in backup (#24) lands, it will need to re-include data
+- (Until 2026-12-16; now nothing is unless the user opts in, and the test names below changed.) Nothing in the app is in cloud backup now. When opt-in backup (#24) lands, it will need to re-include data
   deliberately (and handle the 25 MB quota and schema versioning).
 - On-device confirmation (#104): the empty-cloud-backup half is **verified** (ASUS AI2302, Android 15, 2026-11-05).
   Against the local transport, `bmgr fullbackup com.bdaniel.loyscan` runs the backup agent but the transport returns

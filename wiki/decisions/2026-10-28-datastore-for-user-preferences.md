@@ -49,4 +49,5 @@ by `PreferencesModuleTest`: renaming it loses every user's choices.
   writes each file at most once. Replacing a corrupt file is such a second write; that test runs on CI (Linux) and is
   skipped on Windows (`DataStoreUserPreferencesRepositoryTest.aCorruptFile_readsAsTheDefaults`). Android is not
   affected.
-- Opt-in backup (#24) will have to decide whether this file is backed up with the cards.
+- The opt-in Google backup (#24) carries this file with the cards ([[2026-12-16-opt-in-google-backup]]). Its agent reads it
+  without a DataStore (`DataStoreUserPreferencesRepository.readCloudBackup`), since it may run in the app's own process.
