@@ -22,6 +22,9 @@ the watch again; after three such exits, stop and tell me. The result is the `co
 only `success` is green. A `cancelled` run was usually replaced by a newer push: pick the run for the current head
 again. Don't poll it or stream `gh pr checks --watch`. A red run: `gh run view <id> --log-failed`. CI
 gates the head; there is no local gate to run (`wiki/decisions/2026-11-30-gate-the-head.md`).
+**Before anything replaces a PR's head** (your push, or a `@dependabot rebase` / `recreate` comment), stop the watch
+that is still running on it (TaskStop with its task ID), then watch the new head's run: the new head cancels the old run,
+and a watch left on it wakes you for nothing. If the push fails or Dependabot ignores the comment, watch the old run again.
 
 ## 1. For each PR, oldest first
 

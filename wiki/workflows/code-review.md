@@ -51,7 +51,10 @@ gate passed before the first push, CI green on the PR's head SHA, and the covera
 on the issue and offers the review's follow-ups as new issues. The main session owns every CI wait: a background
 `gh run watch` that notifies it on exit, so a wait costs no turns ([[2026-11-30-gate-the-head]]). On exit it rechecks
 the run's `status` and `conclusion` and watches again while the run isn't `completed`: on 2026-12-01 a watch exited 0
-with the run still `in_progress`.
+with the run still `in_progress`. Before a push it stops the watch still running on the branch (TaskStop): the push cancels
+that PR's older run ([[ci]]), so the watch would exit and cost a turn spent finding out why. Stopping comes first because
+a watch left until after the push can exit before it is stopped. `/dependency-pr` does the same, also before it asks
+Dependabot to rebase. A head replaced by someone else's push still ends the watch, with the run `cancelled`.
 
 Why it is set up this way:
 - **The reviewer gets no context from the implementing session.** Its prompt is fixed in the command and holds

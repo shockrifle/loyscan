@@ -99,6 +99,9 @@ run itself (`gh run view <id> --json status,conclusion`): the watch can exit, ev
 stop and tell me. The result is the `conclusion`, not the watch's exit code: only `success` is green. A `cancelled` run
 was usually replaced by a newer push: pick the run for the current head again. Don't poll it and don't
 stream `gh pr checks --watch` into the conversation. A red run: `gh run view <id> --log-failed` shows the failing step.
+**Before every push to the branch, stop the watch that is still running on it** (TaskStop with its task ID), then push
+and watch the new head's run: the push cancels the old run, and a watch left on it wakes me for nothing. If the push
+fails, watch the old run again.
 
 ## 5. Independent review (Sonnet subagent)
 
