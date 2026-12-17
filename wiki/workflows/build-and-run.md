@@ -41,8 +41,12 @@ SDK path) is git-ignored and must exist locally.
 **An agent** runs a plain `./gradlew …` in the Bash tool, alone in its call: no inline `JAVA_HOME=…` prefix, no pipe,
 no heredoc or other commands beside it. An output-filtering hook in the agent's shell (such as `rtk`) only rewrites
 that shape; it prints the result and the failures (each failing test's message on one line, [[tdd]]), and ends
-with `[full output: rtk recall <hash>]` when it cut something. `JAVA_HOME` is set once per machine, as `env` in `settings.local.json` in the `.claude` folder (Claude
-Code's per-machine settings, git-ignored, never committed, #262), with a forward-slash path:
+with `[full output: rtk recall <hash>]` when it cut something.
+
+`JAVA_HOME` is optional: without it, Gradle uses the first `java` on the `PATH`, which must be 17 or newer (a full
+build and the unit tests passed this way on JBR 25, 2026-12-17). To pin the JDK on a machine, set it as `env` in
+`settings.local.json` in the `.claude` folder (Claude Code's per-machine settings, git-ignored, never committed, #262),
+with a forward-slash path:
 
 ```json
 { "env": { "JAVA_HOME": "C:/Program Files/Android/Android Studio/jbr" } }

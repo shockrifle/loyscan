@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-17 · `JAVA_HOME` in Claude Code's local settings is optional, not required: without it Gradle uses the `java` on the `PATH` · [[build-and-run]], root `CLAUDE.md` · user request
 - 2026-12-17 · `/next-task` and `/dependency-pr` stop the running CI watch before a push replaces the PR's head, so the cancelled run doesn't wake the session · [[code-review]] · user request
 - 2026-12-17 · review of PR #317: a phone lost before the next backup can restore a torn copy, said plainly; the agent's comment no longer states the missing `Application` as observed · [[2026-12-16-opt-in-google-backup]] · #24
 - 2026-12-17 · the Google backup checked on a phone (Android 15, local transport): never on sends nothing, on restores card, photo and settings, off replaces the copy, a device transfer still carries all; the torn-copy risk recorded as accepted · [[test-backup-on-a-device]], [[2026-12-16-opt-in-google-backup]] · #24

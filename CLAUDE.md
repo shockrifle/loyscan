@@ -37,11 +37,11 @@ type-safe route/Directions). Use it as the template. Each layer there starts wit
   Gradle needs JDK 17+. CI uses JDK 21; Android Studio's JBR (`/c/Program Files/Android/Android Studio/jbr`, JDK 25
   since 2026-11-18) is the safe `JAVA_HOME` for a terminal build — see `wiki/workflows/build-and-run.md`.
 - **Running Gradle as an agent:** a plain `./gradlew …` in the Bash tool, alone in its call, with no inline env prefix
-  (`JAVA_HOME=… ./gradlew`), no pipe and no heredoc beside it. `JAVA_HOME` comes from the machine's setup (`env` in the
-  git-ignored `.claude/settings.local.json`, or `export JAVA_HOME=…;` before the command). A failing test prints its
-  message under its `FAILED` line. If the output ends with `[full output: rtk recall <hash>]`, an output filter cut it,
-  and `rtk recall <hash>` shows all of it. Why: `wiki/decisions/2026-11-30-gate-the-head.md`; a hang:
-  `wiki/runbooks/gradlew-hangs-in-git-bash.md`.
+  (`JAVA_HOME=… ./gradlew`), no pipe and no heredoc beside it. `JAVA_HOME` is optional: without it, Gradle uses
+  the `java` on the `PATH` (17+). To pin a JDK, set it in `env` in the git-ignored `.claude/settings.local.json`, or run
+  `export JAVA_HOME=…;` before the command. A failing test prints its message under its `FAILED` line. If the output
+  ends with `[full output: rtk recall <hash>]`, an output filter cut it, and `rtk recall <hash>` shows all of it. Why:
+  `wiki/decisions/2026-11-30-gate-the-head.md`; a hang: `wiki/runbooks/gradlew-hangs-in-git-bash.md`.
 - **Test-first.** Write the failing test before the code, and see it fail. A bug fix starts with a failing
   regression test. Each commit runs its own tests. **The gate**, `./gradlew testDebugUnitTest koverVerify lintDebug`, plus
   `./gradlew assembleDebug`, runs locally once per PR, before its first push; raise the Kover `minBound` when
