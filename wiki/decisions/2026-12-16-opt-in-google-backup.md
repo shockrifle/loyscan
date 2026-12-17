@@ -56,7 +56,8 @@ left an opt-in to #24. The owner settled the open points on 2026-12-16 and chose
 - The old copy goes at the next backup, about a day later, not at once.
 - The agent copies the database's files as they are, with the write-ahead log, as the platform's default does. A write in
   the middle of a backup could tear the copy. The transfer to a new phone has always had this risk, but it runs once; a
-  daily backup meets it more often. Accepted: Android runs backups on an idle phone, and the next one replaces a bad copy.
+  daily backup meets it more often. Accepted, because Android runs backups on an idle phone. The next
+  backup replaces a bad copy, but a phone lost before that restores it, and the cards in it may be lost.
 - Checked on an Android 15 phone with the local transport (2026-12-17): never on sends nothing, on comes back whole, and
   turning it off replaces the copy ([[test-backup-on-a-device]]). Not checked: Google's own transport.
 - A restored card whose photo didn't fit shows as having none (#87, [[card-photos]]).

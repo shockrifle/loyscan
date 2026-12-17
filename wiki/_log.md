@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-17 · review of PR #317: a phone lost before the next backup can restore a torn copy, said plainly; the agent's comment no longer states the missing `Application` as observed · [[2026-12-16-opt-in-google-backup]] · #24
 - 2026-12-17 · the Google backup checked on a phone (Android 15, local transport): never on sends nothing, on restores card, photo and settings, off replaces the copy, a device transfer still carries all; the torn-copy risk recorded as accepted · [[test-backup-on-a-device]], [[2026-12-16-opt-in-google-backup]] · #24
 - 2026-12-16 · review of PR #317: the "some photos don't fit" note stays while the photos are counted again; why the restricted backup mode and the plain file copy have no hack or tech-debt page · [[2026-12-16-opt-in-google-backup]] · #24
 - 2026-12-16 · the "Back up to Google" switch on Settings, with its notes; the privacy policy, store listing and App content answers describe the opt-in backup; Play's Data safety "No" kept, with the reading behind it · [[google-backup]], [[settings]], [[google-play]], [[tdd]], [[glossary]] · #24

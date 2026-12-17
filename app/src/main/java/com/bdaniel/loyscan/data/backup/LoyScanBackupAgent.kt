@@ -18,8 +18,8 @@ import java.io.File
  * they turn it off, the next backup is one small file, which takes the place of the copy already there.
  *
  * The rules files let the cloud have the database and the files, since a restore checks them: this agent is what keeps
- * the cards from going there unasked. It injects nothing: up to Android 15 a backup runs without
- * the app's `Application`, and the manifest asks Android 16+ for the same.
+ * the cards from going there unasked. It injects nothing, because it can't count on the app's `Application`: Android is
+ * documented to leave it out of a backup up to Android 15, and the manifest asks Android 16+ for the same.
  */
 class LoyScanBackupAgent : BackupAgent() {
 
