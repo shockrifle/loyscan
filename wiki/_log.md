@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-18 · `check-release-build.sh` reads the built release APK with `aapt2 dump badging`: ID `app.bdaniel.loyscan`, label LoyScan, `gradle.properties`' version · [[ci]], [[tdd]], [[scripts/_index]] · #322
 - 2026-12-18 · Debug became its own app beside the release (`.debug`, "LoyScan Debug", teal icon, `-debug` version), smoke got its own name and the teal icon; recorded why and how the tests keep the shipped icon · [[2026-12-18-debug-installs-beside-release]], [[decisions/_index]], [[android-app]], [[about]], [[2026-11-18-launcher-icon]], [[tdd]], [[build-and-run]] · #322
 - 2026-12-18 · Postmortem: the smoke test's share stopped at Android's resolver once "Set as store logo" made a second share target; the test names `ShareActivity`, a failed wait names the package in front, the last device run recorded · [[2026-12-18-smoke-share-hit-the-resolver]], [[bugs/_index]], [[build-and-run]], [[add-card]], [[tdd]], [[2026-11-05-r8-smoke-test-on-a-device]], [[index]] · #325
 - 2026-12-18 · `/next-task` no longer checks the plan critic's model (advisory, never failed); the reviewer's merge gate accepts any Sonnet version (`--expect claude-sonnet-`, a prefix), so a new Sonnet release doesn't stop merges · [[code-review]], [[reviewer-model]], [[2026-12-03-assess-issue-readiness-on-pick]] · #327

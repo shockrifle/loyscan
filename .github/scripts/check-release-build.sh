@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks the release build's version scheme and signing (#74) through what Gradle resolves and what it builds, as a
-# release would. Run from the repo root: on CI (tests.yml, "Release build"), and locally in Git Bash.
+# Checks the release build's version scheme and signing (#74), and the built APK's ID, name and version (#322), through
+# what Gradle resolves and what it builds, as a release would. Run from the repo root: on CI (tests.yml, "Release build"), and locally in Git Bash.
 # wiki/workflows/release.md
 set -euo pipefail
 
@@ -40,6 +40,32 @@ expect_rejected 1.100.0
 expect_rejected 1.0.100
 expect_rejected 01.0.0
 
+# Blank Gradle properties, so a developer's own ~/.gradle/gradle.properties upload key can't stand in for these.
+blank=(-Ployscan.upload.storeFile= -Ployscan.upload.storePassword= -Ployscan.upload.keyAlias=)
+
+# ── The built release: its app ID, name and version, as Android reads them from the APK (#322) ──────────────────────
+# Built without an upload key (this runs before the signing checks set LOYSCAN_UPLOAD_*), so the APK is unsigned,
+# which aapt2 reads all the same. On CI the job's assembleRelease step has built it already.
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+if [[ -z "$sdk" && -f local.properties ]]; then  # sdk.dir=C\:\\Users\\… on Windows
+  sdk=$(sed -n 's/^sdk\.dir=//p' local.properties | tr -d '\r' | sed -e 's/\\:/:/g' -e 's/\\\\/\//g')
+fi
+aapt2=""
+for tool in "$sdk"/build-tools/*/aapt2 "$sdk"/build-tools/*/aapt2.exe; do [[ -x "$tool" ]] && aapt2="$tool"; done
+[[ -n "$aapt2" ]] || fail "no aapt2 under the SDK's build-tools (ANDROID_HOME, ANDROID_SDK_ROOT or local.properties' sdk.dir)"
+env -u LOYSCAN_UPLOAD_STORE_FILE -u LOYSCAN_UPLOAD_STORE_PASSWORD -u LOYSCAN_UPLOAD_KEY_ALIAS \
+  ./gradlew -q assembleRelease "${blank[@]}" || fail "assembleRelease failed"
+apk=app/build/outputs/apk/release/app-release-unsigned.apk
+[[ -f "$apk" ]] || fail "assembleRelease made no $apk"
+badging=$("$aapt2" dump badging "$apk" | tr -d '\r') || fail "aapt2 can't read $apk"
+grep -q "^package: name='app.bdaniel.loyscan' " <<<"$badging" ||
+  fail "the release's app ID isn't app.bdaniel.loyscan: $(grep '^package:' <<<"$badging")"
+grep -q " versionName='$declared' " <<<"$badging" ||
+  fail "the release's versionName isn't $declared: $(grep '^package:' <<<"$badging")"
+grep -qx "application-label:'LoyScan'" <<<"$badging" ||
+  fail "the release isn't named LoyScan: $(grep '^application-label:' <<<"$badging")"
+pass "the release APK is app.bdaniel.loyscan, named LoyScan, version $declared"
+
 # ── Signing: bundleRelease signs with the upload key from LOYSCAN_UPLOAD_* (#74) ─────────────────────────────────────
 # A throwaway key, made the way the release-signing wizard makes the real one: PKCS12, one password for the store and
 # the key (PKCS12 ignores a separate key password). The passwords are markers no log may contain.
@@ -54,9 +80,6 @@ keytool -genkeypair -keystore "$store_file" -storetype PKCS12 -alias upload -key
 fingerprint() { sed -n 's/^[[:space:]]*SHA256: //p' | head -n1 | tr -d '\r'; }
 expected=$(keytool -list -v -keystore "$store_file" -storepass:env LOYSCAN_UPLOAD_STORE_PASSWORD | fingerprint)
 [[ -n "$expected" ]] || fail "couldn't read the throwaway key's fingerprint"
-
-# Blank Gradle properties, so a developer's own ~/.gradle/gradle.properties upload key can't stand in for these.
-blank=(-Ployscan.upload.storeFile= -Ployscan.upload.storePassword= -Ployscan.upload.keyAlias=)
 
 # Half set up (no key alias): the build stops, names what's missing, and prints no password.
 export LOYSCAN_UPLOAD_STORE_FILE="$store_file"
