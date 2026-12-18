@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-18 · Recorded why the app ID comes from the project's own domain, the runbook for moving cards off an old install, and `OldAppIdTest` joining the wiki-only CI step · [[2026-12-18-app-id-from-our-own-domain]], [[move-cards-to-a-new-install]], [[android-app]], [[ci]], [[2026-11-23-ci-run-trims]], [[2026-11-30-gate-the-head]], [[tdd]], [[index]] · #323
 - 2026-12-18 · The package, app ID and Room schema folder moved to `app.bdaniel.loyscan`; every page naming a source path, a package or an `adb` target now names the new one · pages naming code paths ([[architecture]], [[tdd]], [[android-app]], [[build-and-run]], [[reset-local-database]], decisions, features) · #323
 - 2026-12-17 · `JAVA_HOME` in Claude Code's local settings is optional, not required: without it Gradle uses the `java` on the `PATH` · [[build-and-run]], root `CLAUDE.md` · user request
 - 2026-12-17 · `/next-task` and `/dependency-pr` stop the running CI watch before a push replaces the PR's head, so the cancelled run doesn't wake the session · [[code-review]] · user request

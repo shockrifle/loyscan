@@ -1,12 +1,13 @@
 package app.bdaniel.loyscan
 
+import app.bdaniel.loyscan.testing.REPO_ROOT
+import app.bdaniel.loyscan.testing.TRACKED_FILES
 import app.bdaniel.loyscan.testing.lineCitations
 import app.bdaniel.loyscan.testing.repoPaths
 import app.bdaniel.loyscan.testing.testMembers
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
-import java.util.concurrent.TimeUnit
 import org.junit.Test
 
 /**
@@ -172,14 +173,8 @@ class WikiReferencesTest {
     }
 
     private companion object {
-        val ROOT: File = File("..").canonicalFile
-
-        val TRACKED: List<String> by lazy {
-            val process = ProcessBuilder("git", "ls-files", "-z").directory(ROOT).start()
-            val output = process.inputStream.bufferedReader().readText()
-            check(process.waitFor(30, TimeUnit.SECONDS) && process.exitValue() == 0) { "git ls-files failed" }
-            output.split('\u0000').filter { it.isNotEmpty() && File(ROOT, it).isFile }
-        }
+        val ROOT: File = REPO_ROOT
+        val TRACKED: List<String> get() = TRACKED_FILES
         val TRACKED_SET: Set<String> by lazy { TRACKED.toSet() }
 
         val WIKI_PAGES: List<String> by lazy {

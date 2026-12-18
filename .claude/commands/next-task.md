@@ -74,7 +74,7 @@ them with AskUserQuestion: the recommended one first, each with a one-line reaso
   reason, then make it pass. Run Gradle as root `CLAUDE.md` says ("Running Gradle as an agent").
 - Commit on the branch: one focused commit per logical change, the repo's message style, wiki updates and the
   `wiki/_log.md` line in the same commit as the code. Before each commit, run that commit's own test classes
-  (`--tests`), plus `WikiReferencesTest` and `PublicSafeRepoTest` when it touches the wiki: each commit compiles and
+  (`--tests`), plus `WikiReferencesTest`, `PublicSafeRepoTest` and `OldAppIdTest` when it touches the wiki: each commit compiles and
   its tests pass. The PR's head passes the full gate (`wiki/decisions/2026-11-30-gate-the-head.md`). The commit that
   completes the issue says `Fixes #<n>`; earlier ones and a partial slice say `Refs #<n>`.
 - Once the last commit is in, before the first push: the gate (root `CLAUDE.md`) and `./gradlew assembleDebug` pass

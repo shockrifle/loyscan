@@ -4,14 +4,16 @@
 # Env: EVENT (github.event_name), REPO (owner/name), GITHUB_OUTPUT, and GH_TOKEN for the API.
 # Writes to $GITHUB_OUTPUT:
 #   run=true|false   whether the gate runs
-#   wiki=true|false  a wiki-only PR: run only the tests that read every wiki page (PublicSafeRepoTest, WikiReferencesTest)
+#   wiki=true|false  a wiki-only PR: run only the tests that read every wiki page (PublicSafeRepoTest, WikiReferencesTest,
+#                    OldAppIdTest)
 #   marker=true|false  pull_request only: whether a green run may record its tree as tested (the `test` job)
 #   tree=<sha>       HEAD's tree, which names that record
 # Anything unexpected (no base commit, an API error) gives run=true: a full run costs minutes, a wrong skip a check.
 set -euo pipefail
 
-# Wiki pages a test besides PublicSafeRepoTest and WikiReferencesTest reads (StoreListingTest, PrivacyPolicyTest): a
-# change to one runs the gate like code does. Those two read every wiki page, so a wiki-only PR still runs them.
+# Wiki pages a test besides PublicSafeRepoTest, WikiReferencesTest and OldAppIdTest reads (StoreListingTest,
+# PrivacyPolicyTest): a change to one runs the gate like code does. Those three read every wiki page, so a wiki-only PR
+# still runs them.
 tested_wiki='^wiki/integrations/google-play\.md$'
 # What the cache keys in tests.yml hash or are made by: setup-gradle's Gradle files, the wrapper, the version catalog,
 # and the workflow, scripts and local actions that form the keys. A PR changing one leaves master's entries stale
