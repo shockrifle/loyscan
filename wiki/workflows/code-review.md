@@ -67,7 +67,8 @@ Why it is set up this way:
   allowance, and high effort makes up some of the depth it lacks. If findings get noticeably shallower, use
   `opus`.
 - **Check the model from the API traffic, not from labels.** `/next-task` makes it a merge gate. Run [[reviewer-model]]
-  (`python -I .claude/scripts/reviewer_model.py <agent id> --expect claude-sonnet-5-5 --effort high`). It compares
+  (`python -I .claude/scripts/reviewer_model.py <agent id> --expect claude-sonnet- --effort high`). Any Sonnet version passes, so a
+  new one doesn't stop merges; Opus or Fable fails. It compares
   what each API request asked for (`params.model`, `params.output_config.effort`) with what answered
   (`message.model`, per message id) in the subagent's transcript (`~/.claude/projects/<project>/<session>/subagents/agent-<id>.jsonl`).
   Not proof of the model:
@@ -93,15 +94,15 @@ Why it is set up this way:
   than as the planning session would fill it in. Its model isn't checked; the plan critic backs it up
   ([[2026-12-03-assess-issue-readiness-on-pick]]).
 - **The plan critic** is `.claude/agents/plan-critic.md`: its definition asks for Sonnet at high effort, and gives
-  it only Read, Glob and Grep, so it can't change anything. `/next-task` checks the model it really ran on with
-  [[reviewer-model]] and reports a mismatch, without blocking on it (not yet checked on a real run, 2026-11-09). Its prompt is the issue and the plan, nothing else, for the same reason as the
+  it only Read, Glob and Grep, so it can't change anything. Its model isn't checked: the check was advisory and every
+  run had passed it, so it was dropped on 2026-12-18; a wrong model costs a weaker critique, and the reviewer's model
+  is still a merge gate. Its prompt is the issue and the plan, nothing else, for the same reason as the
   reviewer's. It checks that every acceptance criterion has a test that can fail through a real seam ([[tdd]]), and
   checks the plan against [[architecture]], the wiki checklist and the open hacks and tech debt. The main
   session revises the plan, then shows the user the seams and the findings it rejected. A wrong seam costs a
   rewrite once the code exists, which is why the user confirms the plan before implementation and isn't only
   told about it.
-- **`/next-task` stops its subagents when their work is over** (TaskStop): the assessor once it reports, the plan critic once its model is
-  checked, the reviewer once every merge gate has passed, before the merge. A subagent that starts a background task
+- **`/next-task` stops its subagents when their work is over** (TaskStop): the assessor once it reports, the plan critic once it reports, the reviewer once every merge gate has passed, before the merge. A subagent that starts a background task
   of its own (a gate run, a CI watch) otherwise stays alive after handing back its report; on #181 the reviewer kept
   running after the merge until the user asked for it to be stopped (#207).
 

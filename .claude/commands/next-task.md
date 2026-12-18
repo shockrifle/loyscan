@@ -59,9 +59,7 @@ them with AskUserQuestion: the recommended one first, each with a one-line reaso
   splits into commits.
 - **Plan critic.** Spawn the `plan-critic` agent (Agent tool, `subagent_type: "plan-critic"`; its definition in
   `.claude/agents/plan-critic.md` sets the model and its read-only tools). Its prompt is the issue (title, body,
-  comments) and the plan, verbatim, and nothing else. Check which model really answered
-  (`python -I .claude/scripts/reviewer_model.py <agent id> --expect claude-sonnet-5-5 --effort high`) and tell
-  me if it isn't Sonnet at high effort; it is not a gate. Then stop it (TaskStop with its agent ID): its report is
+  comments) and the plan, verbatim, and nothing else. Once it reports, stop it (TaskStop with its agent ID): its report is
   its whole job, and a background task of its own would keep it running. Work through its findings: revise the
   plan for the ones that hold; for the ones you reject, keep a one-line reason.
 - Show me the revised plan in a few lines, with the seam of every test, plus the critic's findings you rejected
@@ -143,7 +141,7 @@ me what is still open.
 Gates, all required:
 - the reviewer's last round has no blocker or major findings (or I accepted the ones that remain)
 - the reviewer really ran on Sonnet at high effort
-  (`python -I .claude/scripts/reviewer_model.py <agent id> --expect claude-sonnet-5-5 --effort high` exits 0; if
+  (`python -I .claude/scripts/reviewer_model.py <agent id> --expect claude-sonnet- --effort high` exits 0; if
   not, stop and show me its output)
 - the full gate and `./gradlew assembleDebug` passed locally before the first push (step 3), and the working tree
   is clean; no local rerun
