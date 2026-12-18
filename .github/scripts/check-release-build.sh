@@ -50,8 +50,11 @@ sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [[ -z "$sdk" && -f local.properties ]]; then  # sdk.dir=C\:\\Users\\… on Windows
   sdk=$(sed -n 's/^sdk\.dir=//p' local.properties | tr -d '\r' | sed -e 's/\\:/:/g' -e 's/\\\\/\//g')
 fi
+# The newest build-tools by version, not by name: 9.0.0 sorts after 36.0.0 as text.
 aapt2=""
-for tool in "$sdk"/build-tools/*/aapt2 "$sdk"/build-tools/*/aapt2.exe; do [[ -x "$tool" ]] && aapt2="$tool"; done
+while IFS= read -r version; do
+  for tool in "$sdk/build-tools/$version/aapt2" "$sdk/build-tools/$version/aapt2.exe"; do [[ -x "$tool" ]] && aapt2="$tool"; done
+done < <(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort -V)
 [[ -n "$aapt2" ]] || fail "no aapt2 under the SDK's build-tools (ANDROID_HOME, ANDROID_SDK_ROOT or local.properties' sdk.dir)"
 env -u LOYSCAN_UPLOAD_STORE_FILE -u LOYSCAN_UPLOAD_STORE_PASSWORD -u LOYSCAN_UPLOAD_KEY_ALIAS \
   ./gradlew -q assembleRelease "${blank[@]}" || fail "assembleRelease failed"
