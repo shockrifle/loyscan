@@ -49,6 +49,10 @@ own consumer rules: Room, Hilt, kotlinx.serialization, Coil, CameraX, Glance, an
   under R8. The picture is drawn with the platform's graphics and shared through the app's own FileProvider:
   [[zxing-cpp]] → Quirks, [[tdd]].)*
 
+  *(Update 2026-12-18, #325: the share names `ShareActivity`, since the "Set as store logo" alias made a package-only
+  share open Android's resolver: [[2026-12-18-smoke-share-hit-the-resolver]]. #323 added a third test, the smoke app's
+  own ID.)*
+
   Run it with `./gradlew connectedSmokeAndroidTest` ([[build-and-run]]). The run uninstalls the smoke app
   afterwards.
 - **App rules** (`app/proguard-rules.pro`): one, `-keepnames enum app.bdaniel.loyscan.domain.BarcodeFormat`.
