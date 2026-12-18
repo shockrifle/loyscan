@@ -55,8 +55,8 @@ Back presses from the last screen until LoyScan left the screen; stacks from `du
 | **A second share (chooser) over one left open** | own task; Back to the sender | 2 | — | device only |
 | **`NEW_TASK`-only share (adb) over one left open** | own task | — | stacked on the open share's flow | device only |
 
-After the fix, the share task showed as `I=com.bdaniel.loyscan/.ShareActivity` (no affinity) beside the main task's
-`A=…:com.bdaniel.loyscan`. Shares started from the adb shell have no sender task, so Back from their root falls
+After the fix, the share task showed as `I=app.bdaniel.loyscan/.ShareActivity` (no affinity) beside the main task's
+`A=…:app.bdaniel.loyscan`. Shares started from the adb shell have no sender task, so Back from their root falls
 through to whatever task is below, another share task included; a real share returns to its sender.
 
 Seen, not changed: "Find a logo online" opens Chrome in Chrome's own task, and Back from it returns to LoyScan's logo

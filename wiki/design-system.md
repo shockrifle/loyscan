@@ -2,7 +2,7 @@
 
 The shared values the screens and the widget are built from (#108): a spacing scale, the theme's shapes, and one
 shape for the card. Why they look like this: [[2026-11-12-design-tokens-and-card-shape]]. Code:
-`app/src/main/java/com/bdaniel/loyscan/ui/theme/Spacing.kt` and `Shapes.kt`, pinned by `ui/theme/ThemeTest`.
+`app/src/main/java/app/bdaniel/loyscan/ui/theme/Spacing.kt` and `Shapes.kt`, pinned by `ui/theme/ThemeTest`.
 
 ## Spacing
 

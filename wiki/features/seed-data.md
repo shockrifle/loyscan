@@ -3,7 +3,7 @@
 **Removed 2026-10-22** ([#55](https://github.com/shockrifle/loyscan/issues/55)). A new database, in debug and release
 builds alike, holds the catalogue stores ([[store-catalogue]]) and no cards. Cards come only from the add-card flow
 ([[add-card]]); they are edited and deleted from the card's detail screen ([[edit-card]], [[card-detail]]). Test:
-`DatabaseModuleTest.aNewDatabase_holdsTheCatalogueStores_andNoCards` (`app/src/test/java/com/bdaniel/loyscan/di/`),
+`DatabaseModuleTest.aNewDatabase_holdsTheCatalogueStores_andNoCards` (`app/src/test/java/app/bdaniel/loyscan/di/`),
 which builds the database as the app does.
 
 ## What it was

@@ -1,7 +1,7 @@
 # Test backup and device-to-device transfer on one phone
 
 Checks what Android's backup actually carries for LoyScan, on a single phone, without touching the user's own install
-or cards. It uses the `smoke` build (`com.bdaniel.loyscan.smoke`, same backup rules, separate data; [[build-and-run]])
+or cards. It uses the `smoke` build (`app.bdaniel.loyscan.smoke`, same backup rules, separate data; [[build-and-run]])
 and the platform's local backup transport, which can pretend to be a device-to-device (D2D) transfer. First run
 2026-11-12 for #71/#104; the result is in [[2026-11-05-no-cloud-backup-in-v1]] → Consequences. The opt-in Google backup
 ([[google-backup]]) was checked the same way on 2026-12-17, results below.
@@ -9,7 +9,7 @@ and the platform's local backup transport, which can pretend to be a device-to-d
 ## Steps
 
 ```sh
-P=com.bdaniel.loyscan.smoke
+P=app.bdaniel.loyscan.smoke
 ./gradlew installSmoke                      # then add a card with a photo and change the sort order in the app
 adb shell bmgr transport                    # note the selected transport (the one marked *) to put back later
 adb shell settings put secure backup_local_transport_parameters is_device_transfer=true   # omit for a cloud-mode run

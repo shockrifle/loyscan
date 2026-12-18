@@ -6,7 +6,7 @@ card's list label, no photo yet; since #181 (2026-11-24) a tile shows its store'
 (2026-11-26) the card's front photo when the card says so ([[card-photos]]). One runtime surface alongside the
 [[android-app]] activity.
 
-All paths are under `app/src/main/java/com/bdaniel/loyscan/` unless written in full.
+All paths are under `app/src/main/java/app/bdaniel/loyscan/` unless written in full.
 
 ## What it shows
 
@@ -286,7 +286,7 @@ Glance's `@layout/glance_default_loading_layout` as the initial layout). Glance 
   `CardForm` or another card's screen, in a new entry, and Back lands on the list; for the card on top it keeps the
   same entry and back stack (#213).
 
-The `com.bdaniel.loyscan.widget.glance` package (`CardWidget`, `CardWidgetReceiver`, `GlanceCardWidgetRefresher`,
+The `app.bdaniel.loyscan.widget.glance` package (`CardWidget`, `CardWidgetReceiver`, `GlanceCardWidgetRefresher`,
 `WidgetPicturesModule`) is
 Glance/AppWidget glue that runs only on a real home screen — the `provideGlance` wiring, the system receiver and the
 `updateAll`/`getGlanceIds` calls — so the package is excluded from the coverage gate, like the theme and the icons;

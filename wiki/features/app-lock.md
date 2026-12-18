@@ -7,7 +7,7 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
 [#20](https://github.com/shockrifle/loyscan/issues/20), delivered in slices. The choices and why:
 [[2026-12-04-app-lock]].
 
-**Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
+**Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `MainActivity.kt`: `setContent` puts the whole app (`SharedTransitionLayout { AppNavigation(…) }`) inside
   `AppLockGate`; `onStart` / `onStop` report to the activity's `AppLockViewModel`, with whether the phone can
   authenticate and whether the stop is a rotation's (`isChangingConfigurations`). `ShareActivity` inherits all of it,

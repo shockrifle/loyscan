@@ -4,7 +4,7 @@ The user exports every card to one archive file they save where they like, and i
 phone, offline (#19). The format and the import rules, and why: [[2026-12-03-card-backup-archive]]. Issue
 [#19](https://github.com/shockrifle/loyscan/issues/19).
 
-**Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
+**Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `SettingsScreen.kt`: the "Export cards" and "Import cards" rows on [[settings]]. Each opens a system picker
   (`ui/BackupPickers.kt`: `rememberExportPicker`, `CreateDocument("application/zip")` with the suggested name
   `SettingsViewModel.exportFileName`, `loyscan-backup-<date>.zip` in the phone's time zone; `rememberImportPicker`,

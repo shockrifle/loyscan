@@ -28,7 +28,7 @@ draws the tile), the card screen's band, the store picker's badge and the home-s
   ([[database-schema-changes]]), read as `Store.logoTreatment` (`domain/LogoTreatment.kt`). They belong to the user: the
   catalogue sync never writes them ([[store-catalogue]]); a new logo replaces them with the contrast check's choice (slice 2; As is before it) and none resets them (`StoreDao.setLogoReturningDropped`);
   editing a custom store's colour keeps them. Setting the same logo again isn't a new logo and keeps them.
-- The pixels are changed in pure functions, `inSingleColour` and `recoloured` (`app/src/main/java/com/bdaniel/loyscan/ui/LogoTreatments.kt`),
+- The pixels are changed in pure functions, `inSingleColour` and `recoloured` (`app/src/main/java/app/bdaniel/loyscan/ui/LogoTreatments.kt`),
   on the decoded bitmap: by a Coil `Transformation` (`LogoTreatmentTransformation`, in `StoreLogoImage`) on the three
   Compose surfaces, and after decoding in `WidgetPictures` for the widget. The logo file is never changed.
 - Single colour: every pixel in the tint, its opacity from its WCAG relative luminance. **Which end is solid follows the

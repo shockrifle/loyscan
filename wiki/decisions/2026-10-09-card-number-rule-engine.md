@@ -4,7 +4,7 @@
 
 A store's **card-number rule** says how the number printed on the card (the *core number*) becomes barcode
 content and a display string, and how scanned content maps back to a core number. Rules are data (JSON), read
-by a small pure-Kotlin engine in `app/src/main/java/com/bdaniel/loyscan/domain/cardnumber/`.
+by a small pure-Kotlin engine in `app/src/main/java/app/bdaniel/loyscan/domain/cardnumber/`.
 
 ## Context
 Some stores' barcodes don't encode the printed number verbatim: they add a fixed prefix, zero padding or a check
@@ -85,5 +85,5 @@ change as `libs.kotlinx.serialization.json`). This was the user's choice (2026-1
 - Adding an algorithm means adding a `CheckDigitAlgorithm` entry and its test vectors.
 - No real store rules exist yet. They arrive with the catalogue (#3), and each one gets its own unit test there.
   (Update 2026-11-25, wiki sweep: they came with #3; 22 of the 23 catalogue stores have a rule, [[store-catalogue]].)
-- Tests: `app/src/test/java/com/bdaniel/loyscan/domain/cardnumber/` — the first real JVM tests in the repo
+- Tests: `app/src/test/java/app/bdaniel/loyscan/domain/cardnumber/` — the first real JVM tests in the repo
   ([[no-automated-tests]]).

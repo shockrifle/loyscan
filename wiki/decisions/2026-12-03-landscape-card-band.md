@@ -20,7 +20,7 @@ didn't fit below it: the barcode and the number needed a scroll.
 
 ## Decision
 
-a), chosen by the owner while planning #234 (2026-12-03). `StoreBand` in `app/src/main/java/com/bdaniel/loyscan/DetailScreen.kt`
+a), chosen by the owner while planning #234 (2026-12-03). `StoreBand` in `app/src/main/java/app/bdaniel/loyscan/DetailScreen.kt`
 takes `slim = isPhoneInLandscape()` (`ui/ScreenEffects.kt`): a screen under 600dp at its smallest width, in landscape
 orientation. Then the band is the status bar plus the 48dp row, and the logo or initials are `SLIM_BAND_LOGO_HEIGHT`
 (40dp) tall, centred in the row between the same insets as in portrait.

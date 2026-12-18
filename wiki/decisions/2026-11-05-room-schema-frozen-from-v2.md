@@ -24,9 +24,9 @@ schema change. The 2026-11-03 install crash was this failure ([[android-app]] â†
 ## Decision
 - `AppDatabase.VERSION` (a `const`, used in `@Database`) and `AppDatabase.MIGRATIONS` (hand-written `Migration`s;
   `@AutoMigration`s go in `@Database` instead) are in
-  `app/src/main/java/com/bdaniel/loyscan/data/local/db/AppDatabase.kt`. `DatabaseModule.provideAppDatabase` adds
+  `app/src/main/java/app/bdaniel/loyscan/data/local/db/AppDatabase.kt`. `DatabaseModule.provideAppDatabase` adds
   `MIGRATIONS` and no fallback.
-- `FrozenSchemaTest` (`app/src/test/java/com/bdaniel/loyscan/data/local/db/FrozenSchemaTest.kt`) maps every version
+- `FrozenSchemaTest` (`app/src/test/java/app/bdaniel/loyscan/data/local/db/FrozenSchemaTest.kt`) maps every version
   from `FIRST_RELEASED_VERSION = 2` up to `VERSION` to its `identityHash`, and checks the exported JSON still has that
   hash. KSP rewrites the JSON from the entities on every build, so an entity change without a bump fails here, locally
   and on CI. A bump fails until its hash is pinned.

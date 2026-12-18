@@ -21,11 +21,11 @@ left an opt-in to #24. The owner settled the open points on 2026-12-16 and chose
   hidden `backup_enabled` setting, which has no public API.
 
 ## Decision
-- `LoyScanBackupAgent` (`app/src/main/java/com/bdaniel/loyscan/data/backup/LoyScanBackupAgent.kt`) reads the transport's
+- `LoyScanBackupAgent` (`app/src/main/java/app/bdaniel/loyscan/data/backup/LoyScanBackupAgent.kt`) reads the transport's
   flags. A device-to-device transfer gets the platform's default, everything. The cloud gets nothing, the planned files,
   or the one file that replaces the copy, by the stored choice (`CloudBackup`: never on, on, turned off;
   [[2026-10-28-datastore-for-user-preferences]]). A choice that can't be read counts as never on.
-- `CloudBackupFiles` (`app/src/main/java/com/bdaniel/loyscan/data/backup/CloudBackupFiles.kt`) plans the files: the
+- `CloudBackupFiles` (`app/src/main/java/app/bdaniel/loyscan/data/backup/CloudBackupFiles.kt`) plans the files: the
   database and the settings always, then logos, then photos by their card's last use, each while it fits. A file costs its
   size in 512-byte blocks and three more for its headers; 256 KB stay free for what Android adds.
 - `data_extraction_rules.xml` (Android 12+) lets `<cloud-backup>` have `database` and `file`. The agent's own

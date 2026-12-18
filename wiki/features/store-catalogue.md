@@ -9,7 +9,7 @@ researched again on 2026-11-12 and the answer kept: [[2026-11-12-no-bundled-stor
 ## Entry points
 
 - **Format and validation:** `CatalogueEntry` and `StoreCatalogue.parse`
-  (`app/src/main/java/com/bdaniel/loyscan/domain/catalogue/StoreCatalogue.kt`). The file is a JSON array, and
+  (`app/src/main/java/app/bdaniel/loyscan/domain/catalogue/StoreCatalogue.kt`). The file is a JSON array, and
   parsing is strict:
   - unknown keys, unknown enum values and duplicate ids throw;
   - the id must be a country-prefixed slug (`hu-ikea-family`) whose country is in `countryCodes`;
@@ -19,7 +19,7 @@ researched again on 2026-11-12 and the answer kept: [[2026-11-12-no-bundled-stor
   - `frequentlyAdded` is optional (`false` by default): `true` offers the store first in the store picker to a user
     in one of its `countryCodes` ([[2026-10-30-frequently-added-stores]], [[add-card]]).
 - **Loading:** `CatalogueDatabaseCallback.onOpen`
-  (`app/src/main/java/com/bdaniel/loyscan/data/local/db/CatalogueDatabaseCallback.kt`), registered first in
+  (`app/src/main/java/app/bdaniel/loyscan/data/local/db/CatalogueDatabaseCallback.kt`), registered first in
   `DatabaseModule.provideAppDatabase`. `CatalogueEntry.toStoreEntity` (`data/mapper/CatalogueMapper.kt`) builds the
   row (`logo = null`, `isCustom = false`).
 - **Raw rows:** callbacks get a `SupportSQLiteDatabase`, not DAOs, so they write `StoreEntity.toContentValues()` /

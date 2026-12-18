@@ -3,11 +3,11 @@
 The start destination: a top bar titled "My Cards" with a Sort menu and a Settings icon, a search field, and a 2-column grid of card
 tiles, one per row in `loyalty_cards`, live-updating from Room. Sort, search and multi-select: #7.
 
-**Entry points:** `CardListScreen` and `CardItem` in `app/src/main/java/com/bdaniel/loyscan/CardListScreen.kt`, the tile's face
-(`CardTileFace`, shared with the store's logo preview, #192) in `app/src/main/java/com/bdaniel/loyscan/ui/CardTileFace.kt`;
-`CardListViewModel` (`app/src/main/java/com/bdaniel/loyscan/CardListViewModel.kt`); sort and search in
-`app/src/main/java/com/bdaniel/loyscan/domain/CardSearch.kt`; route `CardList`
-(`app/src/main/java/com/bdaniel/loyscan/Navigation.kt`).
+**Entry points:** `CardListScreen` and `CardItem` in `app/src/main/java/app/bdaniel/loyscan/CardListScreen.kt`, the tile's face
+(`CardTileFace`, shared with the store's logo preview, #192) in `app/src/main/java/app/bdaniel/loyscan/ui/CardTileFace.kt`;
+`CardListViewModel` (`app/src/main/java/app/bdaniel/loyscan/CardListViewModel.kt`); sort and search in
+`app/src/main/java/app/bdaniel/loyscan/domain/CardSearch.kt`; route `CardList`
+(`app/src/main/java/app/bdaniel/loyscan/Navigation.kt`).
 
 ## Behavior
 

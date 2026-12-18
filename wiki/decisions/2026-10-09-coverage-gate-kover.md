@@ -22,15 +22,15 @@ The project is moving to test-first work (#13). Without a number, untested code 
   - `./gradlew koverVerifyDebug` checks the minimum. Plain `./gradlew check` runs it too, through the total
     `koverVerify`.
 - **Excluded**, because there is no logic to test or it is generated code:
-  - `com.bdaniel.loyscan.ui.theme` and its sub-packages, which includes the icon vectors in `Icons.kt`.
-  - The `com.bdaniel.loyscan.widget.glance` package: Glance/AppWidget glue that runs only on a real home screen
+  - `app.bdaniel.loyscan.ui.theme` and its sub-packages, which includes the icon vectors in `Icons.kt`.
+  - The `app.bdaniel.loyscan.widget.glance` package: Glance/AppWidget glue that runs only on a real home screen
     (the `provideGlance` wiring, the system receiver, and the refresher's `updateAll`/`getGlanceIds`). The logic it
-    drives is tested — `toWidgetTiles`, `CardWidgetContent` and `CardWidgetUpdater` in `com.bdaniel.loyscan.widget`
+    drives is tested — `toWidgetTiles`, `CardWidgetContent` and `CardWidgetUpdater` in `app.bdaniel.loyscan.widget`
     ([[card-widget]], #11, 2026-11-04). A `packages(…)` exclude, because Kover's class-name patterns proved
     unreliable for these classes while the package filter is exact.
-  - `com.bdaniel.loyscan.lock.BiometricAuthenticator`: the app lock's AndroidX Biometric prompt, which only a real phone
+  - `app.bdaniel.loyscan.lock.BiometricAuthenticator`: the app lock's AndroidX Biometric prompt, which only a real phone
     shows. What it asks for and how it reads the phone's answer (`promptInfo`, `canAuthenticate` in
-    `app/src/main/java/com/bdaniel/loyscan/lock/Authenticator.kt`) are tested ([[2026-12-04-app-lock]], #20, 2026-12-04).
+    `app/src/main/java/app/bdaniel/loyscan/lock/Authenticator.kt`) are tested ([[2026-12-04-app-lock]], #20, 2026-12-04).
   - Functions annotated `@Preview`.
   - Hilt/Dagger output: `*_Factory`, `*Module_*Factory`, `*.Hilt_*`, `*_MembersInjector`, `*_HiltModules*`,
     component classes.

@@ -5,7 +5,7 @@ against the store's rule as when adding it, its note (#9), its photos ([[card-ph
 the edit and opens the card again. Issue [#8](https://github.com/shockrifle/loyscan/issues/8): editing the label,
 number and store of one card. Deleting a card is on [[card-detail]].
 
-**Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
+**Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `DetailScreen.kt`: the Edit icon → `DetailDirections.toEdit(cardId, storeId)` → `CardForm(storeId, cardId = cardId)`
   (`Navigation.kt`). The icon is disabled until the card has loaded.
 - `CardListScreen.kt`: Edit in the `SelectionBar` → `CardListDirections.toEditCard(id, storeId)` → the same route, over the list.

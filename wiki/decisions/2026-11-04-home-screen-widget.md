@@ -43,10 +43,10 @@ intent `MainActivity` reads, not through URI deep links (the share flow, [[add-c
 
 ## Consequences
 
-- The irreducible Glance/AppWidget glue lives in the `com.bdaniel.loyscan.widget.glance` package (`CardWidget`'s
+- The irreducible Glance/AppWidget glue lives in the `app.bdaniel.loyscan.widget.glance` package (`CardWidget`'s
   `provideGlance` wiring, `CardWidgetReceiver`, `GlanceCardWidgetRefresher`), runs only on a real home screen, and is
   excluded from coverage by package, like the theme and icons. All logic (`toWidgetTiles`, the colour helpers, the
-  live-update trigger, the intent, the navigation) stays in `com.bdaniel.loyscan.widget` and is tested.
+  live-update trigger, the intent, the navigation) stays in `app.bdaniel.loyscan.widget` and is tested.
 - **Staying in step with the cards** needs an explicit trigger, because Glance renders a snapshot and stops
   following a `Flow` once its session ends. `CardWidgetUpdater.ensureObserving()` observes the tiles and calls
   `updateAll` on a change; it is (idempotently) started both from the Application and from the receiver's `onUpdate`,

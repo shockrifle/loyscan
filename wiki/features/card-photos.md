@@ -3,7 +3,7 @@
 A card can carry photos of the physical card, front and back (#10). They are copied into app-private storage and
 deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private-files]].
 
-**Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
+**Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `data/photos/CardPhotos.kt`: `CardPhotos` (`stage(uri)`, `stageLogo(uri)` for a store's logo, which takes an SVG too
   ([[androidsvg]], #211), `stagePhoto(name)`, `crop(name, crop)`, `delete(names)`, `newCapture()`),
   implemented by `FileCardPhotos` over `files/card_photos/` (`di/CardPhotosModule.kt`, which hands a capture to the
@@ -136,7 +136,7 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
 - **On the list** ([[card-list]]): with "Show photo on My Cards" on, the front photo is the card's tile, with the label
   on a dark scrim; with it off (the default), the tile shows the store's logo, else the initials; a card with only
   a back photo, or a front photo that can't be loaded, shows its store's logo ([[store-logo]]), else the initials
-  (`CardTileFace` in `app/src/main/java/com/bdaniel/loyscan/ui/CardTileFace.kt`).
+  (`CardTileFace` in `app/src/main/java/app/bdaniel/loyscan/ui/CardTileFace.kt`).
 - **On the widget** ([[card-widget]], #185): with "Show photo on widget" on, the front photo fills the card's widget
   tile, cut to the tile's shape around its middle, with the label on the widget's scrim; with it off, or a photo that
   can't be read, the tile shows the store's logo, else the initials (`WidgetPictures`, `CardWidgetContent`).

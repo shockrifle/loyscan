@@ -11,16 +11,16 @@ Catalogue changes don't need a reset: they apply on the next open ([[store-catal
 
 ```sh
 # 1. Wipe app data (DB, prefs, cache). The next launch recreates loyscan.db with the catalogue stores only.
-adb shell pm clear com.bdaniel.loyscan
+adb shell pm clear app.bdaniel.loyscan
 
 # 2. Relaunch
-adb shell am start -n com.bdaniel.loyscan/.MainActivity
+adb shell am start -n app.bdaniel.loyscan/.MainActivity
 
 # 3. If the app crashes on open, look for the catalogue load failure ("Loading the store catalogue failed")
 adb logcat -d | grep -iE "sqlite|room|loyscan|catalogue" | tail -50
 ```
 
-Alternative: uninstall (`adb uninstall com.bdaniel.loyscan`), then `./gradlew installDebug`.
+Alternative: uninstall (`adb uninstall app.bdaniel.loyscan`), then `./gradlew installDebug`.
 
 **Caution:** with "Back up to Google" on ([[google-backup]], #24), a *cloud* restore brings `loyscan.db` back on a reinstall;
 without it nothing is in the cloud ([[2026-11-05-no-cloud-backup-in-v1]]; before #71 an unasked one crashed a first install

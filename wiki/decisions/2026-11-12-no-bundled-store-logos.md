@@ -15,7 +15,7 @@ for the current text.
 - Logos would make cards easier to recognise. The 2026-10-13 decision left them out because they are trademarks,
   and #109 asked whether bundling them is safe, especially with the repo going public (#107).
 - The app already lets the user's own front card photo replace the tile (`CardItem` and
-  `CARD_TILE_PHOTO_TAG` in `app/src/main/java/com/bdaniel/loyscan/CardListScreen.kt`, [[card-photos]]). That is a photo of the whole card, not a
+  `CARD_TILE_PHOTO_TAG` in `app/src/main/java/app/bdaniel/loyscan/CardListScreen.kt`, [[card-photos]]). That is a photo of the whole card, not a
   cropped logo.
 
 ## Findings
@@ -102,7 +102,7 @@ whenever a catalogue store is added. Checked 2026-11-12; "none found" means not 
 
 ## Decision
 - **No bundled or fetched logos.** Catalogue stores keep `logo = null`
-  (`app/src/main/java/com/bdaniel/loyscan/data/mapper/CatalogueMapper.kt`). Logos are not added on the strength of a
+  (`app/src/main/java/app/bdaniel/loyscan/data/mapper/CatalogueMapper.kt`). Logos are not added on the strength of a
   press kit; a press kit's "editorial use" is not permission for an app.
 - **Names and brand colours stay**, as referential use: they identify which retailer's card it is.
 - **A non-affiliation note is required before the first release**, in the app

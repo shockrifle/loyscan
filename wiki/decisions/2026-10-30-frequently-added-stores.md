@@ -26,7 +26,7 @@ knows what other users add, and the catalogue ([[store-catalogue]]) has only Hun
 - A catalogue entry has `frequentlyAdded` (default `false`), stored in the `stores` column of the same name and on
   `Store`. Custom stores are never frequently added. Which stores carry it is an editorial pick (product choice,
   2026-10-30), listed on [[store-catalogue]].
-- The country is `UserCountry.code()`: `DeviceUserCountry` (`app/src/main/java/com/bdaniel/loyscan/data/device/UserCountry.kt`)
+- The country is `UserCountry.code()`: `DeviceUserCountry` (`app/src/main/java/app/bdaniel/loyscan/data/device/UserCountry.kt`)
   takes the first non-blank of `TelephonyManager.simCountryIso`, `networkCountryIso` and the configuration locale's
   country, upper-cased; `null` when all are blank. No permission is needed.
 - The picker shows the flagged stores whose `countryCodes` contain that country (`frequentlyAddedIn`), by name, under

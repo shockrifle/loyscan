@@ -4,7 +4,7 @@ An optional copy of everything in LoyScan in the user's own Google account, off 
 it, about once a day, and puts it back when LoyScan is installed again or on a new phone. The choices and why:
 [[2026-12-16-opt-in-google-backup]]. A backup to a file the user keeps is [[backup-and-restore]].
 
-**Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
+**Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `data/backup/LoyScanBackupAgent.kt`: what Android runs for a backup; named in the manifest.
 - `data/backup/CloudBackupFiles.kt`: which files go, in what order, and how many photos don't fit.
 - The choice: `UserPreferencesRepository.cloudBackup` (`domain/CloudBackup.kt`); the agent reads its file with

@@ -43,7 +43,7 @@ a task of its own. Passages below that the amendment changes are marked *(supers
 
 `standard` launch mode (no `android:launchMode` on `MainActivity`, nor since #189 on `ShareActivity`). `onNewIntent` with a shared picture starts the same
 intent in a new LoyScan task (`NEW_TASK | MULTIPLE_TASK | NEW_DOCUMENT`, read grant passed on;
-`forwardToATaskOfItsOwn` in `app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`). Chosen by the product owner on
+`forwardToATaskOfItsOwn` in `app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`). Chosen by the product owner on
 2026-11-03 after the device check.
 
 ## Why

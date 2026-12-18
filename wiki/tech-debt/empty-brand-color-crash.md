@@ -2,10 +2,10 @@
 
 **Status:** Resolved 2026-10-09 (`12357a3`, #14) · **Issue:** [#14](https://github.com/shockrifle/loyscan/issues/14) · **Since:** 2025-12-12 (`45a33e1`) · **Where:**
 `DetailScreen`'s `Color(color.toColorInt())` and the header `Box` background / text color below it, in
-`app/src/main/java/com/bdaniel/loyscan/DetailScreen.kt` (as of `45a33e1`)
+`app/src/main/java/app/bdaniel/loyscan/DetailScreen.kt` (as of `45a33e1`)
 
 **Resolved:** both screens now parse with `String.toBrandColorOrNull()`
-(`app/src/main/java/com/bdaniel/loyscan/ui/BrandColor.kt`) and fall back to `surfaceVariant`. It was written test-first:
+(`app/src/main/java/app/bdaniel/loyscan/ui/BrandColor.kt`) and fall back to `surfaceVariant`. It was written test-first:
 `DetailScreenTest.emptyStoreColor_doesNotCrash` / `malformedStoreColor_doesNotCrash` and
 `CardListScreenTest.emptyOrMalformedStoreColor_doesNotCrash` (named `…BrandColor…` until brands became stores) failed before the fix, with `StringIndexOutOfBoundsException`
 for `""` and `IllegalArgumentException: Unknown color` for a malformed string. The list had the same bug for

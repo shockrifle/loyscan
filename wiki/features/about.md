@@ -6,13 +6,13 @@ and brand colours to say whose card a card is, so the note is required before th
 ([[2026-11-12-no-bundled-store-logos]]). Issue [#150](https://github.com/shockrifle/loyscan/issues/150). The Play
 listing's own note is #75.
 
-**Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
+**Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `SettingsScreen.kt`: the "About" row on [[settings]], → `SettingsDirections.toAbout` → `navigate(About)` while Settings is
-  current (`settingsDirections` in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`). Until #19 (2026-12-03) it was
+  current (`settingsDirections` in `app/src/main/java/app/bdaniel/loyscan/Navigation.kt`). Until #19 (2026-12-03) it was
   an Info (i) button in the card list's top bar.
 - `AboutScreen.kt`: the screen; route `About`, `AboutDirections.toBack` → `navigateUp()` while About is current
-  (`About` and `aboutDirections` in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`); registered in `AppNavigation`
-  (`app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`).
+  (`About` and `aboutDirections` in `app/src/main/java/app/bdaniel/loyscan/Navigation.kt`); registered in `AppNavigation`
+  (`app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`).
 
 ## Behavior
 

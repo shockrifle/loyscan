@@ -66,4 +66,4 @@ still leave doubt.
   `example.*`, GitHub noreply and `git@github.com`; on a file under `.claude/skills/` (or a generated wizard) that
   names no existing `LICENSE-*` file and isn't listed as own work; and on a `LICENSE` that isn't the GPL text.
   It can't see third-party prose pasted in or a name written out: those stay a review item.
-- The `com.bdaniel.loyscan` package id and the author name in commits are public.
+- The `app.bdaniel.loyscan` package id and the author name in commits are public.

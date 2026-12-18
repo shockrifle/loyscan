@@ -45,7 +45,7 @@ as the taller. The face stays aligned to the sizer's top and bottom, outside it.
   the widget can be made taller, and the narrowest one can still be as low as before. `CardWidgetInfoTest` checks only
   that a tile fits at the 110dp minimum width, as its test's name says; `WidgetLayoutTest` pins the 128dp.
 - The 120dp is written twice: `maxHeight` in the layout, which the home screen uses, and `SQUARE_TILES_UP_TO` in
-  `app/src/main/java/com/bdaniel/loyscan/widget/WidgetLayout.kt`, behind `widgetTileSize`. The render test guards the
+  `app/src/main/java/app/bdaniel/loyscan/widget/WidgetLayout.kt`, behind `widgetTileSize`. The render test guards the
   first (at a phone's density, a 121dp cap fails it), `WidgetLayoutTest` the second.
 - The columns can still be another width's, where a launcher shows a layout made for it.
 - Not checked on a device yet, nor before Android 12, where the render test doesn't run.

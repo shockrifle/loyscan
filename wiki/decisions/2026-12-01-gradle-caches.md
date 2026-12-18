@@ -21,7 +21,7 @@ and to make CI's parallel jobs ([[2026-12-01-parallel-ci-jobs]]) cheaper.
 
 ## Measurements
 
-Dev machine, 2026-12-01, `./gradlew testDebugUnitTest --tests com.bdaniel.loyscan.TestLoggingTest`. The modes ran
+Dev machine, 2026-12-01, `./gradlew testDebugUnitTest --tests app.bdaniel.loyscan.TestLoggingTest`. The modes ran
 interleaved, round by round, because the machine drifted by up to 40 % between back-to-back batches.
 
 Probe with command-line flags (before any file changed):

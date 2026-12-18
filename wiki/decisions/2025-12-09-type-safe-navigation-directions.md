@@ -12,7 +12,7 @@ passed into screens, with `DetailViewModel` reading `"cardId"` from `SavedStateH
   navigation 2.8.
 
 ## Decision
-- Routes are `@Serializable` types in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`: `object List`,
+- Routes are `@Serializable` types in `app/src/main/java/app/bdaniel/loyscan/Navigation.kt`: `object List`,
   `data class Detail(val cardId: Int, val color: String)`.
 - Each screen gets an `@Immutable` **Directions** data class of lambdas (`CardListDirections`, `DetailDirections`),
   built by a `NavController` extension (`cardListDirections()`, `detailDirections()`). Screens never see the

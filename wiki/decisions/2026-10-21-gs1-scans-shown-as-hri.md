@@ -15,7 +15,7 @@ recovers a printed number from the scan, the display number was the content itse
 
 ## Decision
 Option 3 (product choice, 2026-10-21) for scans whose format always holds GS1 data: `GS1_128` and the DataBars
-(`BarcodeFormat.isGs1`). `Gs1.humanReadable` (`app/src/main/java/com/bdaniel/loyscan/domain/Gs1.kt`) splits the
+(`BarcodeFormat.isGs1`). `Gs1.humanReadable` (`app/src/main/java/app/bdaniel/loyscan/domain/Gs1.kt`) splits the
 content into fields. Content it can't split, and content of other formats, falls back to option 1, so no control
 character reaches the screen. Storage is unchanged: the GS stays in `number`, and the barcode is drawn from it with
 FNC1 ([[zxing-core]] → Quirks).

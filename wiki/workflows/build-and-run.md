@@ -13,9 +13,9 @@ release and CI scripts are listed in [[scripts/_index|scripts]].
 export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"   # optional: Android Studio's JDK (25; CI uses 21)
 ./gradlew assembleDebug        # build (verified passing 2026-10-08 with JAVA_HOME as above)
 ./gradlew installDebug         # install on the connected device/emulator
-adb shell am start -n com.bdaniel.loyscan/.MainActivity
+adb shell am start -n app.bdaniel.loyscan/.MainActivity
 ./gradlew testDebugUnitTest                                          # every test, on the JVM
-./gradlew testDebugUnitTest --tests "com.bdaniel.loyscan.CardListViewModelTest"   # one class (wildcards work)
+./gradlew testDebugUnitTest --tests "app.bdaniel.loyscan.CardListViewModelTest"   # one class (wildcards work)
 ./gradlew koverHtmlReportDebug                                       # coverage report (also koverXmlReportDebug)
 ./gradlew koverVerifyDebug                                           # fail if line coverage is below the minimum
 ./gradlew lintDebug                                                  # lint; errors fail it, as on CI (#126)
@@ -111,7 +111,7 @@ tasks (Dependencies, below). HTML report:
 - **Last run.** 2026-11-12 on an ASUS Zenfone 10 (ASUS_AI2302), Android 15 (API 35): both tests passed with the
   phone set to Hungarian and again set to English (#139). Since #72 the test finds every text it taps by resource
   name, so the phone's language doesn't matter.
-- **How.** `./gradlew connectedSmokeAndroidTest`. The smoke app installs as `com.bdaniel.loyscan.smoke`, so a
+- **How.** `./gradlew connectedSmokeAndroidTest`. The smoke app installs as `app.bdaniel.loyscan.smoke`, so a
   phone's own LoyScan and its cards aren't touched, and it's uninstalled after the run.
 - **On failure.** The message lists the texts that were on screen, and a screenshot is left on the device:
   `adb pull /data/local/tmp/smoke-failure.png`. From Git Bash, prefix the command with `MSYS_NO_PATHCONV=1`, or it
@@ -130,7 +130,7 @@ for raising it: [[2026-10-09-coverage-gate-kover]].
 - Whole-app tests: `@HiltAndroidTest` + `@Config(application = HiltTestApplication::class)` with
   `createAndroidComposeRule<MainActivity>()` (`AppNavigationTest`). The Hilt rule must run first
   (`@get:Rule(order = 0)`). `InMemoryDatabaseModule` gives them an empty in-memory database to fill.
-- Shared helpers (fixture builders, fakes, `MainDispatcherRule`, `InMemoryDatabaseModule`, `TemporaryPreferencesModule`) are in `app/src/test/java/com/bdaniel/loyscan/testing/`.
+- Shared helpers (fixture builders, fakes, `MainDispatcherRule`, `InMemoryDatabaseModule`, `TemporaryPreferencesModule`) are in `app/src/test/java/app/bdaniel/loyscan/testing/`.
   How the code is made testable: [[architecture]] → Testing seams.
 
 ## Dependencies

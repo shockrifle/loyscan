@@ -1,12 +1,12 @@
 # Glossary
 
-Domain and codebase vocabulary. Paths are under `app/src/main/java/com/bdaniel/loyscan/` unless written in full.
+Domain and codebase vocabulary. Paths are under `app/src/main/java/app/bdaniel/loyscan/` unless written in full.
 Alphabetical.
 
 **AnimatedVisibilityScope** — Compose scope passed from each `composable<Route> { }` block (`this`) into a screen;
 required by `Modifier.sharedElement`. See [[card-transition]].
 
-**AppNavigation** — The `NavHost` composable, defined in `app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`, that maps routes to screens.
+**AppNavigation** — The `NavHost` composable, defined in `app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`, that maps routes to screens.
 
 **Backup archive** — The zip the Settings screen exports and imports (#19): `cards.json` (`ArchiveManifest`, versioned) and
 the photo and logo files. Its format and import rules: [[2026-12-03-card-backup-archive]]; the feature:
@@ -41,7 +41,7 @@ Also travels in the `Detail` route — see [[2025-12-12-brand-color-in-route]].
 ([[store-logo]], #151); never a URL, and no shipped store has one. `null` shows the store's name (or initials) on its
 colour. Loaded with Coil — [[coil-image-loading]].
 
-**Logo treatment** — `Store.logoTreatment` (`LogoTreatment` in `app/src/main/java/com/bdaniel/loyscan/domain/LogoTreatment.kt`):
+**Logo treatment** — `Store.logoTreatment` (`LogoTreatment` in `app/src/main/java/app/bdaniel/loyscan/domain/LogoTreatment.kt`):
 how a store's logo is drawn on its brand colour, chosen on the logo screen (#240, [[store-logo]],
 [[2026-11-26-logo-treatments]]). **As is** draws the file unchanged (null style, the default); **Single colour** draws
 it in one colour, each pixel's opacity from its brightness; **Recolour** draws the parts in (about) the brand colour in
@@ -50,7 +50,7 @@ in Single colour, by the contrast check. **Outline** draws a ring around the log
 more with the brand colour, with any style.
 
 **Catalogue store** — A store from the shipped catalogue `app/src/main/assets/catalogue/stores.json`
-(`CatalogueEntry` in `app/src/main/java/com/bdaniel/loyscan/domain/catalogue/StoreCatalogue.kt`): slug id like `hu-ikea-family`, shipped with no logo, `isCustom = false`. Its row is
+(`CatalogueEntry` in `app/src/main/java/app/bdaniel/loyscan/domain/catalogue/StoreCatalogue.kt`): slug id like `hu-ikea-family`, shipped with no logo, `isCustom = false`. Its row is
 rewritten from the catalogue on every DB open, except `logo`: the user may give it one, which the sync never touches
 (#151). See [[store-catalogue]].
 
@@ -63,7 +63,7 @@ See [[2026-10-09-card-number-rule-engine]].
 **Card number** — `LoyaltyCard.number`: the raw input, as typed or exactly as scanned (`scannedFormat` set).
 Barcode content and display number are derived from it on read ([[2026-10-12-data-model-v2]]).
 
-**CardList** — Navigation route `object CardList` (`app/src/main/java/com/bdaniel/loyscan/Navigation.kt`), the start destination: "My Cards".
+**CardList** — Navigation route `object CardList` (`app/src/main/java/app/bdaniel/loyscan/Navigation.kt`), the start destination: "My Cards".
 Was `object List` until #17, which shadowed `kotlin.collections.List` — [[list-route-shadows-kotlin-list]].
 
 **`card/{id}`** — The shared-content key that links a list tile to the detail screen in the shared-element transition.
@@ -74,7 +74,7 @@ separators removed, letter case applied). Rules turn it into barcode content. Se
 
 **DAO** — Room data-access interface in `data/local/db/dao/`. Reads return `Flow`.
 
-**Detail** — Navigation route `data class Detail(val cardId: String, val color: String, val countUse: Boolean = true, val added: Boolean = false)` (`app/src/main/java/com/bdaniel/loyscan/Navigation.kt`).
+**Detail** — Navigation route `data class Detail(val cardId: String, val color: String, val countUse: Boolean = true, val added: Boolean = false)` (`app/src/main/java/app/bdaniel/loyscan/Navigation.kt`).
 
 **Display number** — `LoyaltyCard.displayNumber`: the number formatted by the store rule's display pattern
 (`CardNumberEngine.displayNumber`); the trimmed number when there is no rule. Shown on the detail screen.
@@ -119,7 +119,7 @@ until #1.
 `loyalty_cards`. UUID string id; fields per [[2026-10-12-data-model-v2]].
 
 **LoyaltyCardWithStore** — Room result class: the card `@Embedded`, its store loaded by `@Relation`
-(`app/src/main/java/com/bdaniel/loyscan/data/local/db/dao/LoyaltyCardDao.kt`). Was `LoyaltyCardWithBrand` (a hand-aliased `JOIN`) until #1.
+(`app/src/main/java/app/bdaniel/loyscan/data/local/db/dao/LoyaltyCardDao.kt`). Was `LoyaltyCardWithBrand` (a hand-aliased `JOIN`) until #1.
 
 **`loyscan.db`** — The on-device SQLite file name (`di/DatabaseModule.kt`, `provideAppDatabase`).
 

@@ -72,7 +72,7 @@ LoyScan is test-first (`wiki/decisions/2026-10-12-tdd-and-coverage.md`, how-to i
   the order of internal calls) instead of behaviour at a seam. A fake's call count is fine when the count is the
   behaviour (a delete reaches the repository once). Expected values must come from an independent
   source: a hand-worked literal, a spec or published vector.
-- Test doubles are fakes from `app/src/test/java/com/bdaniel/loyscan/testing/`, not a mocking library. If the
+- Test doubles are fakes from `app/src/test/java/app/bdaniel/loyscan/testing/`, not a mocking library. If the
   change alters an interface's contract (nullability, ordering, errors), the fake must change with it.
 - Coverage ratchet: if coverage rose by a whole percent or more, `minBound` in `app/build.gradle.kts` should be
   raised in the same change. If `minBound` was lowered, that is a blocker.

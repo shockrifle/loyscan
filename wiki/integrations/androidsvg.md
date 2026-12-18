@@ -5,7 +5,7 @@ An SVG picked or shared as a store's logo is drawn once, when it is copied in, b
 crop screen, `encodeStoreLogo`, storage, the tiles, the card screen and the widget never see an SVG
 ([[store-logo]], #211). Card photos and the scanner don't accept SVG.
 
-Code: `drawSvgLogo` in `app/src/main/java/com/bdaniel/loyscan/data/photos/SvgLogos.kt`, called by
+Code: `drawSvgLogo` in `app/src/main/java/app/bdaniel/loyscan/data/photos/SvgLogos.kt`, called by
 `FileCardPhotos.stageLogo` (`CardPhotos.kt`, same folder) for a copy `BitmapFactory` can't read.
 
 ## Contract

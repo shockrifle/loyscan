@@ -14,7 +14,7 @@ in #55 ([[seed-data]]).
 - Both a photo and a logo are shown as a `CardPhoto(name)` model, which only the app's loader maps to its file
   (`CardPhotoMapper`, `ui/CardPhoto.kt`).
 - The app-wide `ImageLoader` is a Hilt `@Singleton` with the `CardPhotoMapper` and an `EventListener`
-  that logs failures at WARN via Timber (`app/src/main/java/com/bdaniel/loyscan/di/ImageLoaderModule.kt`). Get it in
+  that logs failures at WARN via Timber (`app/src/main/java/app/bdaniel/loyscan/di/ImageLoaderModule.kt`). Get it in
   Compose with `hiltImageLoader()` and pass it to `AsyncImage(imageLoader = …)` —
   [[2025-12-12-singleton-image-loader]].
 

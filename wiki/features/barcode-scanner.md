@@ -6,7 +6,7 @@ its format, and whether it holds GS1 data (a Code 128, Data Matrix or QR marked 
 after the store picker of [[add-card]]; a scan or "Enter manually" replaces it with the card form, or for a store "Other card"
 creates after the scan (#188), with the new-store form.
 
-**Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
+**Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `ScannerScreen.kt`, `ScannerScreen`; state in `ScannerViewModel.kt`.
 - Route `Scanner(storeId?)` (`null`: a store "Other card" creates after the scan, #188), `ScannerDirections` and `scannerDirections()` in `Navigation.kt`; registered in
   `AppNavigation` (`MainActivity.kt`).

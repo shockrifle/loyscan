@@ -5,7 +5,7 @@ decoder with a small Kotlin wrapper, `zxingcpp.BarcodeReader`, that reads a Came
 Play Services. Why this library: [[2026-10-16-zxing-cpp-for-scanning]]. Drawing is ZXing's Java core:
 [[zxing-core]].
 
-Code: `app/src/main/java/com/bdaniel/loyscan/ui/scanner/ZxingCppFrameReader.kt` (the reader and its options),
+Code: `app/src/main/java/app/bdaniel/loyscan/ui/scanner/ZxingCppFrameReader.kt` (the reader and its options),
 `ZxingCppFormats.kt` (format and content mapping) in the same folder.
 
 ## Contract

@@ -28,7 +28,7 @@ new logo (`StoreRepository.setLogo`) deletes the file it replaces and sets the t
 ## Decision
 
 - (a): the cut is a new logo file. Treatments stay columns, and the logo file is still never changed by one.
-- The cut is a pure function over the logo's pixels (`backgroundCut` in `app/src/main/java/com/bdaniel/loyscan/ui/LogoBackground.kt`):
+- The cut is a pure function over the logo's pixels (`backgroundCut` in `app/src/main/java/app/bdaniel/loyscan/ui/LogoBackground.kt`):
   - **The edge** is that of the box around the non-clear pixels. Only an all-clear picture has nothing to cut: a logo
     already on transparency is cut all the same (slice 2, below).
   - **The background colour** is the most common colour among the edge's opaque pixels, even without a majority. The

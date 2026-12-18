@@ -25,7 +25,7 @@ the scan, as for a picked store without a rule (built 2026-11-30, `CustomStoreSt
 doesn't suggest the stores passed over there (built 2026-11-30, `CardForm.passedOver`) ([[2026-11-20-other-card-scan-first]], #188).
 
 Options 1, 2 and 3 (user's choice, 2026-10-22, after the review). `suggestedStores` in
-`app/src/main/java/com/bdaniel/loyscan/CardFormViewModel.kt`:
+`app/src/main/java/app/bdaniel/loyscan/CardFormViewModel.kt`:
 - picked store has no rule, or its rule rejects the scan → every other store whose rule reads it;
 - its rule reads the scan, the scan has the GS1 mark and the rule names the same symbology without it → the stores
   whose rule names the scan's exact (GS1) format;
