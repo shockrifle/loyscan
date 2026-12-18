@@ -10,7 +10,7 @@ coverage ratchet makes slipping back visible.
 The app had no automated tests apart from the Android Studio templates.
 
 Progress (2026-10-09):
-- The card-number rule engine has JVM unit tests (`app/src/test/java/com/bdaniel/loyscan/domain/cardnumber/`,
+- The card-number rule engine has JVM unit tests (`app/src/test/java/app/bdaniel/loyscan/domain/cardnumber/`,
   [[2026-10-09-card-number-rule-engine]]).
 - Test infrastructure is in place (#26): every kind of test runs on the JVM, and there is one example test per
   kind (DAO, ViewModel, Compose screen). See [[build-and-run]] → Tests. The Android Studio template tests were

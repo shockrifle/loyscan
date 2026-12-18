@@ -54,8 +54,8 @@ Run Gradle as root `CLAUDE.md` says ("Running Gradle as an agent"); a failing te
 5. **Bisection harness.** If it worked at a known commit, `git bisect run` with the single test class as the
    check.
 6. **On the device.** `./gradlew installDebug`, then drive it with `adb shell am start -n
-   com.bdaniel.loyscan/.MainActivity` (or the intent that triggered the bug), read
-   `adb logcat --pid=$(adb shell pidof com.bdaniel.loyscan)`, look at the screen with `adb shell uiautomator dump`
+   app.bdaniel.loyscan/.MainActivity` (or the intent that triggered the bug), read
+   `adb logcat --pid=$(adb shell pidof app.bdaniel.loyscan)`, look at the screen with `adb shell uiautomator dump`
    / `adb exec-out screencap -p`. For the minified app: `./gradlew connectedSmokeAndroidTest`.
 7. **HITL script.** Last resort, when a human must act: scan a physical card, show a barcode to a till, rotate the
    phone, use the home-screen widget. Copy [scripts/hitl-loop.template.sh](scripts/hitl-loop.template.sh) to the
@@ -157,7 +157,7 @@ Tool preference:
 filters on it. Untagged logs survive; tagged logs die.
 
 **Perf branch.** For performance regressions, logs are usually wrong. Establish a baseline measurement first (a
-timing loop in a test, `adb shell dumpsys gfxinfo com.bdaniel.loyscan`, the Android Studio profiler driven by the
+timing loop in a test, `adb shell dumpsys gfxinfo app.bdaniel.loyscan`, the Android Studio profiler driven by the
 user), then bisect. Measure first, fix second.
 
 ## Phase 5: Fix + regression test

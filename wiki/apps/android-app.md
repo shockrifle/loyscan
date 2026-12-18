@@ -1,19 +1,19 @@
 # Android app (`:app`)
 
-The only runtime surface: a single-Activity Compose app, package/applicationId `com.bdaniel.loyscan`,
+The only runtime surface: a single-Activity Compose app, package/applicationId `app.bdaniel.loyscan`,
 versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.properties`, [[2026-11-17-release-versioning]]). minSdk 29, targetSdk 36, compileSdk 37, Java/JVM 21 (`app/build.gradle.kts`).
 
 ## Entry points
 
 - `LoyScanApplication` (`@HiltAndroidApp`) — plants Timber `DebugTree` in debug builds only and starts the widget's live-update
   observer (`CardWidgetUpdater.ensureObserving`, [[card-widget]])
-  (`LoyScanApplication.onCreate` in `app/src/main/java/com/bdaniel/loyscan/LoyScanApplication.kt`).
+  (`LoyScanApplication.onCreate` in `app/src/main/java/app/bdaniel/loyscan/LoyScanApplication.kt`).
 - `MainActivity` (`@AndroidEntryPoint`, launcher; a `FragmentActivity` for the app lock's prompt since #20,
   [[2026-12-04-app-lock]]) — `enableEdgeToEdge()`, then
   `LoyScanTheme { Surface(background) { AppLockGate { SharedTransitionLayout { AppNavigation() } } } }` (the gate:
   [[app-lock]]) — the `Surface` is the
   only opaque app background; screens are transparent ([[card-transition]])
-  (`MainActivity.onCreate` in `app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`).
+  (`MainActivity.onCreate` in `app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`).
 - `AppNavigation` — opens each picture shared to the activity (`sharedPictures`, #77), each picture shared as a store logo
   (`sharedLogos`, #151) and each card a widget tile asks for (`openCards`, [[card-widget]]); holds a phone in portrait on every screen but the card (`ScreenOrientation`,
   [[2026-10-28-portrait-on-phones]]); start destination [[card-list]]; also [[card-detail]], the [[add-card]] screens (store picker, custom
@@ -61,17 +61,17 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
 ## Theme
 
 `LoyScanTheme` is the Android Studio template: Material 3 with dynamic color on API 31+, purple fallback palette
-on API 29–30 (`LoyScanTheme` in `app/src/main/java/com/bdaniel/loyscan/ui/theme/Theme.kt`). Card colors come from brand
+on API 29–30 (`LoyScanTheme` in `app/src/main/java/app/bdaniel/loyscan/ui/theme/Theme.kt`). Card colors come from brand
 data, not the theme. Icons are hand-written `ImageVector`s — [[2025-12-08-hand-rolled-icons]].
 
 ## Build types
 
 - `debug`: the everyday build; the JVM tests run on it.
 - `release`: R8 on (`isMinifyEnabled`, `isShrinkResources`, #73). It's signed with the upload key when that is set up, unsigned otherwise ([[2026-11-17-release-signing-on-ci]], #74). Libraries ship their own
-  keep rules. `app/proguard-rules.pro` adds only `-keepnames enum com.bdaniel.loyscan.domain.BarcodeFormat`, since
+  keep rules. `app/proguard-rules.pro` adds only `-keepnames enum app.bdaniel.loyscan.domain.BarcodeFormat`, since
   Navigation looks up an enum route argument's class by name. `RouteKeepRulesTest` checks every route's enum
   arguments against that file.
-- `smoke`: `initWith(release)`, signed with the debug key, applicationId `com.bdaniel.loyscan.smoke`, so it installs
+- `smoke`: `initWith(release)`, signed with the debug key, applicationId `app.bdaniel.loyscan.smoke`, so it installs
   beside a real install. It's `testBuildType`, for the on-device `MinifiedAppSmokeTest`. It also keeps `kotlin.**`
   and `androidx.tracing.**`, which the test runner takes from the app (`app/proguard-smoke-rules.pro`). Not shipped.
 

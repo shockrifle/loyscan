@@ -13,9 +13,9 @@ errors**", and it removed those imports.
 - Copy only the needed icons as `ImageVector` builders into the project.
 
 ## Decision
-`app/src/main/java/com/bdaniel/loyscan/ui/theme/icons/Icons.kt` defines `Icons.Default.{Settings, ArrowBack, Edit}`
+`app/src/main/java/app/bdaniel/loyscan/ui/theme/icons/Icons.kt` defines `Icons.Default.{Settings, ArrowBack, Edit}`
 as lazily built `ImageVector`s (960×960 viewport — Material Symbols path data). Screens import
-`com.bdaniel.loyscan.ui.theme.icons.Icons`, which mirrors the Material API shape so call sites look the same.
+`app.bdaniel.loyscan.ui.theme.icons.Icons`, which mirrors the Material API shape so call sites look the same.
 
 ## Why
 Not recorded (inferred from the diff): newer `material3` versions no longer depend on `material-icons-core`, so

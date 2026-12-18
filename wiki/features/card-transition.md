@@ -4,10 +4,10 @@ Tapping a tile morphs the tile's colored box into the whole detail screen (and b
 Compose's experimental shared-element API.
 
 **Entry points:** `SharedTransitionLayout` wrapping `AppNavigation`
-(`MainActivity.onCreate` in `app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`); the
+(`MainActivity.onCreate` in `app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`); the
 `.sharedElement(rememberSharedContentState(key = cardTransitionKey(card.id)))` that `CardItem` (`CardListScreen.kt`) hangs on
-its `CardTileFace`, the tile's coloured box (`app/src/main/java/com/bdaniel/loyscan/ui/CardTileFace.kt`); `Scaffold(modifier = Modifier.sharedElement(…))`
-in `DetailScreen` (`app/src/main/java/com/bdaniel/loyscan/DetailScreen.kt`).
+its `CardTileFace`, the tile's coloured box (`app/src/main/java/app/bdaniel/loyscan/ui/CardTileFace.kt`); `Scaffold(modifier = Modifier.sharedElement(…))`
+in `DetailScreen` (`app/src/main/java/app/bdaniel/loyscan/DetailScreen.kt`).
 
 ## How it's wired
 
@@ -60,7 +60,7 @@ screen then shrank into nothing. The reorder can also arrive *during* the return
 state, so it survives process death too), only when the tap opened the card: `CardListDirections.toCard` says whether it
 did, and a second tile tapped while the list leaves opens nothing (#69). Until the list's return transition settles, it
 calls `LazyGridState.requestScrollToItem(newIndex, -offset)` on every new order, in a `SideEffect`, which applies before that frame's measure
-(`app/src/main/java/com/bdaniel/loyscan/CardListScreen.kt`, the `openedTile?.let` block in `CardListScreen`). The tile comes back where it was tapped, or as near as
+(`app/src/main/java/app/bdaniel/loyscan/CardListScreen.kt`, the `openedTile?.let` block in `CardListScreen`). The tile comes back where it was tapped, or as near as
 the list allows (at the top when it moved there), and the card shrinks into it. After that, reorders scroll as usual.
 The offset is in pixels, so it is kept only on the screen it was measured on (window size, density, font scale): after
 a rotation or a display size change the tile's top is put at the top of the grid instead, so the tile is in view. On a

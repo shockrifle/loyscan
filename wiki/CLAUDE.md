@@ -120,7 +120,7 @@ whether something is wiki-worthy, don't write it** — a smaller true wiki beats
 - **Lead with the answer**, then provenance and detail.
 - **Cross-reference liberally** with `[[page-name]]`. Every link must resolve to an existing page.
 - **Provenance is mandatory for non-obvious claims**: the repo-relative path and the symbol (`AppDatabase.VERSION` in
-  `app/src/main/java/com/bdaniel/loyscan/data/local/db/AppDatabase.kt`), and commit SHAs (short, 7 chars). **No line
+  `app/src/main/java/app/bdaniel/loyscan/data/local/db/AppDatabase.kt`), and commit SHAs (short, 7 chars). **No line
   numbers**: they went stale with every edit above them, even in files that rarely change, and nothing checked them
   (#222). For code as it was, give the SHA ("as of `45a33e1`") and the current name ("now `getByIdWithStore`").
   `WikiReferencesTest` fails on a line number, on a repo path that isn't tracked and on a test method no test

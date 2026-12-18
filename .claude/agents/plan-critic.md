@@ -20,7 +20,7 @@ gap gets a short report that says so.
 - From `wiki/index.md`, the feature, decision and workflow pages of the area the plan touches, and the Open
   items in `wiki/hacks/_index.md` and `wiki/tech-debt/_index.md`.
 - The code the plan names, and enough around it to check the plan's claims about it: its callers, the existing
-  fakes in `app/src/test/java/com/bdaniel/loyscan/testing/`, a test class of the same layer.
+  fakes in `app/src/test/java/app/bdaniel/loyscan/testing/`, a test class of the same layer.
 
 ## Check
 

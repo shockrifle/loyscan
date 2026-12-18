@@ -1,7 +1,7 @@
 # Card-number rules can't require leading digits
 
 **Status:** Resolved (`a76d6c3`) · **Issue:** [#32](https://github.com/shockrifle/loyscan/issues/32) · **Since:** 2026-10-13 (`ee569f1`) · **Where:**
-`app/src/main/java/com/bdaniel/loyscan/domain/cardnumber/CardNumberRule.kt`, `app/src/main/assets/catalogue/stores.json`
+`app/src/main/java/app/bdaniel/loyscan/domain/cardnumber/CardNumberRule.kt`, `app/src/main/assets/catalogue/stores.json`
 
 **Resolved:** 2026-10-15 (`ae363bf`, `6c58575`, `a76d6c3`): rules can require leading digits (`coreStartsWith`), and
 since 2026-10-19 (`e5be559`) the EAN-13 stores confirmed on real cards use it. Auchan's rule accepted any valid

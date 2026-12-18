@@ -1,8 +1,8 @@
 # No Room migration strategy
 
 **Status:** Resolved (`e1065d9`, 2026-11-05, #12) · **Issue:** [#12](https://github.com/shockrifle/loyscan/issues/12) · **Since:** 2025-12-08 (`4969a2b`) · **Where:**
-`app/src/main/java/com/bdaniel/loyscan/di/DatabaseModule.kt`, `provideAppDatabase`,
-`app/src/main/java/com/bdaniel/loyscan/data/local/db/AppDatabase.kt`, `@Database` (as of the resolution: `companion object`)
+`app/src/main/java/app/bdaniel/loyscan/di/DatabaseModule.kt`, `provideAppDatabase`,
+`app/src/main/java/app/bdaniel/loyscan/data/local/db/AppDatabase.kt`, `@Database` (as of the resolution: `companion object`)
 
 ## What
 `version = 2`, with no `addMigrations`, no `@AutoMigration`, and no `fallbackToDestructiveMigration`. The schema

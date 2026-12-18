@@ -36,9 +36,9 @@ own consumer rules: Room, Hilt, kotlinx.serialization, Coil, CameraX, Glance, an
 ## Decision
 
 - **`smoke` build type** (`app/build.gradle.kts`): release's R8 config, signed with the debug key, installed as
-  `com.bdaniel.loyscan.smoke` beside a real install, so a phone's own cards are never touched. It is
+  `app.bdaniel.loyscan.smoke` beside a real install, so a phone's own cards are never touched. It is
   `testBuildType`, and it is never shipped.
-- **Smoke test.** `app/src/androidTest/java/com/bdaniel/loyscan/MinifiedAppSmokeTest.kt` walks through the flow:
+- **Smoke test.** `app/src/androidTest/java/app/bdaniel/loyscan/MinifiedAppSmokeTest.kt` walks through the flow:
   - add a card by typing (a new custom store, then the scanner's camera runs for 3 s, then "Enter manually");
   - the card opens;
   - edit its label;
@@ -51,10 +51,10 @@ own consumer rules: Room, Hilt, kotlinx.serialization, Coil, CameraX, Glance, an
 
   Run it with `./gradlew connectedSmokeAndroidTest` ([[build-and-run]]). The run uninstalls the smoke app
   afterwards.
-- **App rules** (`app/proguard-rules.pro`): one, `-keepnames enum com.bdaniel.loyscan.domain.BarcodeFormat`.
+- **App rules** (`app/proguard-rules.pro`): one, `-keepnames enum app.bdaniel.loyscan.domain.BarcodeFormat`.
   - Navigation finds an enum route argument by its serial name (`Class.forName`).
   - Without the rule, opening the store picker crashed: *"Cannot find class with name
-    "com.bdaniel.loyscan.domain.BarcodeFormat?""*. The smoke test's first run found this.
+    "app.bdaniel.loyscan.domain.BarcodeFormat?""*. The smoke test's first run found this.
   - `RouteKeepRulesTest` reads every `@Serializable` route in `Navigation.kt` and fails on the JVM if an enum
     argument has no `-keep`/`-keepnames enum` rule.
 - **Smoke-only rules.**

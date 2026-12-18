@@ -64,7 +64,7 @@ Pocock's skills collection ([[2026-11-09-adapted-third-party-skills]]).
 
 ## Which test for which layer
 
-Paths are under `app/src/test/java/com/bdaniel/loyscan/`, in the same package as the code under test.
+Paths are under `app/src/test/java/app/bdaniel/loyscan/`, in the same package as the code under test.
 
 | Layer | Test type | Runner | Example |
 |---|---|---|---|

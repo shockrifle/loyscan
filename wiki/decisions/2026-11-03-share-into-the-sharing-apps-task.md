@@ -76,7 +76,7 @@ half-filled card form was open in LoyScan's own task during each share.
   wrinkle — a share task lingering in Recents — is tracked separately as #85; paying that down reduces how often this
   resurface happens (it does not eliminate an in-progress share task).
 - A sender that skips the chooser, imitated with `adb shell am start -a android.intent.action.SEND -t image/png
-  --eu android.intent.extra.STREAM <content uri> -f 0x10000001 -n com.bdaniel.loyscan/.MainActivity` (`NEW_TASK` and the
+  --eu android.intent.extra.STREAM <content uri> -f 0x10000001 -n app.bdaniel.loyscan/.MainActivity` (`NEW_TASK` and the
   read grant only) while LoyScan's own task showed a half-filled card form: the share went to that activity through
   `onNewIntent` ("delivered to currently running top-most instance"), the form was replaced without a warning, and
   Back showed the card list. (The picture itself said "couldn't be opened": the shell can't grant a MediaStore

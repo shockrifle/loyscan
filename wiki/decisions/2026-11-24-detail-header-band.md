@@ -26,7 +26,7 @@ sits **beside** the buttons, not below them. Built first with the logo in a row 
 with the top of the Back, Edit and Delete icons, centred across the band between the end corner's two buttons and the
 same inset at the start (`BAND_LOGO_SIDE_INSET`), with 16dp of band below it. The band is the status bar plus 156dp,
 about 180dp on a phone; the issue's "about 140dp" was reworded to this layout. A store without a logo shows its
-initials as its tile does (`StoreInitials`, `app/src/main/java/com/bdaniel/loyscan/ui/CardTileFace.kt`), never the
+initials as its tile does (`StoreInitials`, `app/src/main/java/app/bdaniel/loyscan/ui/CardTileFace.kt`), never the
 name: the sheet below keeps the label and the store's name. TalkBack reads the logo or initials as a heading with the
 store's name. The buttons are black or white, whichever contrasts more with the brand colour (`contrastingTextColor()`),
 as the initials are; the top bar drew them in its own `onSurfaceVariant`.
@@ -44,7 +44,7 @@ as the initials are; the top bar drew them in its own `onSurfaceVariant`.
 
 ## Consequences
 
-- No `TopAppBar` on the card screen: `StoreBand` in `app/src/main/java/com/bdaniel/loyscan/DetailScreen.kt` keeps
+- No `TopAppBar` on the card screen: `StoreBand` in `app/src/main/java/app/bdaniel/loyscan/DetailScreen.kt` keeps
   clear of the system bars a top app bar would (`TopAppBarDefaults.windowInsets`).
 - The band is still drawn in the route's colour until the card loads, then the stored one
   ([[2025-12-12-brand-color-in-route]], #226); the `Scaffold` is still the shared element ([[card-transition]]).

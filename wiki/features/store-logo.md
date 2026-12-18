@@ -12,7 +12,7 @@ custom store ([[edit-store]]). The new-store form has a slot of its own (#188, b
 device, a crop of the front photo of one of the store's cards, or a picture shared to LoyScan through "Set as store
 logo". Done in four slices, 2026-11-13 to 2026-11-16.
 
-**Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
+**Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `StorePickerScreen.kt`: a catalogue store's row has a trailing image icon, "Logo of <name>", in every section
   (Suggested, Frequently added, All stores) → `StorePickerDirections.toStoreLogo(storeId)` → `StoreLogo(storeId)`
   (`Navigation.kt`). A custom store's row keeps its Edit button ([[edit-store]]) and has no logo button: its edit

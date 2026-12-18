@@ -5,4 +5,4 @@
 # Navigation finds an enum route argument's class by its serial name (Class.forName), so its name must survive.
 # Without this, opening StorePicker/CustomStore/CardForm crashes: "Cannot find class with name …BarcodeFormat?".
 # RouteKeepRulesTest fails if a route gains an enum argument that isn't listed here.
--keepnames enum com.bdaniel.loyscan.domain.BarcodeFormat
+-keepnames enum app.bdaniel.loyscan.domain.BarcodeFormat

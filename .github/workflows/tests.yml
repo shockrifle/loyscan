@@ -66,7 +66,7 @@ jobs:
           cache-read-only: true
 
       - name: Wiki checks
-        run: ./gradlew testDebugUnitTest --tests 'com.bdaniel.loyscan.PublicSafeRepoTest' --tests 'com.bdaniel.loyscan.WikiReferencesTest'
+        run: ./gradlew testDebugUnitTest --tests 'app.bdaniel.loyscan.PublicSafeRepoTest' --tests 'app.bdaniel.loyscan.WikiReferencesTest'
 
       - name: Upload test reports
         if: failure()

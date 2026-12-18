@@ -36,7 +36,7 @@ get written, new code would go back to being tested afterwards, or not at all.
    `app/src/androidTest/`, which a JVM test can't cover. It runs by hand on a device, #73,
    [[2026-11-05-r8-smoke-test-on-a-device]].)*
 4. **Fakes over mocks.** Doubles are small, hand-written implementations of our own interfaces
-   (`FakeLoyaltyCardRepository`), shared in `app/src/test/java/com/bdaniel/loyscan/testing/`. Room is never
+   (`FakeLoyaltyCardRepository`), shared in `app/src/test/java/app/bdaniel/loyscan/testing/`. Room is never
    faked; it runs for real, in memory. No mocking library is a dependency.
 5. **Coverage:** about 80 % line coverage overall and at least 90 % for `domain/`, `data/` and the ViewModels.
    `koverVerify` enforces the bound and it is only ever raised ([[2026-10-09-coverage-gate-kover]]).

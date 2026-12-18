@@ -16,7 +16,7 @@ be drawn without the FNC1, so a GS1-parsing till reads `]d1` / `]Q1` instead of 
 
 ## Decision
 Option 2 (product choice, 2026-10-21). The scanner maps a Data Matrix or QR marked GS1 to its `GS1_` format
-(`scannedBarcode` in `app/src/main/java/com/bdaniel/loyscan/ui/scanner/ZxingCppFormats.kt`), and `BarcodeEncoder` draws
+(`scannedBarcode` in `app/src/main/java/app/bdaniel/loyscan/ui/scanner/ZxingCppFormats.kt`), and `BarcodeEncoder` draws
 it in GS1 mode ([[zxing-core]] → Quirks). In the same change, GS1 data that has to fall back (every DataBar, which
 ZXing can't write) is drawn as GS1-128, then GS1 QR, instead of plain Code 128, then QR, if the content is a GS1
 element string; otherwise without the mark (found in review). GS1 QR as the second step was

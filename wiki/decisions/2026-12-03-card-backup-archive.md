@@ -21,13 +21,13 @@ merge without clashes. The owner settled the open points in a grilling session o
 - **Preferences** (the list's sort) in the archive: no (chosen); yes.
 
 ## Decision
-- The archive is a zip: `cards.json` (`ArchiveManifest` in `app/src/main/java/com/bdaniel/loyscan/data/backup/ArchiveFormat.kt`,
+- The archive is a zip: `cards.json` (`ArchiveManifest` in `app/src/main/java/app/bdaniel/loyscan/data/backup/ArchiveFormat.kt`,
   `formatVersion` 1) and `photos/<name>` for every photo and logo file it names. Every stored card field and every
   custom-store field is written, usage and timestamps included; instants as ISO-8601 text. A catalogue store is
   written by its slug, with the user's logo and its treatment, and its name, colour, barcode format and number rule as
   the fallback below; only one with a logo or a card is written. Values derived on read (barcode content, display
   number) and the preferences are not.
-- Import (`RoomBackup.import` in `app/src/main/java/com/bdaniel/loyscan/data/backup/RoomBackup.kt`) never overwrites.
+- Import (`RoomBackup.import` in `app/src/main/java/app/bdaniel/loyscan/data/backup/RoomBackup.kt`) never overwrites.
   A card or custom store whose id is here is skipped, and counted as "already on this phone". An archived logo is
   applied only where the phone's store has none (`StoreDao.setLogoWhereNone`). A custom store with a new id is its own
   store even when a store here has its name. A catalogue store this app lacks gets one custom store per import,

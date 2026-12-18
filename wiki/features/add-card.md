@@ -5,7 +5,7 @@ check the number and give the card a label, then save it. The new card opens and
 [#6](https://github.com/shockrifle/loyscan/issues/6), done 2026-10-30. A picture shared to LoyScan starts the same flow
 with the picture's barcode (#77, below). Everything runs offline on the local database.
 
-**Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
+**Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `StorePickerScreen.kt`, `StorePickerViewModel.kt`; the search field and list in `StoreList.kt` (`StoreSearchList`,
   shared with the edit form's "Change store", [[edit-card]]); search and `frequentlyAddedIn` in
   `domain/StoreSearch.kt`; the country in `data/device/UserCountry.kt` (bound in `di/UserCountryModule.kt`).
@@ -85,7 +85,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `AddCardDirectionsTest.useStoreOnTheNewStoreForm_replacesItWithThatStoresCardFormHoldingTheScan`,
   `aSecondUseStoreTap_opensOneCardForm`.
   A typed name that is a listed store's name or alias, whole, ignoring case, accents and surrounding spaces as the picker search does
-  (`namedExactly` in `app/src/main/java/com/bdaniel/loyscan/domain/StoreSearch.kt`), shows "<store> is already in the store
+  (`namedExactly` in `app/src/main/java/app/bdaniel/loyscan/domain/StoreSearch.kt`), shows "<store> is already in the store
   list" with **Use <store>** (`CustomStoreState.nameMatches`). The user's own stores count too (a duplicate name);
   a store the scan already suggests and the store the form just created are left out; the edit form shows none.
   Create still works. Tests: `StoreSearchTest.namedExactly_findsAStoreByItsName_ignoringCaseAccentsAndSpaces`,

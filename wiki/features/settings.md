@@ -3,14 +3,14 @@
 The Settings screen, opened from the gear in the card list's top bar. It holds the app lock's switch ([[app-lock]]),
 backup and restore of the cards ([[backup-and-restore]]) and the About entry, moved there from the list's top bar when the screen was built ([[about]]). Issue [#19](https://github.com/shockrifle/loyscan/issues/19).
 
-**Entry points** (under `app/src/main/java/com/bdaniel/loyscan/`):
+**Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `CardListScreen.kt` (`CardListScreen`'s top bar): the Settings icon → `CardListDirections.toSettings` → `navigate(Settings)` while
-  the list is current (`cardListDirections` in `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`). It was a no-op until
+  the list is current (`cardListDirections` in `app/src/main/java/app/bdaniel/loyscan/Navigation.kt`). It was a no-op until
   #19.
 - `SettingsScreen.kt`: the screen; route `Settings`, `SettingsDirections.toBack` → `navigateUp()` and
   `SettingsDirections.toAbout` → `navigate(About)`, each only while Settings is current (`settingsDirections` in
-  `app/src/main/java/com/bdaniel/loyscan/Navigation.kt`); registered in `AppNavigation`
-  (`app/src/main/java/com/bdaniel/loyscan/MainActivity.kt`).
+  `app/src/main/java/app/bdaniel/loyscan/Navigation.kt`); registered in `AppNavigation`
+  (`app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`).
 
 ## Behavior
 

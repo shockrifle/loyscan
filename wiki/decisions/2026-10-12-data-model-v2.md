@@ -30,14 +30,14 @@ timestamps, use count, note, photo paths. It also asks for ids that let restores
   catalogue update can find its rows again (#3 chooses the slug format). Every row has `updatedAt` for merging.
 - **`LoyaltyCardWithStore` uses `@Relation`** (Room runs a second query inside `@Transaction`), so no column is
   aliased by hand.
-- **`Converters`** (`app/src/main/java/com/bdaniel/loyscan/data/local/db/Converters.kt`): `List<String>` and
+- **`Converters`** (`app/src/main/java/app/bdaniel/loyscan/data/local/db/Converters.kt`): `List<String>` and
   `CardNumberRule?` as JSON text (strict decoding, so a broken stored rule throws instead of silently becoming
   "no rule"), `Instant` as epoch milliseconds. Enums (`BarcodeFormat`) use Room's built-in name mapping.
 - **The rule is copied into the store row.** The database stays self-contained, and a custom store could carry a
   rule later.
 - **`number` is the raw input**, as the issue asks: the number as typed, or the barcode content exactly as
   scanned. `scannedFormat != null` marks it as a scan.
-- **Derived on read** (`app/src/main/java/com/bdaniel/loyscan/domain/LoyaltyCard.kt`):
+- **Derived on read** (`app/src/main/java/app/bdaniel/loyscan/domain/LoyaltyCard.kt`):
   - Typed card: `barcodeContent` and `displayNumber` run `CardNumberEngine` over `number` and the store's rule.
   - Scanned card: `barcodeContent` is `number` verbatim. `displayNumber` is the core that `CardNumberEngine.match`
     recovers from the scan, formatted by the rule, or the scanned content when the rule doesn't match.

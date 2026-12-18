@@ -4,9 +4,9 @@ Shows one card at the checkout: a band in the store's brand color with Back, Edi
 store's logo (or initials), then a `Card` with the card's label, the store name, the barcode on white, the display number in large
 type and the card's note. The screen runs at full brightness; a double-tap on the barcode opens a full-screen scan mode.
 
-**Entry points:** `DetailScreen` (`app/src/main/java/com/bdaniel/loyscan/DetailScreen.kt`);
-`DetailViewModel` (`app/src/main/java/com/bdaniel/loyscan/DetailViewModel.kt`); route
-`Detail(cardId, color, countUse, added)` (`app/src/main/java/com/bdaniel/loyscan/Navigation.kt`), where `cardId` is the card's
+**Entry points:** `DetailScreen` (`app/src/main/java/app/bdaniel/loyscan/DetailScreen.kt`);
+`DetailViewModel` (`app/src/main/java/app/bdaniel/loyscan/DetailViewModel.kt`); route
+`Detail(cardId, color, countUse, added)` (`app/src/main/java/app/bdaniel/loyscan/Navigation.kt`), where `cardId` is the card's
 UUID string.
 
 ## Behavior
@@ -78,7 +78,7 @@ UUID string.
   `onALightBrandColour_theBandsButtonsAreBlack`.
 - **Status bar icons** (#233): the band runs behind the status bar, so its clock and battery icons follow the same rule:
   dark on a light brand colour, light on a dark one, in light and dark mode alike (`StatusBarIcons(dark)` in
-  `app/src/main/java/com/bdaniel/loyscan/ui/ScreenEffects.kt`, through `WindowCompat.getInsetsController`). It follows
+  `app/src/main/java/app/bdaniel/loyscan/ui/ScreenEffects.kt`, through `WindowCompat.getInsetsController`). It follows
   the colour the band shows (the route's, then the stored one). Scan mode draws them dark on its white, the photo
   viewer light on its black; closing either gives the card's back. Like full brightness it holds while the destination
   is resumed: the icons change once the enter transition has finished, and the window's own appearance (the theme's,
@@ -230,7 +230,7 @@ UUID string.
 - The card's content scrolls vertically when it doesn't fit.
 - **Rotation:** the only screen that turns with a phone; every other screen is held in portrait on a phone
   ([[2026-10-28-portrait-on-phones]], `AppNavigationTest.onAPhone_onlyTheCardRotates`).
-- **Full brightness:** `FullBrightness()` (`app/src/main/java/com/bdaniel/loyscan/ui/ScreenEffects.kt`) sets the
+- **Full brightness:** `FullBrightness()` (`app/src/main/java/app/bdaniel/loyscan/ui/ScreenEffects.kt`) sets the
   window's `screenBrightness` to `BRIGHTNESS_OVERRIDE_FULL` while the detail destination is resumed and puts the
   window's previous value back on pause (home, app switch) and when the screen leaves composition (back). It follows
   the `NavBackStackEntry`'s lifecycle, so it only brightens once the enter transition has finished. Tests:
