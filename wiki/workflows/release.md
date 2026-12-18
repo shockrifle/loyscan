@@ -36,6 +36,11 @@ To sign on your own machine too, put `loyscan.upload.storeFile`, `loyscan.upload
 [[build-and-run]] → Release signing. Back up the keystore and its password together (a password manager): a lost upload
 key can be reset in Play Console, but the app can't be updated until it is.
 
+With the key set up locally, `./gradlew installRelease` installs the minified release, signed with the upload key, on
+the connected phone as `app.bdaniel.loyscan`, beside the debug build (`app.bdaniel.loyscan.debug`,
+[[2026-12-18-debug-installs-beside-release]]). Without the key, release is unsigned and Gradle has no `installRelease`.
+Moving cards into it from an older install: [[move-cards-to-a-new-install]].
+
 ## Each release
 
 1. **Smoke-test the minified build** on a phone: `./gradlew connectedSmokeAndroidTest` ([[build-and-run]] → Tests).
