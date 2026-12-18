@@ -7,11 +7,13 @@ dependencies, outside the Gradle build.
 ## Usage
 
 ```
-python -I .claude/scripts/reviewer_model.py <agent id or transcript path> [--expect MODEL] [--effort EFFORT]
-python -I .claude/scripts/reviewer_model.py a1b2c3 --expect claude-sonnet-5-5 --effort high
+python -I .claude/scripts/reviewer_model.py <agent id or transcript path> [--expect PREFIX] [--effort EFFORT]
+python -I .claude/scripts/reviewer_model.py a1b2c3 --expect claude-sonnet- --effort high
 ```
 
-The agent id is the one the Agent tool returned. The script finds `~/.claude/projects/*/*/subagents/agent-<id>.jsonl`.
+The agent id is the one the Agent tool returned. `--expect` is a model id or its prefix: `claude-sonnet-`
+accepts any Sonnet version, so a new Sonnet release doesn't fail the merge gate (until 2026-12-18 it matched the
+exact id, `claude-sonnet-5-5`). The script finds `~/.claude/projects/*/*/subagents/agent-<id>.jsonl`.
 
 ## What it reads
 
@@ -27,7 +29,7 @@ The agent id is the one the Agent tool returned. The script finds `~/.claude/pro
 The script exits 1 in these cases:
 - a response came from a model that no request asked for;
 - an advisor call answered;
-- `--expect` or `--effort` doesn't match every request and response;
+- a requested or answering model doesn't start with `--expect`, or a request doesn't ask for `--effort`;
 - the transcript holds no responses.
 
 ## Gotchas

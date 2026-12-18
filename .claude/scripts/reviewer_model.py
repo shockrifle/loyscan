@@ -1,11 +1,12 @@
 """Which model and effort a Claude Code subagent really ran on, from its transcript.
 
-Usage: python -I .claude/scripts/reviewer_model.py <agent id or transcript path> [--expect MODEL] [--effort EFFORT]
+Usage: python -I .claude/scripts/reviewer_model.py <agent id or transcript path> [--expect PREFIX] [--effort EFFORT]
 
 Reads ~/.claude/projects/*/*/subagents/agent-<id>.jsonl. Trusts only the API requests (params.model,
 params.output_config.effort) and the responses (message.model, one per message id). The .meta.json "model" is the alias
 the agent was spawned with, and Claude Code may have fallen back from it before any request was sent. Exits 1 when a
 response's model differs from its request's, when an advisor call answered, or when --expect / --effort don't match.
+--expect is a model id or its prefix: claude-sonnet- accepts any Sonnet version, so a new one doesn't fail the check.
 """
 import argparse
 import collections
@@ -27,7 +28,7 @@ def transcript(arg):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("agent")
-    parser.add_argument("--expect", help="the model every request and response must be, e.g. claude-sonnet-5-5")
+    parser.add_argument("--expect", help="the model id (or its prefix) every request and response must start with, e.g. claude-sonnet-")
     parser.add_argument("--effort", help="the effort every request must ask for, e.g. high")
     args = parser.parse_args()
     path = transcript(args.agent)
@@ -66,8 +67,9 @@ def main():
         problems.append(f"answered by {set(answered) - requested_models}, which was never requested")
     if advisor_calls:
         problems.append(f"{advisor_calls} advisor call(s) answered too")
-    if args.expect and (requested_models | set(answered)) != {args.expect}:
-        problems.append(f"expected only {args.expect}")
+    models = requested_models | set(answered)
+    if args.expect and (not models or not all(model and model.startswith(args.expect) for model in models)):
+        problems.append(f"expected only models starting with {args.expect}")
     if args.effort and {effort for _, effort in requested} != {args.effort}:
         problems.append(f"expected effort {args.effort} on every request")
     if not responses:

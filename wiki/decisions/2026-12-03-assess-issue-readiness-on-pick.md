@@ -46,6 +46,6 @@ to the loop it runs, and lets an idea be refined as soon as it is filed.
 ## Consequences
 
 - Every `/next-task` run spends one Sonnet subagent call on the assessment, READY issues included.
-- `issue-assessor`'s model is not checked with [[reviewer-model]], unlike the plan critic's; a wrong model costs a
-  weaker assessment, which the plan critic still backs up.
+- `issue-assessor`'s model is not checked with [[reviewer-model]]; a wrong model costs a weaker assessment, which
+  the plan critic still backs up. (The plan critic's own advisory check was dropped on 2026-12-18, [[code-review]].)
 - `/refine` edits the issue body only after the user's yes, as `/next-task` requires for any issue edit.
