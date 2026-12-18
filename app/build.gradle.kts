@@ -252,6 +252,8 @@ dependencies {
 
     // Home-screen widget (#11)
     implementation(libs.androidx.glance.appwidget)
+    // Glance draws the widget in a WorkManager worker; its own 2.7.1 breaks under R8 (#331, libs.versions.toml)
+    implementation(libs.androidx.work.runtime)
 
     // Barcode drawing (encoding only; pure Java, offline)
     implementation(libs.zxing.core)

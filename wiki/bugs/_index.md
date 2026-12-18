@@ -10,6 +10,8 @@ _(none — suspected issues live in [[tech-debt/_index|tech-debt]] until confirm
 
 ## Resolved
 
+- [[2026-12-18-release-widget-input-merger]] — a release widget kept its loading spinner: Glance's WorkManager 2.7.1
+  kept its input merger but not the constructor under R8's full mode, so no worker ran; WorkManager 2.12.0 is declared directly (#331)
 - [[2026-12-18-accented-keystore-path-not-found]] — the release-signing wizard wrote a keystore path with an "á" as
   UTF-8 into `gradle.properties`, which Gradle reads as ISO-8859-1; it writes `\uXXXX` escapes now (#322)
 - [[2026-12-18-smoke-share-hit-the-resolver]] — the smoke test's share named only the package, so since the

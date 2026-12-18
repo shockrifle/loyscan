@@ -200,7 +200,9 @@ intent-extras match the Glance unit test can't assert. Since #213 Back from it g
 `AndroidManifest.xml` as a non-exported `<receiver>` with the `APPWIDGET_UPDATE` filter and an
 `android.appwidget.provider` meta-data pointing at `res/xml/card_widget_info.xml` (resizable, home-screen only,
 Glance's `@layout/glance_default_loading_layout` as the initial layout). Glance 1.2.0
-(`androidx.glance:glance-appwidget`, `gradle/libs.versions.toml`).
+(`androidx.glance:glance-appwidget`, `gradle/libs.versions.toml`). Glance draws in a WorkManager worker; the app
+declares WorkManager 2.12.0 itself, since Glance's 2.7.1 lost a constructor under R8 and a release widget never
+loaded ([[2026-12-18-release-widget-input-merger]]).
 
 ## Tests
 

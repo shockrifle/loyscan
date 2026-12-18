@@ -53,6 +53,9 @@ own consumer rules: Room, Hilt, kotlinx.serialization, Coil, CameraX, Glance, an
   share open Android's resolver: [[2026-12-18-smoke-share-hit-the-resolver]]. #323 added a third test, the smoke app's
   own ID.)*
 
+  *(Update 2026-12-18, #331: a fourth test makes WorkManager's default input merger by name. R8 had removed their
+  constructor, so no worker ran and a release widget never loaded: [[2026-12-18-release-widget-input-merger]].)*
+
   Run it with `./gradlew connectedSmokeAndroidTest` ([[build-and-run]]). The run uninstalls the smoke app
   afterwards.
 - **App rules** (`app/proguard-rules.pro`): one, `-keepnames enum app.bdaniel.loyscan.domain.BarcodeFormat`.
