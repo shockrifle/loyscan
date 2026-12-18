@@ -37,7 +37,7 @@ Two findings on the same day (#262):
 ## Decision
 
 - During TDD, run the test class you're working on. Before each commit, run that commit's own tests, with
-  `WikiReferencesTest` and `PublicSafeRepoTest` when it changes the wiki, so the commit compiles and they pass.
+  `WikiReferencesTest`, `PublicSafeRepoTest` and `OldAppIdTest` when it changes the wiki, so the commit compiles and they pass.
 - Before a PR's first push, run the full gate and `./gradlew assembleDebug` locally, and raise the Kover `minBound`
   from that run's number ([[2026-10-09-coverage-gate-kover]]).
 - CI gates every push. It builds `assembleDebug` and checks that the build left `app/schemas/` untouched (#262), which

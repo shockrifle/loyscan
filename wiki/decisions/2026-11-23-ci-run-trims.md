@@ -65,6 +65,8 @@ records nothing, and its push runs in full and saves them.
   reads every wiki page (no line numbers; the repo paths and test methods each names must exist), so it joins the step instead of
   `tested_wiki`: a wiki-only PR is exactly the change that can bring in a dead reference. The owner chose this over
   folding the checks into `PublicSafeRepoTest`, which would mix them into the public-safe rules.
+  **Amended 2026-12-18 (#323):** `OldAppIdTest` joins the step for the same reason: it reads every tracked file, and a
+  wiki page is where the app's old ID would most likely come back ([[2026-12-18-app-id-from-our-own-domain]]).
 - **`master` no longer checks the rebased commits one more time.** A skipped push trusts the PR run: the same tree on
   the same workflow. What it gives up: a check that depends on something besides the tree (a flaky test that would
   fail the second time, a dependency re-resolved from a moving version, the runner image changing in between), and

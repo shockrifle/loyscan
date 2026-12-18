@@ -2,7 +2,7 @@
 
 Every pull request into `master`, and every push to it (a merged PR), runs the unit tests, the Kover coverage
 gate and lint on GitHub Actions, unless the run's first step finds it needs no gate: a PR that changes only wiki pages
-(which runs only `PublicSafeRepoTest` and `WikiReferencesTest`), or a push to `master` of a tree a green PR run already tested (below, #199). A PR is merged only when its run is green ([[code-review]]). A red run on `master` means
+(which runs only `PublicSafeRepoTest`, `WikiReferencesTest` and `OldAppIdTest`), or a push to `master` of a tree a green PR run already tested (below, #199). A PR is merged only when its run is green ([[code-review]]). A red run on `master` means
 `master` is broken, so fix it before merging anything else. Workflow: `.github/workflows/tests.yml` (added for #29).
 GitHub enforces the gate: `master` is protected and requires the job's check, `test` (the job name, not the workflow
 name `Tests`), on a branch up to date with `master`, for admins too, and takes changes only through a pull request
@@ -41,7 +41,7 @@ reports green on a skip, not "skipped" ([[2026-11-23-ci-run-trims]]):
   commit and its first parent the base) are all under `wiki/` → `run=false`, `wiki=true`: the run sets up Gradle and
   runs only `PublicSafeRepoTest`, which reads every tracked file, so a personal path or email address in a wiki page
   still fails the PR, and `WikiReferencesTest`, so a page citing a line number, or naming a path or a test method that doesn't exist, does too
-  (#222). Not when one of the files is a page another test reads (`wiki/integrations/google-play.md`, read
+  (#222), and `OldAppIdTest`, so a page naming the app's old ID does as well ([[2026-12-18-app-id-from-our-own-domain]], #323). Not when one of the files is a page another test reads (`wiki/integrations/google-play.md`, read
   by `StoreListingTest` and `PrivacyPolicyTest`), nor when the list is empty or the base can't be read. A file moved
   into `wiki/` counts by its old path too.
   Every other PR runs the gate. It also writes `marker=true`, unless a changed file is one the cache keys are made of
@@ -67,7 +67,7 @@ inputs (every Dependabot Gradle PR) leaves no marker, so its push runs in full a
 right after the checkout and its four outputs, every checking job needing **decide** with its own output as its `if:`,
 `steps.gate` read only inside **decide**, `test` needing every other job with its failure check first, the shared setup
 right after the checkout in every Gradle job (read-only but in **unit-tests**), the wiki-only job running only
-`PublicSafeRepoTest` and `WikiReferencesTest`, the record step's conditions, and unique artifact names.
+`PublicSafeRepoTest`, `WikiReferencesTest` and `OldAppIdTest`, the record step's conditions, and unique artifact names.
 
 **unit-tests** runs:
 
@@ -201,7 +201,7 @@ went public; their IDs remain as records.
 
 **Minutes per change** (#199, estimates from the figures above; a skipped run on `master` is the checkout, the Decide
 step and the job's setup, under a minute; a wiki-only PR's run also sets up Gradle and compiles the tests for
-`PublicSafeRepoTest` and `WikiReferencesTest`, a few minutes, not yet measured):
+`PublicSafeRepoTest`, `WikiReferencesTest` and `OldAppIdTest`, a few minutes, not yet measured):
 - A PR: one full run per push to its branch (a newer push cancels the older run), plus a skipped run on `master` after
   the merge. Before #199 the `master` run was a second full run.
 - A wiki-only PR: a wiki-checks-only run per push, plus one full run on `master` after the merge (nothing recorded its

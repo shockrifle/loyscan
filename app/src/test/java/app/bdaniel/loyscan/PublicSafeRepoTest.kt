@@ -1,12 +1,14 @@
 package app.bdaniel.loyscan
 
+import app.bdaniel.loyscan.testing.REPO_ROOT
+import app.bdaniel.loyscan.testing.TRACKED_FILES
+import app.bdaniel.loyscan.testing.isTrackedText
 import app.bdaniel.loyscan.testing.licenceProblems
 import app.bdaniel.loyscan.testing.publicSafeProblems
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 import org.junit.Test
 
 /**
@@ -101,7 +103,7 @@ class PublicSafeRepoTest {
 
     @Test
     fun theTrackedFiles_holdNoLocalUserPathOrEmailAddress() {
-        val problems = TRACKED.filter { it.isText() }.flatMap { path ->
+        val problems = TRACKED.filter { it.isTrackedText() }.flatMap { path ->
             publicSafeProblems(File(ROOT, path).readText()).map { "$path $it" }
         }
 
@@ -120,7 +122,7 @@ class PublicSafeRepoTest {
     fun everyAdaptedSkillFile_namesItsLicence() {
         // The skills under .claude/skills and the wizards the /wizard skill generates carry its adapted library.
         val adapted = TRACKED
-            .filter { it.startsWith(".claude/skills/") || it.isText() && WIZARD_MARK in File(ROOT, it).readText() }
+            .filter { it.startsWith(".claude/skills/") || it.isTrackedText() && WIZARD_MARK in File(ROOT, it).readText() }
             .filterNot { File(it).name.startsWith("LICENSE") }
             .associateWith { File(ROOT, it).readText() }
         val licences = TRACKED.map { File(it).name }.filter { it.startsWith("LICENSE-") }.toSet()
@@ -142,17 +144,9 @@ class PublicSafeRepoTest {
         )
     }
 
-    private fun String.isText(): Boolean = File(ROOT, this).readBytes().none { it == 0.toByte() }
-
     private companion object {
-        val ROOT: File = File("..").canonicalFile
-
-        val TRACKED: List<String> by lazy {
-            val process = ProcessBuilder("git", "ls-files", "-z").directory(ROOT).start()
-            val output = process.inputStream.bufferedReader().readText()
-            check(process.waitFor(30, TimeUnit.SECONDS) && process.exitValue() == 0) { "git ls-files failed" }
-            output.split('\u0000').filter { it.isNotEmpty() && File(ROOT, it).isFile }
-        }
+        val ROOT: File = REPO_ROOT
+        val TRACKED: List<String> get() = TRACKED_FILES
 
         const val BACKSLASH = "\\"
         /** In parts, so this file doesn't count as a generated wizard. */

@@ -15,8 +15,8 @@ import org.junit.Test
 /**
  * The Tests workflow (#199, #267). Its first job, `decide`, runs `.github/scripts/ci-gate.sh`, which writes
  * `run=true|false` and `wiki=true|false`. The checking jobs run in parallel after it, each only when its output holds:
- * the gate's jobs on `run`, the wiki-only PR's tests on `wiki` (`PublicSafeRepoTest`, which reads every tracked file, and
- * `WikiReferencesTest`, which checks what every wiki page names). The last job, `test`, is the required check: it needs
+ * the gate's jobs on `run`, the wiki-only PR's tests on `wiki` (`PublicSafeRepoTest` and `OldAppIdTest`, which read every
+ * tracked file, and `WikiReferencesTest`, which checks what every wiki page names). The last job, `test`, is the required check: it needs
  * every other job, so it reports on a skip too, fails when any of them failed or was cancelled, and records the tested
  * tree. What the script decides is checked by `.github/scripts/check-ci-gate.sh`; this test checks the workflow wires
  * it up. wiki/workflows/ci.md
@@ -189,7 +189,7 @@ class TestsWorkflowTest {
         assertThat(gradleRuns.map { it.label }).containsExactly("Wiki checks")
         assertThat(gradleRuns.single().text).contains(
             "\n        run: ./gradlew testDebugUnitTest --tests 'app.bdaniel.loyscan.PublicSafeRepoTest'" +
-                " --tests 'app.bdaniel.loyscan.WikiReferencesTest'\n",
+                " --tests 'app.bdaniel.loyscan.WikiReferencesTest' --tests 'app.bdaniel.loyscan.OldAppIdTest'\n",
         )
     }
 

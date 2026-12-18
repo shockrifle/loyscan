@@ -50,7 +50,8 @@ jobs:
 
   # A wiki-only PR skips the gate, but PublicSafeRepoTest reads every tracked file, wiki pages too: the public repo must
   # not take a personal path or email address from a wiki page either (#200, #199). WikiReferencesTest checks that the
-  # paths and test names every wiki page gives still exist (#222).
+  # paths and test names every wiki page gives still exist (#222). OldAppIdTest reads every tracked file too: no page
+  # brings back the app's old ID (#323).
   wiki-checks:
     needs: decide
     if: needs.decide.outputs.wiki == 'true'
@@ -66,7 +67,7 @@ jobs:
           cache-read-only: true
 
       - name: Wiki checks
-        run: ./gradlew testDebugUnitTest --tests 'app.bdaniel.loyscan.PublicSafeRepoTest' --tests 'app.bdaniel.loyscan.WikiReferencesTest'
+        run: ./gradlew testDebugUnitTest --tests 'app.bdaniel.loyscan.PublicSafeRepoTest' --tests 'app.bdaniel.loyscan.WikiReferencesTest' --tests 'app.bdaniel.loyscan.OldAppIdTest'
 
       - name: Upload test reports
         if: failure()
