@@ -2,6 +2,9 @@
     <!-- English is the default; every translatable string is also in values-hu (StringResourcesTest).
          How to add one: wiki/workflows/add-a-string.md -->
     <string name="app_name" translatable="false">LoyScan</string>
+    <!-- The debug and smoke builds' names on the launcher and the share sheet (#322); the About heading stays app_name. -->
+    <string name="app_name_debug" translatable="false">LoyScan Debug</string>
+    <string name="app_name_smoke" translatable="false">LoyScan Smoke</string>
     <string name="widget_description">Your loyalty cards, a tap away</string>
 
     <!-- Shared -->

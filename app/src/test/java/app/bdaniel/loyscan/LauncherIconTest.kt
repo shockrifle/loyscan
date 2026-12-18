@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.bdaniel.loyscan.testing.adaptiveLayers
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import kotlin.math.abs
 import kotlin.math.hypot
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +36,31 @@ class LauncherIconTest {
             // The template reused the coloured foreground, so a themed icon showed a blank silhouette.
             assertThat(layers["monochrome"]).isNotEqualTo(layers["foreground"])
         }
+    }
+
+    @Test
+    fun bothLauncherIcons_areOnPlum_evenInTheDebugBuildTheseTestsRunOn() {
+        // Debug's own icon is teal (#322), from icons of its own: an overlay of these would make this test, and
+        // StoreIconTest's comparison with play/store-icon.png, check debug's icon instead of the one release ships.
+        listOf(R.mipmap.ic_launcher, R.mipmap.ic_launcher_round).forEach { icon ->
+            val centre = render(context.adaptiveLayers(icon).getValue("background")).getPixel(SIZE / 2, SIZE / 2)
+            assertWithMessage("background of ${context.resources.getResourceEntryName(icon)}, #${Integer.toHexString(centre)}")
+                .that(maxOf(abs(Color.red(centre) - 0x5B), abs(Color.green(centre) - 0x2A), abs(Color.blue(centre) - 0x4E)))
+                .isAtMost(2)
+        }
+    }
+
+    @Test
+    fun theDebugIcons_areTheLauncherIconsOnTheirOwnBackground() {
+        listOf(R.mipmap.ic_launcher_dev to R.mipmap.ic_launcher, R.mipmap.ic_launcher_dev_round to R.mipmap.ic_launcher_round)
+            .forEach { (dev, real) ->
+                val devLayers = context.adaptiveLayers(dev)
+                val realLayers = context.adaptiveLayers(real)
+                assertThat(devLayers.keys).containsExactly("background", "foreground", "monochrome")
+                assertThat(devLayers["foreground"]).isEqualTo(realLayers["foreground"])
+                assertThat(devLayers["monochrome"]).isEqualTo(realLayers["monochrome"])
+                assertThat(devLayers["background"]).isNotEqualTo(realLayers["background"])
+            }
     }
 
     @Test

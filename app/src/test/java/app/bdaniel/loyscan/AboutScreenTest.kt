@@ -1,5 +1,6 @@
 package app.bdaniel.loyscan
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -7,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.bdaniel.loyscan.testing.ShownTexts
 import app.bdaniel.loyscan.testing.WithFontScale
@@ -38,6 +40,17 @@ class AboutScreenTest {
             "LoyScan is not affiliated with or endorsed by the retailers whose cards it stores. " +
                 "Their names and marks belong to their owners.",
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun inADebugBuild_theHeadingIsLoyScan_notTheBuildsName() { // #322
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertThat(context.applicationInfo.loadLabel(context.packageManager).toString()).isEqualTo("LoyScan Debug")
+
+        setScreen()
+
+        composeRule.onNodeWithText("LoyScan").assertIsDisplayed()
+        composeRule.onNodeWithText("LoyScan Debug", substring = true).assertDoesNotExist()
     }
 
     @Test

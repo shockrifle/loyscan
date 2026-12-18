@@ -56,4 +56,7 @@ alpha alone. Layers: `app/src/main/res/drawable/ic_launcher_{background,foregrou
   `mipmap-anydpi`).
 - Play's 512×512 store icon is `play/store-icon.png`, rendered from these layers (the visible 72dp centre of the
   background and foreground); `StoreIconTest` fails when it drifts from them ([[google-play]] → Store listing assets).
+- The debug and smoke builds show the same layers on dark teal (`ic_launcher_dev`, `ic_launcher_dev_round`,
+  `ic_launcher_background_dev`), so they aren't taken for the release on a phone
+  ([[2026-12-18-debug-installs-beside-release]], #322). `LauncherIconTest` checks the real icons stay plum.
 - The app's theme still uses the template purple; the icon's plum is not (yet) a theme colour.

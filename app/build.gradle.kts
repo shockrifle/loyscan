@@ -68,6 +68,13 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        // The name and icon the manifest gives the app, its launcher entry and its share entry: release's own here;
+        // debug and smoke set theirs below (#322). The About heading reads app_name, whatever the build.
+        manifestPlaceholders += mapOf(
+            "appLabel" to "@string/app_name",
+            "appIcon" to "@mipmap/ic_launcher",
+            "appRoundIcon" to "@mipmap/ic_launcher_round",
+        )
     }
 
     ksp {
@@ -86,6 +93,18 @@ android {
     }
 
     buildTypes {
+        // Debug installs beside the release (#322): its own ID, name, teal icon and version, as it's signed with
+        // another key. JVM tests run on debug, so the real icon stays ic_launcher and debug's is ic_launcher_dev, not
+        // an overlay. wiki/decisions/2026-12-18-debug-installs-beside-release.md
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            manifestPlaceholders += mapOf(
+                "appLabel" to "@string/app_name_debug",
+                "appIcon" to "@mipmap/ic_launcher_dev",
+                "appRoundIcon" to "@mipmap/ic_launcher_dev_round",
+            )
+        }
         release {
             // Signed only when the upload key is set up (above); otherwise unsigned.
             signingConfig = signingConfigs.findByName("upload")
@@ -100,6 +119,11 @@ android {
         create("smoke") {
             initWith(getByName("release"))
             applicationIdSuffix = ".smoke"
+            manifestPlaceholders += mapOf(
+                "appLabel" to "@string/app_name_smoke",
+                "appIcon" to "@mipmap/ic_launcher_dev",
+                "appRoundIcon" to "@mipmap/ic_launcher_dev_round",
+            )
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
             proguardFile("proguard-smoke-rules.pro")

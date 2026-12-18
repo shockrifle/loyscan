@@ -64,6 +64,7 @@ inferred whys as inferred.
 - [[2026-12-07-remove-logo-background]] — Remove background saves the cut as a new logo file (Undo until the screen is left), not a draw-time column; the edge is the box around the non-clear pixels, any logo is cut (the "already transparent" rule dropped in slice 2); a tolerance slider ΔE 0–40 from 10 with a one-ring soft edge (#252)
 - [[2026-12-08-play-app-content]] — Play's App content answers: no user data collected or shared (nothing leaves the phone through LoyScan), target audience 13 and over, category Tools, a content rating with every question "no"; written in `play/app-content.md`, each answer citing the privacy policy's bullets (#75)
 - [[2026-12-16-opt-in-google-backup]] — Android's Auto Backup behind our own agent: off until the user opts in, the cards first under 25 MB, the copy replaced after turning it off (#24)
+- [[2026-12-18-debug-installs-beside-release]] — debug is `app.bdaniel.loyscan.debug`, "LoyScan Debug", a teal icon and `X.Y.Z-debug`, so it installs beside the release; smoke keeps `.smoke`, release the plain ID; name and icon through manifest placeholders, so the tests keep the shipped ones (#322)
 - [[2026-12-18-app-id-from-our-own-domain]] — the app ID, namespace and packages are `app.bdaniel.loyscan`, from the project's own domain, before the first Play upload makes the ID permanent; `OldAppIdTest` keeps the old one out (#323)
 
 ## Superseded

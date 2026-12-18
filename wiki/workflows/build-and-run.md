@@ -112,8 +112,9 @@ tasks (Dependencies, below). HTML report:
 - **Last run.** 2026-12-18 on an ASUS Zenfone 10 (ASUS_AI2302), Android 15 (API 35), set to English: all three tests
   passed (#325). The Hungarian run wasn't repeated; it last passed on 2026-11-12 (#139). Since #72 the test finds every
   text it taps by resource name, so the phone's language doesn't matter.
-- **How.** `./gradlew connectedSmokeAndroidTest`. The smoke app installs as `app.bdaniel.loyscan.smoke`, so a
-  phone's own LoyScan and its cards aren't touched, and it's uninstalled after the run.
+- **How.** `./gradlew connectedSmokeAndroidTest`. The smoke app installs as `app.bdaniel.loyscan.smoke` ("LoyScan Smoke"), so a
+  phone's own LoyScan and its cards aren't touched, and it's uninstalled after the run. It also checks the smoke app's
+  name and that its version name has no `-debug` (#322).
 - **On failure.** The message names the package in front (`android` for a system dialog such as the share resolver,
   [[2026-12-18-smoke-share-hit-the-resolver]]) and lists the app's texts that were on screen, and a screenshot is left
   on the device:

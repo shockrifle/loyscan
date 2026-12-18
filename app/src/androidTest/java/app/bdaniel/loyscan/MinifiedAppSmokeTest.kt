@@ -18,6 +18,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,6 +57,11 @@ class MinifiedAppSmokeTest {
     fun theSmokeApp_runsUnderItsOwnId() {
         // The release ID plus the smoke suffix, so it installs beside a real install (#323).
         assertEquals("app.bdaniel.loyscan.smoke", packageName)
+        // Its own name beside the release and debug, and release's version: no "-debug" (#322).
+        val packageManager = instrumentation.targetContext.packageManager
+        assertEquals("LoyScan Smoke", instrumentation.targetContext.applicationInfo.loadLabel(packageManager).toString())
+        val versionName = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        assertTrue("versionName $versionName", Regex("""\d+\.\d+\.\d+""").matches(versionName))
     }
 
     @Test
