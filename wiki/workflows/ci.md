@@ -106,7 +106,9 @@ whole script took about 5 minutes locally (2026-11-17). It runs locally in
 Git Bash too. **Release wizard checks** runs `.github/scripts/check-release-wizard.sh`: the release-signing wizard with its answers
 piped in, in a sandbox `HOME`, with no browser or `gh` on its `PATH`. A first run must make a key the password opens
 and write the three properties without printing the password; a keystore path inside the repo must be refused; a new
-keystore path must ask for a new password rather than keep the saved one (a rotation, [[leaked-signing-secret]]).
+keystore path must ask for a new password rather than keep the saved one (a rotation, [[leaked-signing-secret]]); a
+keystore path with an "é" must be written as `\u00E9`, read back by Java's `Properties.load` as the path, and kept by a
+re-run ([[2026-12-18-accented-keystore-path-not-found]]).
 **script-checks** (no JDK or Gradle) runs **CI gate checks** (above) and **Shellcheck**, which lints `.github/scripts/*.sh`, the wizards in `scripts/` and the `wizard` skill's template (shellcheck is preinstalled on `ubuntu-latest`; it isn't
 part of the local gate).
 

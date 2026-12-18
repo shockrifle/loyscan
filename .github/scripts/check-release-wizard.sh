@@ -53,3 +53,34 @@ opens "$rotated" rotated-pass-2 || fail "the rotated key doesn't open with the n
 if opens "$rotated" first-pass-1; then fail "the rotated key reuses the leaked password"; fi
 grep -qx 'loyscan.upload.storePassword=rotated-pass-2' "$props" || fail "the new password wasn't written"
 pass "a new keystore path asks for a new password instead of keeping the saved one"
+
+# ── A keystore path with an accent: Gradle reads gradle.properties as ISO-8859-1 (#322) ──────────────────────────────
+# Java's Properties.load(InputStream), as Gradle reads the file, must get the path back; written as UTF-8 it read
+# "JosÃ©" for "José" and the keystore wasn't found. A re-run must read the saved path back as the same keystore.
+accented="$sandbox/keys/José/accent.jks"
+run_wizard "" "$accented" "" "accent-pass-5" "" y "" y y "" n "" n ""
+opens "$accented" accent-pass-5 || fail "the accented path's key doesn't open with its password"
+if LC_ALL=C grep -q '[^ -~]' "$props"; then fail "gradle.properties holds non-ASCII bytes: $(LC_ALL=C grep '[^ -~]' "$props")"; fi
+expected_line="loyscan.upload.storeFile=$(path "$accented")"
+grep -qxF "${expected_line//é/\\u00E9}" "$props" || fail "storeFile isn't the path with é as \\u00E9: $(grep storeFile "$props")"
+cat >"$sandbox/ReadProperty.java" <<'JAVA'
+import java.io.FileInputStream;
+import java.util.Properties;
+
+public class ReadProperty {
+    public static void main(String[] args) throws Exception {
+        Properties properties = new Properties();
+        try (FileInputStream in = new FileInputStream(args[0])) { properties.load(in); }
+        System.out.print(properties.getProperty(args[1]));
+    }
+}
+JAVA
+read_back=$(PATH="$tools" java -Dstdout.encoding=UTF-8 "$(path "$sandbox/ReadProperty.java")" "$(path "$props")" loyscan.upload.storeFile)
+[[ "$read_back" == "$(path "$accented")" ]] || fail "Java reads storeFile as \"$read_back\", not \"$(path "$accented")\""
+# banner, path (Enter keeps), pause, password (Enter keeps), pause, backed up, write, pause, secrets, pause, export, done
+run_wizard "" "" "" "" "" y y "" n "" n ""
+# Enter keeps the saved password only when the saved path, read back, is the keystore's own path.
+if grep -q 'A new keystore gets a new password' "$sandbox/out"; then fail "a re-run read the saved path as another keystore"; fi
+grep -qxF "${expected_line//é/\\u00E9}" "$props" || fail "a re-run changed storeFile: $(grep storeFile "$props")"
+grep -qx 'loyscan.upload.storePassword=accent-pass-5' "$props" || fail "a re-run didn't keep the password"
+pass "an accented keystore path is written so Java reads it back, and a re-run keeps it"
