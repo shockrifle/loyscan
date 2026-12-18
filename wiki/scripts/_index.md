@@ -13,7 +13,7 @@ Notable scripts, CLIs and custom Gradle tasks: what each does, how to invoke it,
 - `.github/scripts/release-bundle.sh X.Y.Z`: builds the signed AAB and refuses another version or an unsigned AAB; the
   Release workflow runs it ([[release]]).
 - `.github/scripts/check-release-wizard.sh`: runs the release-signing wizard with piped answers in a sandbox ([[ci]], #74).
-- `.github/scripts/check-release-build.sh`: the release build's checks, run on CI and in Git Bash ([[ci]], #74).
+- `.github/scripts/check-release-build.sh`: the release build's checks, run on CI and in Git Bash: version scheme, the release APK's ID, name and version, signing ([[ci]], #74, #322).
 - `.github/scripts/ci-gate.sh`: the `decide` job's step in the Tests workflow; writes `run=true|false` (does this run need the gate),
   `wiki` (a wiki-only PR: only the wiki checks run), `marker` (may a green PR run record its tree) and `tree` to `$GITHUB_OUTPUT`; on a push it asks the Actions API with
   `gh` and `jq` ([[ci]] → What runs, [[2026-11-23-ci-run-trims]], #199).

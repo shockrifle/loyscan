@@ -93,7 +93,11 @@ included.
 
 **Release build checks** runs `.github/scripts/check-release-build.sh` (#74): the version scheme through what Gradle
 resolves (`./gradlew -q :app:printVersion -Ployscan.versionName=…`), hand-worked values (1.2.3 → 10203, 0.9.1 → 901)
-and names the build must reject (`1.0`, `v1.0.0`, `1.100.0`) ([[2026-11-17-release-versioning]]). Then signing,
+and names the build must reject (`1.0`, `v1.0.0`, `1.100.0`) ([[2026-11-17-release-versioning]]). Then the built release
+APK as Android reads it (#322): `aapt2 dump badging` on the unsigned `app-release-unsigned.apk` (the step before built it;
+`aapt2` is the newest in the SDK's `build-tools`, found through `ANDROID_HOME`, `ANDROID_SDK_ROOT` or `local.properties`)
+must show package `app.bdaniel.loyscan`, the label `LoyScan` and `gradle.properties`' version name
+([[2026-12-18-debug-installs-beside-release]]). Then signing,
 with a throwaway PKCS12 key made in a temp directory: with the key alias missing, the build must stop and name only
 `LOYSCAN_UPLOAD_KEY_ALIAS`; with all three set, `bundleRelease` must make an AAB that `jarsigner -verify` accepts,
 signed by exactly that key (SHA-256), and the password (a marker) must appear in neither log
