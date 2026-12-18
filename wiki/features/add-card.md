@@ -261,7 +261,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
 - The same form edits a card (`CardForm.cardId`, title "Edit card"): [[edit-card]].
 
 - **Share → LoyScan** (#77). LoyScan is in the system share sheet for one image (`ACTION_SEND`, `image/*`; not
-  `SEND_MULTIPLE`). A second entry, "Set as store logo", sets a store's logo instead ([[store-logo]], #151). A share through the chooser, or sent with `NEW_TASK` and/or `SINGLE_TOP`, doesn't replace what
+  `SEND_MULTIPLE`). A second entry, "Set as store logo", sets a store's logo instead ([[store-logo]], #151); so a share sent to the app by the app or a test names the activity,
+  or Android asks which of the two first ([[2026-12-18-smoke-share-hit-the-resolver]], #325). A share through the chooser, or sent with `NEW_TASK` and/or `SINGLE_TOP`, doesn't replace what
   LoyScan has open: a share starts `ShareActivity` (the same app as `MainActivity`), in a task of its own whatever
   flags its sender sets (`documentLaunchMode="always"`) and with no task affinity, so the launcher and the widget never
   reach it either ([[2026-11-25-launcher-stacked-on-a-share-task]], #189); one that still reaches an open activity

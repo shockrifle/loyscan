@@ -101,19 +101,22 @@ tasks (Dependencies, below). HTML report:
 **Smoke test of the minified build** (#73, [[2026-11-05-r8-smoke-test-on-a-device]]). It's the one test class in
 `app/src/androidTest/`: `MinifiedAppSmokeTest`.
 - **What it does.** On a connected device it adds a card by typing (with a new custom store, keeping the scanner's camera
-  running for 3 s on the way), opens it, edits it and deletes it. A second test shares a picture of an EAN-13 to the
-  app and checks that the card form shows its number (#105). Both run on the `smoke` build: release's R8 config, signed
-  with the debug key.
-- **Needs an unlocked screen.** With the lock screen showing, the first wait fails with nothing listed on screen.
+  running for 3 s on the way), opens it, edits it and deletes it. A second test shares a picture of an EAN-13 to
+  `ShareActivity` and checks that the card form shows its number (#105); a third checks the smoke app's own ID (#323).
+  All run on the `smoke` build: release's R8 config, signed with the debug key.
+- **Needs an unlocked screen.** With the lock screen showing, the first wait fails with none of the app's texts listed
+  on screen; the package in front is another app's.
   `adb shell svc power stayon usb` keeps an unlocked phone awake on USB (`svc power stayon false` undoes it).
 - **When to run it.** Before a release, and after a change to R8 rules, routes, or a library that ships keep rules.
   CI only builds it.
-- **Last run.** 2026-11-12 on an ASUS Zenfone 10 (ASUS_AI2302), Android 15 (API 35): both tests passed with the
-  phone set to Hungarian and again set to English (#139). Since #72 the test finds every text it taps by resource
-  name, so the phone's language doesn't matter.
+- **Last run.** 2026-12-18 on an ASUS Zenfone 10 (ASUS_AI2302), Android 15 (API 35), set to English: all three tests
+  passed (#325). The Hungarian run wasn't repeated; it last passed on 2026-11-12 (#139). Since #72 the test finds every
+  text it taps by resource name, so the phone's language doesn't matter.
 - **How.** `./gradlew connectedSmokeAndroidTest`. The smoke app installs as `app.bdaniel.loyscan.smoke`, so a
   phone's own LoyScan and its cards aren't touched, and it's uninstalled after the run.
-- **On failure.** The message lists the texts that were on screen, and a screenshot is left on the device:
+- **On failure.** The message names the package in front (`android` for a system dialog such as the share resolver,
+  [[2026-12-18-smoke-share-hit-the-resolver]]) and lists the app's texts that were on screen, and a screenshot is left
+  on the device:
   `adb pull /data/local/tmp/smoke-failure.png`. From Git Bash, prefix the command with `MSYS_NO_PATHCONV=1`, or it
   rewrites the device path.
 - **Reading a crash.** The R8 stack trace is obfuscated; retrace it with

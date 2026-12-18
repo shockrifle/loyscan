@@ -1,6 +1,7 @@
 package app.bdaniel.loyscan
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -32,8 +33,8 @@ import java.io.File
  * The app is driven from outside through UiAutomator, by the text and content descriptions the user sees, so the test
  * depends on none of the app's classes, which R8 has renamed or removed. A text the app has as a string resource is
  * looked up by its name ([string]), so the test passes on a phone in Hungarian too (#72). The run uninstalls the smoke app afterwards,
- * so the store and card it adds don't outlive it. A failed wait lists what was on screen and leaves a screenshot in
- * `/data/local/tmp/smoke-failure.png` (`adb pull` it).
+ * so the store and card it adds don't outlive it. A failed wait names the package in front, lists the app's texts on
+ * screen and leaves a screenshot in `/data/local/tmp/smoke-failure.png` (`adb pull` it).
  */
 @RunWith(AndroidJUnit4::class)
 class MinifiedAppSmokeTest {
@@ -98,15 +99,19 @@ class MinifiedAppSmokeTest {
 
     @Test
     fun aSharedPictureOfABarcode_isReadIntoTheCardForm() {
-        // #105: a barcode zxing-cpp has to decode, which the camera's empty frames never give it. The picture is shared
-        // as the system chooser shares one (#84), through the app's own FileProvider: the photo directory is the one
-        // folder it serves, and a content:// URI is the only kind a share is read from.
+        // #105: a barcode zxing-cpp has to decode, which the camera's empty frames never give it. The picture goes
+        // straight to ShareActivity, as the system's share sheet sends it once "LoyScan" is picked (#84), through the
+        // app's own FileProvider: the photo directory is the one folder it serves, and a content:// URI is the only kind
+        // a share is read from.
         val picture = File(instrumentation.targetContext.filesDir, "card_photos/smoke-barcode.png")
         try {
             picture.parentFile!!.mkdirs()
             picture.outputStream().use { ean13Picture(BARCODE).compress(Bitmap.CompressFormat.PNG, 100, it) }
             val share = Intent(Intent.ACTION_SEND)
-                .setPackage(packageName) // as the chooser sends it once LoyScan is picked, so no app chooser opens
+                // The class, not only the package: "Set as store logo" (#151) is a second share target in the app, and
+                // a share that matches both opens Android's resolver in front of the test (#325). The class keeps the
+                // namespace's name; only the package carries the smoke build's suffix.
+                .setComponent(ComponentName(packageName, "app.bdaniel.loyscan.ShareActivity"))
                 .setType("image/png")
                 .putExtra(Intent.EXTRA_STREAM, Uri.parse("content://$packageName.photos/card_photos/${picture.name}"))
                 .addFlags(
@@ -157,8 +162,11 @@ class MinifiedAppSmokeTest {
     private fun await(selector: BySelector): UiObject2 =
         device.wait(Until.findObject(selector), TIMEOUT_MS)
             ?: run {
+                // Read before the screenshot, which takes a moment: a system dialog in front (the share resolver, the
+                // lock screen) belongs to another package, so the list below leaves it out (#325).
+                val inFront = device.currentPackageName ?: "?"
                 instrumentation.uiAutomation.executeShellCommand("screencap -p /data/local/tmp/smoke-failure.png").close()
-                throw AssertionError("Not on screen: $selector. On screen: ${onScreen()}")
+                throw AssertionError("Not on screen: $selector. In front: $inFront. On screen: ${onScreen()}")
             }
 
     /** What the screen shows, for a failure message: every text and content description, top to bottom. */
