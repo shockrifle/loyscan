@@ -124,11 +124,11 @@ _existing() {
 # \uXXXX (UTF-16, a pair above U+FFFF), so the file is plain ASCII; properties_decode reverses both. Both work on UTF-8
 # bytes in the C locale: Git Bash and Linux bash count characters differently in a UTF-8 one.
 properties_encode() {
-  local LC_ALL=C s="$1" out="" c b code more n i=0
+  local LC_ALL=C s="$1" out="" c b code more n i=0 bs="\\"
   while (( i < ${#s} )); do
     c="${s:i:1}"; printf -v b '%d' "'$c"; (( b < 0 )) && b=$(( b + 256 ))
     if (( b < 128 )); then
-      if [[ "$c" == '\' ]]; then out+='\\'; else out+="$c"; fi
+      if [[ "$c" == "$bs" ]]; then out+="$bs$bs"; else out+="$c"; fi
       i=$(( i + 1 )); continue
     fi
     if (( b >= 0xF0 )); then more=3 code=$(( b & 0x07 )); elif (( b >= 0xE0 )); then more=2 code=$(( b & 0x0F ))
@@ -147,7 +147,7 @@ properties_encode() {
 }
 
 properties_decode() {
-  local LC_ALL=C s="$1" out="" c code low i=0
+  local LC_ALL=C s="$1" out="" c code low i=0 bs="\\"
   while (( i < ${#s} )); do
     if [[ "${s:i:2}" == '\u' && "${s:i+2:4}" =~ ^[0-9A-Fa-f]{4}$ ]]; then
       code=$(( 16#${s:i+2:4} )); i=$(( i + 6 ))
@@ -165,7 +165,7 @@ properties_decode() {
           $(( 0x80 | (code >> 6 & 0x3F) )) $(( 0x80 | (code & 0x3F) ))
       fi
       printf -v c '%b' "$c"; out+="$c"
-    elif [[ "${s:i:1}" == '\' && -n "${s:i+1:1}" ]]; then out+="${s:i+1:1}"; i=$(( i + 2 ))
+    elif [[ "${s:i:1}" == "$bs" && -n "${s:i+1:1}" ]]; then out+="${s:i+1:1}"; i=$(( i + 2 ))
     else out+="${s:i:1}"; i=$(( i + 1 ))
     fi
   done
