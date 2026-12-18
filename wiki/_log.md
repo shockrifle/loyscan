@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-18 · Postmortem: the release widget never loaded because R8 removed WorkManager 2.7.1's input merger constructor; WorkManager 2.12.0 declared directly, smoke test makes the default merger by name · [[2026-12-18-release-widget-input-merger]], [[bugs/_index|bugs]], [[card-widget]], [[2026-11-05-r8-smoke-test-on-a-device]] · #331
 - 2026-12-18 · Postmortem: the release-signing wizard wrote an accented keystore path as UTF-8 into `gradle.properties`, which Gradle reads as ISO-8859-1, so `installRelease` didn't find the key; it writes `\uXXXX` escapes and reads them back, checked through Java's `Properties.load` · [[2026-12-18-accented-keystore-path-not-found]], [[bugs/_index]], [[ci]], [[release]], [[index]] · #322
 - 2026-12-18 · The debug build's `adb` commands name `app.bdaniel.loyscan.debug` with the full activity class; the runbook moves cards from an old debug install to a locally signed release (export, check, uninstall, install, import) and later to Play; corrected its intro, which said `installDebug` gives `app.bdaniel.loyscan`; `installRelease` documented · [[move-cards-to-a-new-install]], [[reset-local-database]], [[build-and-run]], [[release]], diagnosing-bugs skill · #322
 - 2026-12-18 · `check-release-build.sh` reads the built release APK with `aapt2 dump badging`: ID `app.bdaniel.loyscan`, label LoyScan, `gradle.properties`' version · [[ci]], [[tdd]], [[scripts/_index]] · #322

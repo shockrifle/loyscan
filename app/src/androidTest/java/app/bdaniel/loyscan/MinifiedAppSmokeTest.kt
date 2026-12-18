@@ -65,6 +65,17 @@ class MinifiedAppSmokeTest {
     }
 
     @Test
+    fun workManagersDefaultInputMerger_isMadeByName() {
+        // #331: before it runs any worker (Glance draws the widget in one), WorkManager makes the request's input
+        // merger from its class name with the no-argument constructor. When R8 removed that constructor every worker
+        // failed before it started, and the widget kept its loading spinner. Looked up in the app's own class loader,
+        // by name, as WorkManager does. OverwritingInputMerger is the default, the one Glance's requests carry; R8
+        // removes the unused ArrayCreatingInputMerger altogether, as WorkManager's rules allow.
+        val merger = Class.forName("androidx.work.OverwritingInputMerger", true, instrumentation.targetContext.classLoader)
+        merger.getDeclaredConstructor().newInstance()
+    }
+
+    @Test
     fun aCardTyped_opens_isEdited_andIsDeleted() {
         // Add: "Other card" scans first (#188), then a custom store, then the number typed in.
         click(By.desc(string("add_card")))
