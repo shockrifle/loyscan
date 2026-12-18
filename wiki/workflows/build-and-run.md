@@ -12,8 +12,8 @@ release and CI scripts are listed in [[scripts/_index|scripts]].
 ```sh
 export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"   # optional: Android Studio's JDK (25; CI uses 21)
 ./gradlew assembleDebug        # build (verified passing 2026-10-08 with JAVA_HOME as above)
-./gradlew installDebug         # install on the connected device/emulator
-adb shell am start -n app.bdaniel.loyscan/.MainActivity
+./gradlew installDebug         # install on the connected device/emulator, as app.bdaniel.loyscan.debug (#322)
+adb shell am start -n app.bdaniel.loyscan.debug/app.bdaniel.loyscan.MainActivity
 ./gradlew testDebugUnitTest                                          # every test, on the JVM
 ./gradlew testDebugUnitTest --tests "app.bdaniel.loyscan.CardListViewModelTest"   # one class (wildcards work)
 ./gradlew koverHtmlReportDebug                                       # coverage report (also koverXmlReportDebug)
