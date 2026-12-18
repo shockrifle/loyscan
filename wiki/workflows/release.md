@@ -18,7 +18,9 @@ three Actions secrets:
 
 **Run the wizard**: `scripts/release-signing-setup.sh` from Git Bash (`gh` logged in). It makes the key, asks for
 the password blind, offers to write the local Gradle properties (below), sets the three secrets and opens Play Console.
-Safe to re-run: saved values come back as defaults. Written with the `wizard` skill ([[agent-skills]]).
+Safe to re-run: saved values come back as defaults. It writes non-ASCII characters (an accented user folder) as
+`\uXXXX`, as Gradle reads the file in ISO-8859-1; a file written before 2026-12-18 is mended by re-running it and
+keeping the path ([[2026-12-18-accented-keystore-path-not-found]]). Written with the `wizard` skill ([[agent-skills]]).
 
 Or by hand, from Git Bash, with the keystore in a folder outside the repo:
 

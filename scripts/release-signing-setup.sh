@@ -116,8 +116,60 @@ inside_repo() {
 _existing() {
   [[ -f "$PROPS_FILE" ]] || return 1
   local line; line=$(grep -F "${1}=" "$PROPS_FILE" | grep -E "^[[:space:]]*${1//./\\.}=" | tail -n1) || return 1
-  local value="${line#*=}"
-  printf '%s' "${value//\\\\/\\}"
+  properties_decode "${line#*=}"
+}
+
+# Gradle reads gradle.properties as java.util.Properties does, in ISO-8859-1: a UTF-8 "á" in a path came back as "Ã¡"
+# and the keystore wasn't found (#322). properties_encode VALUE writes a backslash as \\ and every non-ASCII character as
+# \uXXXX (UTF-16, a pair above U+FFFF), so the file is plain ASCII; properties_decode reverses both. Both work on UTF-8
+# bytes in the C locale: Git Bash and Linux bash count characters differently in a UTF-8 one.
+properties_encode() {
+  local LC_ALL=C s="$1" out="" c b code more n i=0
+  while (( i < ${#s} )); do
+    c="${s:i:1}"; printf -v b '%d' "'$c"; (( b < 0 )) && b=$(( b + 256 ))
+    if (( b < 128 )); then
+      if [[ "$c" == '\' ]]; then out+='\\'; else out+="$c"; fi
+      i=$(( i + 1 )); continue
+    fi
+    if (( b >= 0xF0 )); then more=3 code=$(( b & 0x07 )); elif (( b >= 0xE0 )); then more=2 code=$(( b & 0x0F ))
+    else more=1 code=$(( b & 0x1F )); fi
+    for (( n = 1; n <= more; n++ )); do
+      printf -v b '%d' "'${s:i+n:1}"; (( b < 0 )) && b=$(( b + 256 ))
+      code=$(( (code << 6) | (b & 0x3F) ))
+    done
+    i=$(( i + more + 1 ))
+    if (( code < 0x10000 )); then printf -v c '\\u%04X' "$code"
+    else code=$(( code - 0x10000 )); printf -v c '\\u%04X\\u%04X' $(( 0xD800 + (code >> 10) )) $(( 0xDC00 + (code & 0x3FF) ))
+    fi
+    out+="$c"
+  done
+  printf '%s' "$out"
+}
+
+properties_decode() {
+  local LC_ALL=C s="$1" out="" c code low i=0
+  while (( i < ${#s} )); do
+    if [[ "${s:i:2}" == '\u' && "${s:i+2:4}" =~ ^[0-9A-Fa-f]{4}$ ]]; then
+      code=$(( 16#${s:i+2:4} )); i=$(( i + 6 ))
+      if (( code >= 0xD800 && code < 0xDC00 )) && [[ "${s:i:2}" == '\u' && "${s:i+2:4}" =~ ^[0-9A-Fa-f]{4}$ ]]; then
+        low=$(( 16#${s:i+2:4} )); i=$(( i + 6 ))
+        code=$(( 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00) ))
+      fi
+      # The code point as UTF-8 bytes, byte by byte, so no locale decides how it is written.
+      if (( code < 0x80 )); then printf -v c '\\x%02X' "$code"
+      elif (( code < 0x800 )); then printf -v c '\\x%02X\\x%02X' $(( 0xC0 | code >> 6 )) $(( 0x80 | (code & 0x3F) ))
+      elif (( code < 0x10000 )); then
+        printf -v c '\\x%02X\\x%02X\\x%02X' $(( 0xE0 | code >> 12 )) $(( 0x80 | (code >> 6 & 0x3F) )) $(( 0x80 | (code & 0x3F) ))
+      else
+        printf -v c '\\x%02X\\x%02X\\x%02X\\x%02X' $(( 0xF0 | code >> 18 )) $(( 0x80 | (code >> 12 & 0x3F) )) \
+          $(( 0x80 | (code >> 6 & 0x3F) )) $(( 0x80 | (code & 0x3F) ))
+      fi
+      printf -v c '%b' "$c"; out+="$c"
+    elif [[ "${s:i:1}" == '\' && -n "${s:i+1:1}" ]]; then out+="${s:i+1:1}"; i=$(( i + 2 ))
+    else out+="${s:i:1}"; i=$(( i + 1 ))
+    fi
+  done
+  printf '%s' "$out"
 }
 
 # ask VAR "Prompt" [PROPERTY] reads a value into $VAR. Offers PROPERTY's value in
@@ -164,7 +216,7 @@ write_property() {
   [[ -e "$PROPS_FILE" ]] || (umask 077 && : > "$PROPS_FILE")
   tmp=$(mktemp)
   grep -vE "^[[:space:]]*${key//./\\.}=" "$PROPS_FILE" > "$tmp" || true
-  printf '%s=%s\n' "$key" "${value//\\/\\\\}" >> "$tmp"
+  printf '%s=%s\n' "$key" "$(properties_encode "$value")" >> "$tmp"
   cat "$tmp" > "$PROPS_FILE"
   rm -f "$tmp"
   WRITTEN_PROPS+=("$key")
