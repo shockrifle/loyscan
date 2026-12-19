@@ -590,9 +590,22 @@ class CustomStoreViewModelTest {
         val handle = SavedStateHandle(route = CustomStore(custom.id))
         viewModel(handle)
 
+        // Seeding never writes the store's name into the saved key: untouched stays null (#209).
+        assertThat(handle.get<String>("name")).isNull()
+
         val restored = viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }))
 
         assertThat(restored.name).isEqualTo("My Shop")
+    }
+
+    @Test
+    fun aNameTypedBeforeTheStoreLoads_winsOverTheSeeding() = runTest { // #60
+        val viewModel = editViewModel()
+        viewModel.onNameChange("My Gym")
+
+        stores.stores.value += custom
+
+        assertThat(viewModel.name).isEqualTo("My Gym")
     }
 
     @Test

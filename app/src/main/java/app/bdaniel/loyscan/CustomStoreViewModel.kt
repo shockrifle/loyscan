@@ -190,7 +190,6 @@ class CustomStoreViewModel @Inject constructor(
     // `null` until changed: the edited store's value, or a new store's default.
     private val nameFlow = savedStateHandle.getStateFlow<String?>(NAME, null)
 
-
     /**
      * The name field's text (#60): Compose state, so a keystroke is in the field at once. [onNameChange] writes it and
      * the saved state; an edit form seeds it once from the store as loaded, only while the saved key is `null`, and never
@@ -203,11 +202,12 @@ class CustomStoreViewModel @Inject constructor(
         if (route.storeId != null) {
             viewModelScope.launch {
                 val found = edited.filterIsInstance<Edited.Found>().first()
-                // Once only: later store-list updates (a logo set) mustn't overwrite what is being typed.
+                // Once only, checked when the store arrives: a name typed before it, or since, wins.
                 if (savedStateHandle.get<String>(NAME) == null) name = found.store.name
             }
         }
     }
+
     private val color = savedStateHandle.getStateFlow<String?>(COLOR, null)
     private val progress = MutableStateFlow(Progress())
     private val cardCount = route.storeId?.let(cardRepository::countForStore) ?: flowOf(0)
