@@ -202,14 +202,14 @@ fun CardFormScreen(
                 }
             }
             OutlinedTextField(
-                value = state.label,
+                value = viewModel.label,
                 onValueChange = viewModel::onLabelChange,
                 modifier = Modifier.fillMaxWidth().testTag(CARD_LABEL_TAG),
                 label = { Text(stringResource(R.string.label_optional)) },
                 singleLine = true,
             )
             OutlinedTextField(
-                value = state.note,
+                value = viewModel.note,
                 onValueChange = viewModel::onNoteChange,
                 modifier = Modifier.fillMaxWidth().testTag(CARD_NOTE_TAG),
                 label = { Text(stringResource(R.string.note_optional)) },

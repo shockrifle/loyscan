@@ -5,8 +5,9 @@
 A text field held in a ViewModel reads its text from a `MutableState<String>` in that ViewModel, not from a `StateFlow`
 through `collectAsState`. One private setter writes both that state and the field's `SavedStateHandle` key. The key's
 `getStateFlow` drives the flows derived from the text and survives process death. So far this covers the two search
-fields, `CardListViewModel.query` (`writeQuery`) and `StorePickerViewModel.query`, and the custom store form's name
-(`CustomStoreViewModel.name`). The card form's label, number and note are still `StateFlow`s, the last slice of #60.
+fields, `CardListViewModel.query` (`writeQuery`) and `StorePickerViewModel.query`, the custom store form's name
+(`CustomStoreViewModel.name`), and the card form's label and note (`CardFormViewModel.label`, `CardFormViewModel.note`).
+The card form's number is still a `StateFlow`, the last slice of #60.
 
 ## Context
 
@@ -52,5 +53,14 @@ field and the derived flows never disagree. The fields keep `value` / `onValueCh
   update (a logo set) never overwrites what is being typed
   (`CustomStoreViewModelTest.aTypedName_isNotOverwritten_whenTheStoreListChanges`,
   `CustomStoreViewModelTest.aNameClearedToEmpty_staysEmpty_onTheEditForm`). The flows derived from the name still read
-  the key, falling back to the stored name. The card form's fields, which start from a loaded card, need the same; #60
-  tracks them.
+  the key, falling back to the stored name. The card form's label and note are seeded the same way from the loaded card
+  (`CardFormViewModelTest.aTypedLabelAndNote_areNotOverwritten_whenTheCardChanges`,
+  `CardFormViewModelTest.aLabelAndNoteTypedBeforeTheCardLoads_winOverTheSeeding`,
+  `CardFormViewModelTest.anUntouchedEdit_isRestoredAsTheCard`).
+- The trade-off of seeding once: an untouched field keeps the text it was seeded with, while the flows derived from it
+  follow the store or card. If that changes elsewhere while the form is open, the field and what Save writes differ
+  until the user types (`CardFormViewModelTest.anUntouchedLabelAndNote_keepTheirSeededText_whenTheCardChanges`). Both
+  forms accept it: another edit of the same card or store while its form is open is rare.
+- The card form's number can't be seeded once: an untouched scan shows what the current store's rule reads from it, so
+  `switchStore` changes the shown number. #60 decided its state is always the field's text, rewritten with the untouched
+  scan's shown number and never once typed; that slice is still open.

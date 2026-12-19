@@ -381,6 +381,25 @@ class CardFormScreenTest {
     }
 
     @Test
+    fun editingACard_typesIntoItsLabelAndNote_whereTheCursorStarts() { // #60: the fields show the card's text
+        cards.cards.value = listOf(
+            aLoyaltyCard(id = cardId(1), store = store, label = "Gold card", number = "12345674", note = "Expires in May")
+        )
+        setScreen(CardForm("ruled", cardId = cardId(1)))
+
+        composeRule.onNodeWithTag(CARD_LABEL_TAG).assert(hasText("Gold card"))
+        composeRule.onNodeWithTag(CARD_NOTE_TAG).performScrollTo().assert(hasText("Expires in May"))
+        composeRule.onNodeWithTag(CARD_LABEL_TAG).performTextInput("2")
+        composeRule.onNodeWithTag(CARD_NOTE_TAG).performTextInput("2")
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+
+        composeRule.waitForIdle()
+        val saved = cards.cards.value.single()
+        assertThat(saved.label).isEqualTo("2Gold card") // typed where the cursor starts
+        assertThat(saved.note).isEqualTo("2Expires in May")
+    }
+
+    @Test
     fun editingACard_showsItsNote_andSavesTheChangedNote() { // #9
         cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, number = "12345674", note = "Expires in May"))
         setScreen(CardForm("ruled", cardId = cardId(1)))
