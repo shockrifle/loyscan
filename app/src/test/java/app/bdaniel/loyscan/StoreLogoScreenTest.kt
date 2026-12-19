@@ -59,6 +59,8 @@ import app.bdaniel.loyscan.testing.FakeLoyaltyCardRepository
 import app.bdaniel.loyscan.testing.FakeStoreRepository
 import app.bdaniel.loyscan.testing.ShownTexts
 import app.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
+import app.bdaniel.loyscan.testing.centrePixel
+import app.bdaniel.loyscan.testing.pixelOnceDrawn
 import app.bdaniel.loyscan.testing.WithFontScale
 import app.bdaniel.loyscan.testing.aLoyaltyCard
 import app.bdaniel.loyscan.testing.aStore
@@ -165,12 +167,8 @@ class StoreLogoScreenTest {
         setScreen()
 
         composeRule.onNodeWithText("Outline").performScrollTo().performClick()
-        waitForAnImageToLoad()
 
-        composeRule.waitUntil(WAIT_TIMEOUT_MS) {
-            composeRule.waitForIdle()
-            composeRule.onNode(previewLogo, useUnmergedTree = true).captureToImage().toPixelMap().ringPixel() == Color.White
-        }
+        assertThat(composeRule.pixelOnceDrawn(previewLogo, Color.White) { it.ringPixel() }).isEqualTo(Color.White)
     }
 
     @Test
@@ -281,11 +279,8 @@ class StoreLogoScreenTest {
         setScreen()
 
         composeRule.onNodeWithText("Single colour").performScrollTo().performClick()
-        waitForAnImageToLoad()
-        composeRule.waitForIdle()
 
-        val logo = composeRule.onNode(previewLogo, useUnmergedTree = true).captureToImage().toPixelMap()
-        assertThat(logo[logo.width / 2, logo.height / 2]).isEqualTo(Color.White)
+        assertThat(composeRule.pixelOnceDrawn(previewLogo, Color.White) { it.centrePixel() }).isEqualTo(Color.White)
     }
 
     @Test

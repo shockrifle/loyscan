@@ -66,6 +66,8 @@ import app.bdaniel.loyscan.testing.ShownTexts
 import app.bdaniel.loyscan.testing.FakeLoyaltyCardRepository
 import app.bdaniel.loyscan.testing.FakeUserPreferencesRepository
 import app.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
+import app.bdaniel.loyscan.testing.centrePixel
+import app.bdaniel.loyscan.testing.pixelOnceDrawn
 import app.bdaniel.loyscan.testing.aLoyaltyCard
 import app.bdaniel.loyscan.testing.aStore
 import app.bdaniel.loyscan.testing.cardId
@@ -446,12 +448,8 @@ class CardListScreenTest {
         File(composeRule.activity.filesDir, CardPhotosModule.PHOTO_DIRECTORY).resolve("logo").writeSolidPng(0xFFAA0000.toInt())
         val store = aStore(color = "#AA0000", logo = "logo", logoTreatment = LogoTreatment(style = LogoStyle.SINGLE_COLOUR, tint = "#FFFFFF"))
         setScreen(aLoyaltyCard(store = store), photos = FakeCardPhotos("logo"))
-        waitForAnImageToLoad()
-        composeRule.waitForIdle()
 
-        val logo = composeRule.onNodeWithTag(CARD_TILE_LOGO_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
-
-        assertThat(logo[logo.width / 2, logo.height / 2]).isEqualTo(Color.White)
+        assertThat(composeRule.pixelOnceDrawn(tileLogo, Color.White) { it.centrePixel() }).isEqualTo(Color.White)
     }
 
     @Test
@@ -462,15 +460,13 @@ class CardListScreenTest {
         val cards = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(store = store)))
         val photos = FakeCardPhotos("logo")
         setScreen(photos = photos, viewModel = CardListViewModel(cards, FakeUserPreferencesRepository(), SavedStateHandle(), photos))
-        waitForAnImageToLoad()
-        composeRule.waitForIdle()
 
         // The logo in the brand colour, recoloured white.
-        assertThat(logoCentre()).isEqualTo(Color.White)
+        assertThat(composeRule.pixelOnceDrawn(tileLogo, Color.White) { it.centrePixel() }).isEqualTo(Color.White)
 
         // A blue store: its red logo is no longer in the brand colour, so it is drawn as it is.
         cards.cards.value = listOf(aLoyaltyCard(store = store.copy(color = "#0000AA")))
-        composeRule.waitUntil(WAIT_TIMEOUT_MS) { logoCentre() == Color(0xFFAA0000) }
+        assertThat(composeRule.pixelOnceDrawn(tileLogo, Color(0xFFAA0000)) { it.centrePixel() }).isEqualTo(Color(0xFFAA0000))
     }
 
     @Test
@@ -482,25 +478,15 @@ class CardListScreenTest {
         val cards = FakeLoyaltyCardRepository(listOf(aLoyaltyCard(store = store)))
         val photos = FakeCardPhotos("logo")
         setScreen(photos = photos, viewModel = CardListViewModel(cards, FakeUserPreferencesRepository(), SavedStateHandle(), photos))
-        waitForAnImageToLoad()
 
-        composeRule.waitUntil(WAIT_TIMEOUT_MS) { logoRing() == Color.Black }
-        assertThat(logoCentre()).isEqualTo(Color(0xFF0000AA))
+        assertThat(composeRule.pixelOnceDrawn(tileLogo, Color.Black) { it.ringPixel() }).isEqualTo(Color.Black)
+        assertThat(composeRule.pixelOnceDrawn(tileLogo, Color(0xFF0000AA)) { it.centrePixel() }).isEqualTo(Color(0xFF0000AA))
 
         cards.cards.value = listOf(aLoyaltyCard(store = store.copy(color = "#112233")))
-        composeRule.waitUntil(WAIT_TIMEOUT_MS) { logoRing() == Color.White }
+        assertThat(composeRule.pixelOnceDrawn(tileLogo, Color.White) { it.ringPixel() }).isEqualTo(Color.White)
     }
 
-    private fun logoRing(): Color {
-        composeRule.waitForIdle()
-        return composeRule.onNodeWithTag(CARD_TILE_LOGO_TAG, useUnmergedTree = true).captureToImage().toPixelMap().ringPixel()
-    }
-
-    private fun logoCentre(): Color {
-        composeRule.waitForIdle()
-        val logo = composeRule.onNodeWithTag(CARD_TILE_LOGO_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
-        return logo[logo.width / 2, logo.height / 2]
-    }
+    private val tileLogo = hasTestTag(CARD_TILE_LOGO_TAG)
 
     @Test
     fun aTile_hasBankCardProportions() {

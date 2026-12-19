@@ -57,6 +57,8 @@ import app.bdaniel.loyscan.di.CardPhotosModule
 import app.bdaniel.loyscan.di.ImageLoaderEntryPoint
 import app.bdaniel.loyscan.testing.FakeCardPhotos
 import app.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
+import app.bdaniel.loyscan.testing.centrePixel
+import app.bdaniel.loyscan.testing.pixelOnceDrawn
 import app.bdaniel.loyscan.testing.writeOnePixelPng
 import dagger.hilt.android.EntryPointAccessors
 import org.robolectric.shadows.ShadowLooper
@@ -427,16 +429,12 @@ class CustomStoreScreenTest {
         setScreen(CustomStore(manualEntry = true))
         composeRule.onNodeWithText("Choose image").performScrollTo().performClick()
         composeRule.onNodeWithText("Crop").performClick()
-        waitForAnImageToLoad()
-        composeRule.waitForIdle()
-        fun centre() = composeRule.onNode(previewLogo, useUnmergedTree = true).captureToImage().toPixelMap()
-            .let { it[it.width / 2, it.height / 2] }
-        assertThat(centre()).isEqualTo(Color(grey))
+
+        assertThat(composeRule.pixelOnceDrawn(previewLogo, Color(grey)) { it.centrePixel() }).isEqualTo(Color(grey))
 
         composeRule.onNodeWithContentDescription("Orange").performScrollTo().performClick()
-        composeRule.waitForIdle()
 
-        composeRule.waitUntil(WAIT_TIMEOUT_MS) { ShadowLooper.idleMainLooper(); centre() == Color.Black }
+        assertThat(composeRule.pixelOnceDrawn(previewLogo, Color.Black) { it.centrePixel() }).isEqualTo(Color.Black)
     }
 
     @Test

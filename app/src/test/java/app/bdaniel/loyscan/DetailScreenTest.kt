@@ -78,6 +78,8 @@ import app.bdaniel.loyscan.domain.LoyaltyCard
 import app.bdaniel.loyscan.domain.cardnumber.CardNumberRule
 import app.bdaniel.loyscan.domain.cardnumber.CheckDigitAlgorithm
 import app.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
+import app.bdaniel.loyscan.testing.centrePixel
+import app.bdaniel.loyscan.testing.pixelOnceDrawn
 import app.bdaniel.loyscan.testing.aLoyaltyCard
 import app.bdaniel.loyscan.testing.aStore
 import com.google.common.truth.Truth.assertThat
@@ -648,13 +650,8 @@ class DetailScreenTest {
         File(composeRule.activity.filesDir, CardPhotosModule.PHOTO_DIRECTORY).resolve("logo").writeSolidPng(0xFF336699.toInt())
         val treatment = LogoTreatment(style = LogoStyle.SINGLE_COLOUR, tint = "#FFFFFF")
         setScreen(card = card.copy(store = card.store.copy(color = "#336699", logo = "logo", logoTreatment = treatment)), photos = FakeCardPhotos("logo"))
-        val loader = EntryPointAccessors.fromApplication(composeRule.activity, ImageLoaderEntryPoint::class.java).getImageLoader()
-        composeRule.waitUntil(WAIT_TIMEOUT_MS) { ShadowLooper.idleMainLooper(); (loader.memoryCache?.size ?: 0) > 0 }
-        composeRule.waitForIdle()
 
-        val logo = composeRule.onNodeWithTag(STORE_LOGO_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
-
-        assertThat(logo[logo.width / 2, logo.height / 2]).isEqualTo(Color.White)
+        assertThat(composeRule.pixelOnceDrawn(bandLogo, Color.White) { it.centrePixel() }).isEqualTo(Color.White)
     }
 
     @Test
@@ -663,13 +660,8 @@ class DetailScreenTest {
         File(composeRule.activity.filesDir, CardPhotosModule.PHOTO_DIRECTORY).resolve("logo").writeSolidPng(0xFF336699.toInt())
         val treatment = LogoTreatment(style = LogoStyle.RECOLOUR, tint = "#FFFFFF")
         setScreen(card = card.copy(store = card.store.copy(color = "#336699", logo = "logo", logoTreatment = treatment)), photos = FakeCardPhotos("logo"))
-        val loader = EntryPointAccessors.fromApplication(composeRule.activity, ImageLoaderEntryPoint::class.java).getImageLoader()
-        composeRule.waitUntil(WAIT_TIMEOUT_MS) { ShadowLooper.idleMainLooper(); (loader.memoryCache?.size ?: 0) > 0 }
-        composeRule.waitForIdle()
 
-        val logo = composeRule.onNodeWithTag(STORE_LOGO_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
-
-        assertThat(logo[logo.width / 2, logo.height / 2]).isEqualTo(Color.White)
+        assertThat(composeRule.pixelOnceDrawn(bandLogo, Color.White) { it.centrePixel() }).isEqualTo(Color.White)
     }
 
     @Test
@@ -679,15 +671,12 @@ class DetailScreenTest {
         File(composeRule.activity.filesDir, CardPhotosModule.PHOTO_DIRECTORY).resolve("logo").writeSquareOnClearPng(0xFFAA0000.toInt())
         val treatment = LogoTreatment(outline = true)
         setScreen(card = card.copy(store = card.store.copy(color = "#112233", logo = "logo", logoTreatment = treatment)), photos = FakeCardPhotos("logo"))
-        val loader = EntryPointAccessors.fromApplication(composeRule.activity, ImageLoaderEntryPoint::class.java).getImageLoader()
-        composeRule.waitUntil(WAIT_TIMEOUT_MS) { ShadowLooper.idleMainLooper(); (loader.memoryCache?.size ?: 0) > 0 }
-        composeRule.waitForIdle()
 
-        val logo = composeRule.onNodeWithTag(STORE_LOGO_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
-
-        assertThat(logo.ringPixel()).isEqualTo(Color.White)
-        assertThat(logo[logo.width / 2, logo.height / 2]).isEqualTo(Color(0xFFAA0000))
+        assertThat(composeRule.pixelOnceDrawn(bandLogo, Color.White) { it.ringPixel() }).isEqualTo(Color.White)
+        assertThat(composeRule.pixelOnceDrawn(bandLogo, Color(0xFFAA0000)) { it.centrePixel() }).isEqualTo(Color(0xFFAA0000))
     }
+
+    private val bandLogo = hasTestTag(STORE_LOGO_TAG)
 
     @Test
     fun aStoresLogo_isShownInTheBand_inPlaceOfItsInitials() { // #151, #210
