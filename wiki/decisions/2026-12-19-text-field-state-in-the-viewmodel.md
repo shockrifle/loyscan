@@ -5,8 +5,8 @@
 A text field held in a ViewModel reads its text from a `MutableState<String>` in that ViewModel, not from a `StateFlow`
 through `collectAsState`. One private setter writes both that state and the field's `SavedStateHandle` key. The key's
 `getStateFlow` drives the flows derived from the text and survives process death. So far this covers the two search
-fields: `CardListViewModel.query` (`writeQuery`) and `StorePickerViewModel.query`. The custom store form's name and
-the card form's label, number and note are still `StateFlow`s and are the later slices of #60.
+fields, `CardListViewModel.query` (`writeQuery`) and `StorePickerViewModel.query`, and the custom store form's name
+(`CustomStoreViewModel.name`). The card form's label, number and note are still `StateFlow`s, the last slice of #60.
 
 ## Context
 
@@ -46,5 +46,11 @@ field and the derived flows never disagree. The fields keep `value` / `onValueCh
   `StorePickerViewModelTest.theQuery_isComposeState_writtenAndReadBackAtOnce`; [[tdd]]).
 - The store picker's search now survives process death too: it had been a plain `MutableStateFlow`
   (`StorePickerViewModelRestoreTest.theQuery_isKeptInTheNavigationEntrysHandle_andRestoredFromIt`, [[add-card]]).
-- The form fields that start from a loaded card or store (`null` until changed today) need the state seeded once the
-  card or store loads; #60 tracks them.
+- A field that starts from a loaded store is seeded from it once (`CustomStoreViewModel.name`, #60): the first time
+  the store is found, and only while the field's saved key is `null`. The key stays `null` until the user edits, so
+  "untouched" still means `null` ([[2026-11-26-unsaved-changes-on-back]], [[edit-store]]), and a later store-list
+  update (a logo set) never overwrites what is being typed
+  (`CustomStoreViewModelTest.aTypedName_isNotOverwritten_whenTheStoreListChanges`,
+  `CustomStoreViewModelTest.aNameClearedToEmpty_staysEmpty_onTheEditForm`). The flows derived from the name still read
+  the key, falling back to the stored name. The card form's fields, which start from a loaded card, need the same; #60
+  tracks them.

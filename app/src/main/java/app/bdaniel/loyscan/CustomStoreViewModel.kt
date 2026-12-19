@@ -8,6 +8,9 @@ import app.bdaniel.loyscan.data.photos.PhotoCrop
 import app.bdaniel.loyscan.data.photos.LogoPicture
 import app.bdaniel.loyscan.ui.preselectedTreatment
 import app.bdaniel.loyscan.ui.toBrandColorOrNull
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -32,6 +35,8 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -183,7 +188,26 @@ class CustomStoreViewModel @Inject constructor(
         } ?: MutableStateFlow(Edited.New)
 
     // `null` until changed: the edited store's value, or a new store's default.
-    private val name = savedStateHandle.getStateFlow<String?>(NAME, null)
+    private val nameFlow = savedStateHandle.getStateFlow<String?>(NAME, null)
+
+
+    /**
+     * The name field's text (#60): Compose state, so a keystroke is in the field at once. [onNameChange] writes it and
+     * the saved state; an edit form seeds it once from the store as loaded, only while the saved key is `null`, and never
+     * writes the store's name into the key. Declared before that seeding, which can run inline while this is built.
+     */
+    var name: String by mutableStateOf(savedStateHandle.get<String>(NAME) ?: "")
+        private set
+
+    init {
+        if (route.storeId != null) {
+            viewModelScope.launch {
+                val found = edited.filterIsInstance<Edited.Found>().first()
+                // Once only: later store-list updates (a logo set) mustn't overwrite what is being typed.
+                if (savedStateHandle.get<String>(NAME) == null) name = found.store.name
+            }
+        }
+    }
     private val color = savedStateHandle.getStateFlow<String?>(COLOR, null)
     private val progress = MutableStateFlow(Progress())
     private val cardCount = route.storeId?.let(cardRepository::countForStore) ?: flowOf(0)
@@ -257,7 +281,7 @@ class CustomStoreViewModel @Inject constructor(
         }
 
     val state: StateFlow<CustomStoreState> =
-        combine(edited, name, color, combine(progress, cardCount, deletion, ::Triple), combine(stores, logo, background, ::Triple)) {
+        combine(edited, nameFlow, color, combine(progress, cardCount, deletion, ::Triple), combine(stores, logo, background, ::Triple)) {
                 edited, name, color, (progress, cardCount, deletion), (stores, logo, background) ->
             val inputs = inputs(edited, name, color)
             val scanSuggestions = scanned?.let { (content, format) -> stores.orEmpty().matchingScan(content, format) }.orEmpty()
@@ -308,6 +332,7 @@ class CustomStoreViewModel @Inject constructor(
         )
 
     fun onNameChange(name: String) {
+        this.name = name
         savedStateHandle[NAME] = name
     }
 
@@ -324,7 +349,7 @@ class CustomStoreViewModel @Inject constructor(
         // Reads the inputs, not `state`, which stops updating without a subscriber.
         val current = progress.value
         val edited = edited.value
-        val inputs = inputs(edited, name.value, color.value)
+        val inputs = inputs(edited, nameFlow.value, color.value)
         val name = inputs.name.trim()
         if (name.isEmpty() || current.saving || current.createdStoreId != null || current.saved) return
         // A picture still being copied in or framed would be left behind (#188).

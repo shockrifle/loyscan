@@ -3,6 +3,7 @@ package app.bdaniel.loyscan
 import app.bdaniel.loyscan.domain.LogoStyle
 import app.bdaniel.loyscan.domain.LogoTreatment
 import android.net.Uri
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import app.bdaniel.loyscan.data.photos.PhotoCrop
 import androidx.lifecycle.ViewModelStore
@@ -66,7 +67,9 @@ class CustomStoreViewModelTest {
 
     @Test
     fun theForm_startsWithNoName_andTheFirstColour_andCantBeCreated() = runTest {
-        viewModel().state.test {
+        val viewModel = viewModel()
+        assertThat(viewModel.name).isEmpty()
+        viewModel.state.test {
             val state = awaitItem()
             assertThat(state.name).isEmpty()
             assertThat(state.color).isEqualTo(CustomStoreViewModel.COLORS.first().hex)
@@ -346,7 +349,9 @@ class CustomStoreViewModelTest {
             onColorChange(CustomStoreViewModel.COLORS[1].hex)
         }
 
-        viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })).state.test {
+        val restored = viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }))
+        assertThat(restored.name).isEqualTo("My Shop")
+        restored.state.test {
             val state = awaitItem()
             assertThat(state.name).isEqualTo("My Shop")
             assertThat(state.color).isEqualTo(CustomStoreViewModel.COLORS[1].hex)
@@ -356,8 +361,11 @@ class CustomStoreViewModelTest {
     @Test
     fun editingAStore_startsAsTheStore() = runTest { // #53
         stores.stores.value += custom
+        val viewModel = editViewModel()
 
-        editViewModel().state.test {
+        // The field's text is seeded from the store, once it has loaded (#60).
+        assertThat(viewModel.name).isEqualTo("My Shop")
+        viewModel.state.test {
             val state = expectMostRecentItem()
             assertThat(state.editing).isTrue()
             assertThat(state.ready).isTrue()
@@ -567,9 +575,69 @@ class CustomStoreViewModelTest {
         val handle = SavedStateHandle(route = CustomStore(custom.id))
         viewModel(handle).onNameChange("My Gym")
 
-        viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })).state.test {
+        // The typed name, in the saved state, wins over seeding from the store (#60).
+        val restored = viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }))
+        assertThat(restored.name).isEqualTo("My Gym")
+        restored.state.test {
             val state = expectMostRecentItem()
             assertThat(state.name).isEqualTo("My Gym")
+        }
+    }
+
+    @Test
+    fun anUntouchedEdit_isRestoredAsTheStore() = runTest { // #60: the saved key stays null, so the name is seeded again
+        stores.stores.value += custom
+        val handle = SavedStateHandle(route = CustomStore(custom.id))
+        viewModel(handle)
+
+        val restored = viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }))
+
+        assertThat(restored.name).isEqualTo("My Shop")
+    }
+
+    @Test
+    fun theName_isComposeState_writtenAndReadBackAtOnce() { // #60
+        val viewModel = viewModel()
+        val writes = mutableListOf<Any>()
+        val reads = mutableListOf<Any>()
+
+        Snapshot.observe(writeObserver = { writes += it }) { viewModel.onNameChange("My Gym") }
+        val name = Snapshot.observe(readObserver = { reads += it }) { viewModel.name }
+
+        // The text field reading the name recomposes on the write itself, with no flow collected in between.
+        assertThat(name).isEqualTo("My Gym")
+        assertThat(writes).isNotEmpty()
+        assertThat(reads).isNotEmpty()
+    }
+
+    @Test
+    fun aTypedName_isNotOverwritten_whenTheStoreListChanges() = runTest { // #60: seeded once, not per update
+        stores.stores.value += custom
+        val viewModel = editViewModel()
+        viewModel.onNameChange("My Gym")
+
+        photos.stored += "logo-1.png"
+        stores.stores.value = stores.stores.value.map { if (it.id == custom.id) it.copy(logo = "logo-1.png") else it }
+
+        assertThat(viewModel.name).isEqualTo("My Gym")
+        viewModel.state.test {
+            assertThat(expectMostRecentItem().name).isEqualTo("My Gym")
+        }
+    }
+
+    @Test
+    fun aNameClearedToEmpty_staysEmpty_onTheEditForm() = runTest { // #60: only an untouched name is seeded
+        stores.stores.value += custom
+        val viewModel = editViewModel()
+        viewModel.onNameChange("")
+
+        stores.stores.value = stores.stores.value.map { if (it.id == custom.id) it.copy(color = CustomStoreViewModel.COLORS[2].hex) else it }
+
+        assertThat(viewModel.name).isEmpty()
+        viewModel.state.test {
+            val state = expectMostRecentItem()
+            assertThat(state.name).isEmpty()
+            assertThat(state.canSave).isFalse()
         }
     }
 

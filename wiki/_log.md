@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-19 · The custom store form's name is Compose state in the ViewModel, seeded once from the loaded store while its saved key is `null` · [[2026-12-19-text-field-state-in-the-viewmodel]], [[edit-store]] · #60
 - 2026-12-19 · The card list's and store picker's search text is Compose state in the ViewModel, written through to the saved state; decision recorded, with the snapshot-observer test kind · [[2026-12-19-text-field-state-in-the-viewmodel]], [[decisions/_index|decisions]], [[architecture]], [[card-list]], [[tdd]] · #60
 - 2026-12-19 · The store picker's search is kept in the saved state and survives process death, as the card list's does (#60) · [[add-card]] · #60
 - 2026-12-19 · Pixel tests wait for the pixel, not the image loader's cache: `pixelOnceDrawn` (`testing/Waits.kt`) documented with why, and the logo pixel row and Testing seams point at it · [[tdd]], [[architecture]] · #330
