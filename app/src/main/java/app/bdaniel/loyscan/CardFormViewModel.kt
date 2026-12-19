@@ -1,6 +1,9 @@
 package app.bdaniel.loyscan
 
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -170,10 +174,32 @@ class CardFormViewModel @Inject constructor(
     private val storeId = savedStateHandle.getStateFlow(STORE_ID, route.storeId)
 
     /** `null` until the label is changed: the edited card's label, or none. */
-    private val label = savedStateHandle.getStateFlow<String?>(LABEL, null)
+    private val labelFlow = savedStateHandle.getStateFlow<String?>(LABEL, null)
 
     /** `null` until the note is changed: the edited card's note, or none. */
-    private val note = savedStateHandle.getStateFlow<String?>(NOTE, null)
+    private val noteFlow = savedStateHandle.getStateFlow<String?>(NOTE, null)
+
+    /**
+     * The label field's text (#60): Compose state, so a keystroke reaches the field at once. [onLabelChange] writes it
+     * and the saved key; an edit form seeds it once from the card, below.
+     */
+    var label: String by mutableStateOf(savedStateHandle.get<String>(LABEL) ?: "")
+        private set
+
+    /** The note field's text (#60), as [label]. */
+    var note: String by mutableStateOf(savedStateHandle.get<String>(NOTE) ?: "")
+        private set
+
+    init {
+        if (route.cardId != null) {
+            viewModelScope.launch {
+                val card = original.filterNotNull().first()
+                // Once only, checked when the card arrives: text typed before it, or since, wins. The keys stay null.
+                if (savedStateHandle.get<String>(LABEL) == null) label = card.label.orEmpty()
+                if (savedStateHandle.get<String>(NOTE) == null) note = card.note.orEmpty()
+            }
+        }
+    }
 
     /** `null` until the number is changed: the untouched scan, the edited card's typed number, or nothing typed. */
     private val typedNumber = savedStateHandle.getStateFlow<String?>(TYPED_NUMBER, null)
@@ -226,7 +252,7 @@ class CardFormViewModel @Inject constructor(
      * store has loaded.
      */
     val state: StateFlow<CardFormState> =
-        combine(storeId, storeRepository.getAll(), original, combine(combine(label, note, typedNumber, chosenFormat, ::TextInputs), pickedPhotos, croppingPhoto, ::Inputs), progress) {
+        combine(storeId, storeRepository.getAll(), original, combine(combine(labelFlow, noteFlow, typedNumber, chosenFormat, ::TextInputs), pickedPhotos, croppingPhoto, ::Inputs), progress) {
                 id, stores, original, inputs, progress ->
             formState(id, stores, original, inputs, progress)
         }.stateIn(
@@ -236,10 +262,12 @@ class CardFormViewModel @Inject constructor(
         )
 
     fun onLabelChange(label: String) {
+        this.label = label
         savedStateHandle[LABEL] = label
     }
 
     fun onNoteChange(note: String) {
+        this.note = note
         savedStateHandle[NOTE] = note
     }
 

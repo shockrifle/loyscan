@@ -1,6 +1,7 @@
 package app.bdaniel.loyscan
 
 import android.net.Uri
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.testing.invoke
@@ -411,6 +412,7 @@ class CardFormViewModelTest {
             assertThat(state.number).isEqualTo("1234")
             assertThat(state.scannedFormat).isNull()
         }
+        assertThat(viewModel(restored).label).isEqualTo("Gold card") // #60: the field's text too
     }
 
     @Test
@@ -615,6 +617,9 @@ class CardFormViewModelTest {
             assertThat(state.check).isEqualTo(NumberCheck.Valid)
             assertThat(state.canSave).isTrue()
         }
+        val fields = viewModel(CardForm("ruled", cardId = cardId(1)))
+        assertThat(fields.label).isEqualTo("Gold card") // #60: the fields' text, seeded from the card
+        assertThat(fields.note).isEqualTo("Expires in May")
     }
 
     @Test
@@ -843,6 +848,111 @@ class CardFormViewModelTest {
             assertThat(state.label).isEmpty()
             assertThat(state.number).isEqualTo("1234")
             assertThat(state.note).isEqualTo("Expires in June")
+        }
+        viewModel(restored).run { // #60: the fields' text, as typed, not seeded again from the card
+            assertThat(label).isEmpty()
+            assertThat(note).isEqualTo("Expires in June")
+        }
+    }
+
+    @Test
+    fun anUntouchedEdit_isRestoredAsTheCard() = runTest { // #60: seeding leaves the saved keys null
+        cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, label = "Gold card", number = "12345674", note = "Expires in May"))
+        val handle = SavedStateHandle(route = CardForm("ruled", cardId = cardId(1)))
+        viewModel(handle).state.test {
+            awaitLoaded()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertThat(handle.get<String>("label")).isNull()
+        assertThat(handle.get<String>("note")).isNull()
+        val restored = viewModel(handle.snapshot())
+        assertThat(restored.label).isEqualTo("Gold card")
+        assertThat(restored.note).isEqualTo("Expires in May")
+        restored.state.test { assertThat(awaitLoaded().hasChanges).isFalse() }
+    }
+
+    @Test
+    fun theLabelAndNote_areComposeState_writtenAndReadBackAtOnce() { // #60
+        val viewModel = viewModel(CardForm("ruled"))
+        val writes = mutableListOf<Any>()
+        val reads = mutableListOf<Any>()
+
+        Snapshot.observe(writeObserver = { writes += it }) {
+            viewModel.onLabelChange("Gold card")
+            viewModel.onNoteChange("Expires in May")
+        }
+        val texts = Snapshot.observe(readObserver = { reads += it }) { viewModel.label to viewModel.note }
+
+        // The text fields reading them recompose on the write itself, with no flow collected in between.
+        assertThat(texts).isEqualTo("Gold card" to "Expires in May")
+        assertThat(writes).isNotEmpty()
+        assertThat(reads).isNotEmpty()
+    }
+
+    @Test
+    fun anAddForm_startsWithNoLabelOrNote() { // #60
+        val viewModel = viewModel(CardForm("ruled"))
+
+        assertThat(viewModel.label).isEmpty()
+        assertThat(viewModel.note).isEmpty()
+    }
+
+    @Test
+    fun aTypedLabelAndNote_areNotOverwritten_whenTheCardChanges() = runTest { // #60: seeded once, not per update
+        cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, label = "Gold card", number = "12345674", note = "Expires in May"))
+        val viewModel = viewModel(CardForm("ruled", cardId = cardId(1)))
+        viewModel.onLabelChange("Silver card")
+        viewModel.onNoteChange("Expires in June")
+
+        cards.cards.value = listOf(cards.cards.value.single().copy(label = "Platinum", note = "Never"))
+        stores.stores.value = stores.stores.value.map { if (it.id == store.id) it.copy(name = "Renamed") else it }
+
+        assertThat(viewModel.label).isEqualTo("Silver card")
+        assertThat(viewModel.note).isEqualTo("Expires in June")
+    }
+
+    @Test
+    fun anUntouchedLabelAndNote_keepTheirSeededText_whenTheCardChanges() = runTest { // #60: seeded once, not per update
+        cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, label = "Gold card", number = "12345674", note = "Expires in May"))
+        val viewModel = viewModel(CardForm("ruled", cardId = cardId(1)))
+
+        cards.cards.value = listOf(cards.cards.value.single().copy(label = "Platinum", note = "Never"))
+
+        assertThat(viewModel.label).isEqualTo("Gold card")
+        assertThat(viewModel.note).isEqualTo("Expires in May")
+    }
+
+    @Test
+    fun aLabelAndNoteTypedBeforeTheCardLoads_winOverTheSeeding() = runTest { // #60
+        cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, label = "Gold card", number = "12345674", note = "Expires in May"))
+        val gate = CompletableDeferred<Unit>()
+        cards.cardLoadGate = gate
+        val viewModel = viewModel(CardForm("ruled", cardId = cardId(1)))
+        viewModel.onLabelChange("Silver card")
+        viewModel.onNoteChange("Expires in June")
+
+        gate.complete(Unit)
+
+        assertThat(viewModel.label).isEqualTo("Silver card")
+        assertThat(viewModel.note).isEqualTo("Expires in June")
+    }
+
+    @Test
+    fun aLabelAndNoteClearedToEmpty_stayEmpty_onTheEditForm() = runTest { // #60: "" is typed, not untouched
+        cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, label = "Gold card", number = "12345674", note = "Expires in May"))
+        val viewModel = viewModel(CardForm("ruled", cardId = cardId(1)))
+        viewModel.onLabelChange("")
+        viewModel.onNoteChange("")
+
+        cards.cards.value = listOf(cards.cards.value.single().copy(label = "Platinum", note = "Never"))
+
+        assertThat(viewModel.label).isEmpty()
+        assertThat(viewModel.note).isEmpty()
+        viewModel.state.test {
+            val state = awaitLoaded()
+            assertThat(state.label).isEmpty()
+            assertThat(state.note).isEmpty()
         }
     }
 
