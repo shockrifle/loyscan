@@ -27,7 +27,9 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
 - **Store picker.** Every store in the database (catalogue and custom), sorted by
   name. The search field narrows it to stores whose name or an alias contains the text, ignoring case and accents
   (`StoreSearch.search`: NFD, combining marks removed), so "mobelix" finds "Möbelix". Sorting uses the same key. With
-  no match the screen says "No store matches “…”". Tapping a store opens the scanner for it. "Other card", first in
+  no match the screen says "No store matches “…”". The search is kept in the saved state, so it survives process
+  death (#60; `StorePickerViewModelTest.theQuery_isRestoredAfterProcessDeath`, and through the navigation entry's
+  handle `StorePickerViewModelRestoreTest.theQuery_isKeptInTheNavigationEntrysHandle_andRestoredFromIt`). Tapping a store opens the scanner for it. "Other card", first in
   the list and shown whatever the search, opens the scanner for a store not created yet (#188, below). Each store's row starts with its **badge**
   (`StoreBadge` in `StoreList.kt`, #186): a 40dp circle in the brand colour with the store's logo fitted inside
   ([[store-logo]]), drawn the way the user chose for the store (#240; test:

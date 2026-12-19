@@ -11,10 +11,8 @@ import app.bdaniel.loyscan.domain.frequentlyAddedIn
 import app.bdaniel.loyscan.domain.matchingScan
 import app.bdaniel.loyscan.domain.search
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -28,20 +26,22 @@ import javax.inject.Inject
 class StorePickerViewModel(
     storeRepository: StoreRepository,
     route: StorePicker = StorePicker(),
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     userCountry: UserCountry,
 ) : ViewModel() {
 
     @Inject
     constructor(storeRepository: StoreRepository, savedStateHandle: SavedStateHandle, userCountry: UserCountry) :
-        this(storeRepository, savedStateHandle.toRoute<StorePicker>(), userCountry)
+        this(storeRepository, savedStateHandle.toRoute<StorePicker>(), savedStateHandle, userCountry)
 
     /** The picker asks which store a shared picture is the logo for (#151), not which store a card is for. */
     val logoMode: Boolean = route.logoPicture != null
 
     private val country = userCountry.code()
 
-    private val _query = MutableStateFlow("")
-    val query: StateFlow<String> = _query.asStateFlow()
+    /** In the saved state, so the search survives process death as the card list's does (#60). */
+    private val _query = savedStateHandle.getStateFlow(QUERY, "")
+    val query: StateFlow<String> = _query
 
     val stores = combine(storeRepository.getAll(), _query) { stores, query -> stores.search(query) }
         .stateIn(
@@ -77,6 +77,10 @@ class StorePickerViewModel(
             )
 
     fun onQueryChange(query: String) {
-        _query.value = query
+        savedStateHandle[QUERY] = query
+    }
+
+    private companion object {
+        const val QUERY = "query"
     }
 }
