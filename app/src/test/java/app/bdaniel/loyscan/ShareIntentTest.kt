@@ -11,7 +11,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** What LoyScan accepts as a shared picture (#77): the manifest's filter, and the intent it then reads. */
+/** What LoyScan accepts as a shared picture (#77) or a Wallet pass (#22): the manifest's filters, and the intent it then reads. */
 @RunWith(AndroidJUnit4::class)
 class ShareIntentTest {
 
@@ -156,6 +156,74 @@ class ShareIntentTest {
         assertThat(reopened.sharedPicture()).isNull()
     }
 
+    @Test
+    fun openingOrSharingAPass_resolvesToTheShareActivity_only() { // #22
+        for (intent in listOf(viewPass(), sendPass())) {
+            assertThat(resolves(intent)).isTrue()
+            assertThat(resolves(intent, MainActivity::class.java.name)).isFalse()
+            assertThat(resolves(intent, SHARE_AS_STORE_LOGO)).isFalse()
+        }
+    }
+
+    @Test
+    fun anOctetStreamFile_orAPassBundle_doesNotResolveToLoyScan() { // #22: by type only; bundles are a later slice
+        for (type in listOf("application/octet-stream", "application/vnd.apple.pkpasses")) {
+            assertThat(resolves(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(PASS), type))).isFalse()
+            assertThat(resolves(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, Uri.parse(PASS))))
+                .isFalse()
+        }
+    }
+
+    @Test
+    fun anOpenedPass_isItsData_withOrWithoutAType() { // #22: a VIEW may carry the URI alone
+        assertThat(viewPass().sharedPass()).isEqualTo(Uri.parse(PASS))
+        assertThat(Intent(Intent.ACTION_VIEW).setData(Uri.parse(PASS)).sharedPass()).isEqualTo(Uri.parse(PASS))
+    }
+
+    @Test
+    fun aSharedPass_isItsStream() { // #22
+        assertThat(sendPass().sharedPass()).isEqualTo(Uri.parse(PASS))
+    }
+
+    @Test
+    fun aPassIsNoPicture_andAPictureIsNoPass() { // #22
+        assertThat(viewPass().sharedPicture()).isNull()
+        assertThat(sendPass().sharedPicture()).isNull()
+        assertThat(share().sharedPass()).isNull()
+        assertThat(Intent(Intent.ACTION_MAIN).sharedPass()).isNull()
+        assertThat(Intent(Intent.ACTION_SEND).setType(PASS_TYPE).sharedPass()).isNull() // nothing attached
+    }
+
+    @Test
+    fun aPassAtAFileUri_isNoPass() { // #22, as a picture: a file path could be the app's own
+        val file = Uri.parse("file:///data/data/app.bdaniel.loyscan/databases/loyscan.db")
+
+        assertThat(Intent(Intent.ACTION_VIEW).setDataAndType(file, PASS_TYPE).sharedPass()).isNull()
+        assertThat(Intent(Intent.ACTION_SEND).setType(PASS_TYPE).putExtra(Intent.EXTRA_STREAM, file).sharedPass()).isNull()
+    }
+
+    @Test
+    fun aPassReopenedFromRecents_isNoPass() { // #22: it was handled when it arrived
+        assertThat(viewPass().addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY).sharedPass()).isNull()
+        assertThat(sendPass().addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY).sharedPass()).isNull()
+    }
+
+    @Test
+    fun anOpenedPassForwardedToALoyScanOfItsOwn_isTheSamePass_withTheReadGrantPassedOn() { // #22, as #83
+        val started = mutableListOf<Intent>()
+
+        viewPass().addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).forwardToATaskOfItsOwn(context, start = started::add)
+
+        val forwarded = started.single()
+        assertThat(forwarded.component?.className).isEqualTo(ShareActivity::class.java.name)
+        assertThat(forwarded.sharedPass()).isEqualTo(Uri.parse(PASS))
+        assertThat(forwarded.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION).isNotEqualTo(0)
+    }
+
+    private fun viewPass() = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(PASS), PASS_TYPE)
+
+    private fun sendPass() = Intent(Intent.ACTION_SEND).setType(PASS_TYPE).putExtra(Intent.EXTRA_STREAM, Uri.parse(PASS))
+
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     private fun share(type: String = "image/png", uri: String = PICTURE) =
@@ -171,3 +239,5 @@ class ShareIntentTest {
 }
 
 private const val PICTURE = "content://media/picker/0/42"
+private const val PASS = "content://downloads/my_downloads/7"
+private const val PASS_TYPE = "application/vnd.apple.pkpass"

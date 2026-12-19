@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-19 · A Wallet pass opened with or shared to LoyScan (`VIEW`/`SEND` of `application/vnd.apple.pkpass`) opens the store picker holding its barcode; slice 1 of #22 · [[wallet-pass-import]], [[add-card]], [[android-app]], [[architecture]], [[features/_index|features]], [[index]] · #22
 - 2026-12-19 · The shared picture screen's layout and directions are shared (`SharedFileScreen`, `SharedFileDirections`); a pass has its own route, ViewModel and screen with English and Hungarian texts; `FakePassReader` added to the pass row · [[tdd]] · #22
 - 2026-12-19 · A Wallet pass behind a `content://` URI is opened and read in at most 30 s (`ContentPassReader`); its test added to the pass-file row · [[tdd]] · #22
 - 2026-12-19 · A Wallet pass's file is read for its barcode (`readPass`); the pass import's decisions recorded, the pass glossed, the pass-file test kind added · [[2026-12-19-wallet-pass-import]], [[decisions/_index|decisions]], [[glossary]], [[tdd]] · #22

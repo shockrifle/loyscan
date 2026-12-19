@@ -20,7 +20,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
 - Share → LoyScan (#77): `Intent.sharedPicture()` and the share handling in `MainActivity.kt` (`onCreate`'s
   `sharedPictures`, `forwardToATaskOfItsOwn`);
   `SharedPictureScreen.kt`, `SharedPictureViewModel.kt`; route `SharedPicture(uri)`, `openSharedPicture` and
-  `sharedPictureDirections` in `Navigation.kt`.
+  `sharedPictureDirections` in `Navigation.kt`. The screen's layout and directions are shared with a Wallet pass's
+  (`SharedFileScreen` in `SharedPictureScreen.kt`, `SharedFileDirections`; [[wallet-pass-import]], #22).
 
 ## Behaviour
 
@@ -263,7 +264,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
 - The same form edits a card (`CardForm.cardId`, title "Edit card"): [[edit-card]].
 
 - **Share → LoyScan** (#77). LoyScan is in the system share sheet for one image (`ACTION_SEND`, `image/*`; not
-  `SEND_MULTIPLE`). A second entry, "Set as store logo", sets a store's logo instead ([[store-logo]], #151); so a share sent to the app by the app or a test names the activity,
+  `SEND_MULTIPLE`). An Apple Wallet pass opened with or shared to LoyScan takes the same steps, read as a pass instead of
+  a picture ([[wallet-pass-import]], #22). A second entry, "Set as store logo", sets a store's logo instead ([[store-logo]], #151); so a share sent to the app by the app or a test names the activity,
   or Android asks which of the two first ([[2026-12-18-smoke-share-hit-the-resolver]], #325). A share through the chooser, or sent with `NEW_TASK` and/or `SINGLE_TOP`, doesn't replace what
   LoyScan has open: a share starts `ShareActivity` (the same app as `MainActivity`), in a task of its own whatever
   flags its sender sets (`documentLaunchMode="always"`) and with no task affinity, so the launcher and the widget never

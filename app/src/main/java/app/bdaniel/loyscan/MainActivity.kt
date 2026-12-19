@@ -60,6 +60,9 @@ open class MainActivity : FragmentActivity() {
     /** Pictures shared to LoyScan (#77), each opened once by [AppNavigation]. */
     private val sharedPictures = Channel<Uri>(Channel.UNLIMITED)
 
+    /** Wallet passes opened with or shared to LoyScan (#22), each opened once by [AppNavigation]. */
+    private val sharedPasses = Channel<Uri>(Channel.UNLIMITED)
+
     /** Pictures shared to LoyScan as a store logo (#151), each opened once by [AppNavigation]. */
     private val sharedLogos = Channel<Uri>(Channel.UNLIMITED)
 
@@ -73,12 +76,13 @@ open class MainActivity : FragmentActivity() {
             intent.sharedPicture()?.let { picture ->
                 if (intent.sharesAsStoreLogo()) sharedLogos.trySend(picture) else sharedPictures.trySend(picture)
             }
+            intent.sharedPass()?.let(sharedPasses::trySend)
             intent.openCard()?.let(openCards::trySend)
         }
         addOnNewIntentListener { intent ->
             // A share reaches this activity again only if its sender asked for SINGLE_TOP. Opening it here would
             // replace what is open, e.g. a half-filled card form (#83), so it goes to a LoyScan of its own.
-            if (intent.sharedPicture() != null) intent.forwardToATaskOfItsOwn(this)
+            if (intent.sharedPicture() != null || intent.sharedPass() != null) intent.forwardToATaskOfItsOwn(this)
             // A widget tap is a deliberate request for one card, so it opens it over the list, in place of whatever
             // is open (#11, #213).
             intent.openCard()?.let(openCards::trySend)
@@ -107,6 +111,7 @@ open class MainActivity : FragmentActivity() {
                                 AppNavigation(
                                     sharedPictures = sharedPictures.receiveAsFlow(),
                                     sharedLogos = sharedLogos.receiveAsFlow(),
+                                    sharedPasses = sharedPasses.receiveAsFlow(),
                                     openCards = openCards.receiveAsFlow(),
                                 )
                             }
@@ -181,6 +186,7 @@ fun SharedTransitionScope.AppNavigation(
     modifier: Modifier = Modifier,
     sharedPictures: Flow<Uri> = emptyFlow(),
     sharedLogos: Flow<Uri> = emptyFlow(),
+    sharedPasses: Flow<Uri> = emptyFlow(),
     openCards: Flow<OpenCard> = emptyFlow(),
 ) {
     val navController = rememberNavController()
@@ -189,6 +195,9 @@ fun SharedTransitionScope.AppNavigation(
     }
     LaunchedEffect(navController) {
         sharedLogos.collect { navController.openSharedLogo(it.toString()) }
+    }
+    LaunchedEffect(navController) {
+        sharedPasses.collect { navController.openSharedPass(it.toString()) }
     }
     LaunchedEffect(navController) {
         openCards.collect { navController.openCard(it.cardId, it.color) }
@@ -296,6 +305,24 @@ internal fun Intent.sharedPicture(): Uri? {
         ?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
 }
 
+/** A Wallet pass's type (#22), as the manifest's filters name it. */
+internal const val PASS_TYPE = "application/vnd.apple.pkpass"
+
+/**
+ * The Wallet pass opened with or shared to LoyScan (#22): a `VIEW`'s data, with or without a type (the manifest's filter
+ * has matched it already, and a sender may give the URI alone), or a `SEND`'s stream of [PASS_TYPE]. As for a picture,
+ * only a `content://` URI, and not an intent reopened from recents.
+ */
+internal fun Intent.sharedPass(): Uri? {
+    if (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+    val uri = when {
+        action == Intent.ACTION_VIEW -> data
+        action == Intent.ACTION_SEND && type == PASS_TYPE -> IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)
+        else -> null
+    }
+    return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+}
+
 /** The "Set as store logo" share target (#151): an alias of [ShareActivity] in the manifest. */
 internal const val SHARE_AS_STORE_LOGO = "app.bdaniel.loyscan.ShareAsStoreLogo"
 
@@ -306,7 +333,7 @@ internal const val SHARE_AS_STORE_LOGO = "app.bdaniel.loyscan.ShareAsStoreLogo"
 internal fun Intent.sharesAsStoreLogo(): Boolean = component?.className == SHARE_AS_STORE_LOGO
 
 /**
- * Starts the same share in a new LoyScan task, with the picture's read grant passed on. A share LoyScan was granted
+ * Starts the same share (or opened pass, #22) in a new LoyScan task, with the file's read grant passed on. A share LoyScan was granted
  * nothing for can't be passed on: `startActivity` grants an `ACTION_SEND`'s stream itself and throws a
  * `SecurityException`, so that share is dropped and the open screen stays (seen on a device, #83).
  */
@@ -323,6 +350,6 @@ internal fun Intent.forwardToATaskOfItsOwn(context: Context, start: (Intent) -> 
     try {
         start(forwarded)
     } catch (e: SecurityException) {
-        Timber.w(e, "A shared picture LoyScan has no grant for was dropped")
+        Timber.w(e, "A shared picture or pass LoyScan has no grant for was dropped")
     }
 }

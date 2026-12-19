@@ -88,7 +88,8 @@ outputs ([[tdd]] → the layer table).
   ViewModel and lambdas that record navigation (`CardListScreenTest`). What Robolectric can't run is a parameter too:
   `ScannerScreen` takes a `CameraPermission` and a `ScannerCamera` composable lambda, which `ScannerScreenTest`
   replaces with `FakeCameraPermission` and a recording fake ([[barcode-scanner]] → Tests). A system picker is a
-  `PicturePicker` parameter, and reading what it returns a `PictureReader` in the ViewModel (`FakePictureReader`). The
+  `PicturePicker` parameter, and reading what it returns a `PictureReader` in the ViewModel (`FakePictureReader`); a
+  Wallet pass's reading is a `PassReader` (`FakePassReader`, [[wallet-pass-import]]). The
   card form makes one picker per photo side, so it takes a `photoPicker` factory; copying a picked picture in is
   `CardPhotos` (`FakeCardPhotos`, [[card-photos]]). The camera app that takes a card photo is a `photoCamera` factory
   returning a `PhotoCamera` (`FakePhotoCamera`); the real `rememberPhotoCamera` is tested over a test
@@ -135,7 +136,9 @@ outputs ([[tdd]] → the layer table).
   `testing/InMemoryDatabaseModule` (`@TestInstallIn`) swaps `DatabaseModule` for an empty in-memory database
   that the test injects and fills (`AppNavigationTest`). `testing/FakePictureReaderModule` swaps the zxing-cpp
   `PictureReader` for one injected `FakePictureReader`. An activity started by an intent (a share, #77) is launched
-  with `ActivityScenario.launch(intent)` under `createEmptyComposeRule()` (`ShareToLoyScanTest`).
+  with `ActivityScenario.launch(intent)` under `createEmptyComposeRule()` (`ShareToLoyScanTest`). A Wallet pass there
+  is read by the real `ContentPassReader` from a zip the test builds (`aPassFile`) and serves through the content
+  resolver; that stream is served once, so a second read would show "not a pass" (#22).
 - **Language.** Screen tests run in English, Robolectric's default locale, and assert English literals. A screen's
   Hungarian is checked by one test at `@Config(qualifiers = "+hu")` that collects every text it shows (`ShownTexts`) and
   fails on any that isn't the fixture's data or a `values-hu` value; `StringResourcesTest` checks `values-hu` covers
