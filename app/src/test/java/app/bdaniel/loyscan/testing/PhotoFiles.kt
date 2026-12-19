@@ -53,3 +53,6 @@ fun androidx.compose.ui.graphics.PixelMap.ringPixel(): androidx.compose.ui.graph
     val side = minOf(width, height)
     return this[width / 2, (height - side) / 2 + side / 4]
 }
+
+/** The pixel in the middle of this capture, where a logo fitted into it is drawn (#240). */
+fun androidx.compose.ui.graphics.PixelMap.centrePixel(): androidx.compose.ui.graphics.Color = this[width / 2, height / 2]

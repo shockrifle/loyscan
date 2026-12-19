@@ -1,9 +1,16 @@
 package app.bdaniel.loyscan.testing
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import org.robolectric.shadows.ShadowLooper
 
 /**
  * The timeout every `waitUntil*` in the tests passes: their 1 s default timed out on a slow CI runner (#56).
@@ -18,6 +25,30 @@ const val WAIT_TIMEOUT_MS = 10_000L
 fun ComposeTestRule.pickStore(name: String) {
     waitUntil(WAIT_TIMEOUT_MS) { onAllNodes(hasText(name)).fetchSemanticsNodes().isNotEmpty() }
     onNodeWithText(name).performClick()
+}
+
+/**
+ * The pixel [read] picks from a capture of [node], once it is [expected], or the last one read when [WAIT_TIMEOUT_MS]
+ * runs out: assert it is [expected], so a wrong drawing fails naming the colour it found. A pixel test waits for the
+ * pixel itself, not for the image loader's memory cache: Coil fills the cache on its own thread before the result
+ * reaches the main looper, so a capture straight after that wait could still read the background (#330). Each try
+ * idles the main looper, where the result arrives. A [node] not there yet, such as a logo on a screen still loading its
+ * card, is waited for too.
+ */
+fun ComposeTestRule.pixelOnceDrawn(node: SemanticsMatcher, expected: Color, read: (PixelMap) -> Color): Color {
+    var last: Color? = null
+    try {
+        waitUntil(WAIT_TIMEOUT_MS) {
+            ShadowLooper.idleMainLooper()
+            onAllNodes(node, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() && run {
+                last = read(onNode(node, useUnmergedTree = true).captureToImage().toPixelMap())
+                last == expected
+            }
+        }
+    } catch (_: ComposeTimeoutException) {
+        // The caller's assertion reports the colour found.
+    }
+    return checkNotNull(last) { "No node matched ${node.description} within $WAIT_TIMEOUT_MS ms" }
 }
 
 /**
