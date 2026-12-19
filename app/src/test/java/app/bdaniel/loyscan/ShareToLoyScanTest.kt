@@ -12,6 +12,7 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -29,6 +30,7 @@ import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
 import app.bdaniel.loyscan.testing.FakePictureReader
 import app.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
+import app.bdaniel.loyscan.testing.aPassFile
 import app.bdaniel.loyscan.testing.aStoreEntity
 import app.bdaniel.loyscan.testing.pickStore
 import app.bdaniel.loyscan.domain.cardnumber.CardNumberRule
@@ -54,7 +56,7 @@ import java.io.File
 import javax.inject.Inject
 
 /**
- * A picture shared to LoyScan (#77), end to end: `ShareActivity` started (or reached) by the share (#189), with real Hilt,
+ * A picture shared to LoyScan (#77), or a Wallet pass opened with it (#22, read by the real `ContentPassReader`), end to end: `ShareActivity` started (or reached) by the share (#189), with real Hilt,
  * navigation and Room, and a [FakePictureReader] in place of zxing-cpp (`FakePictureReaderModule`).
  */
 @HiltAndroidTest
@@ -231,6 +233,80 @@ class ShareToLoyScanTest {
         assertThat(pictureReader.reads).isEmpty() // not read for a barcode
     }
 
+    @Test
+    fun openingAPass_opensThePickerHoldingItsBarcode_withTheStoresItsRuleReads_andBackReturnsToTheList() { // #22
+        runBlocking { db.storeDao().insert(aStoreEntity(id = "ruled", name = "Ruled Store", logo = null, cardNumberRule = LUHN_8)) }
+        scenario = ActivityScenario.launch(openPass())
+        waitForText("Choose store")
+
+        waitForText("Suggested")
+        // Under "Suggested", and again in the full list.
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) { composeRule.onAllNodesWithText("Ruled Store").fetchSemanticsNodes().size == 2 }
+        composeRule.onAllNodesWithText("Ruled Store")[0].performClick()
+        waitForText("Scanned · ${BarcodeFormat.CODE_128.displayName}")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForText("Choose store")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("My Cards")
+        assertThat(pictureReader.reads).isEmpty() // not read as a picture
+    }
+
+    @Test
+    fun aFileThatIsNotAPass_saysSo_andTheNumberCanBeTypedForAPickedStore() { // #22
+        scenario = ActivityScenario.launch(openPass("not a pass".toByteArray()))
+        waitForText("That file isn't a Wallet pass", substring = true)
+
+        composeRule.onNodeWithText("Enter the number by hand").performClick()
+        waitForText("Choose store")
+        composeRule.pickStore("Test Store")
+
+        waitForText("Card number")
+    }
+
+    @Test
+    fun aPass_afterTheActivityIsRecreated_keepsItsPicker_andIsNotReadAgain() { // #22
+        scenario = ActivityScenario.launch(openPass())
+        waitForText("Choose store")
+
+        scenario!!.recreate()
+
+        // The resolver's stream is served once: a second read would find an empty file and say it isn't a pass.
+        waitForText("Choose store")
+        composeRule.onNodeWithText("That file isn't a Wallet pass", substring = true).assertDoesNotExist()
+        composeRule.pickStore("Test Store")
+        waitForText("Scanned · ${BarcodeFormat.CODE_128.displayName}")
+    }
+
+    @Test
+    fun aPassReachingTheOpenLoyScan_keepsItsForm_andOpensInALoyScanOfItsOwn() { // #22, as #83
+        scenario = ActivityScenario.launch(openPass())
+        waitForText("Choose store")
+        composeRule.pickStore("Test Store")
+        waitForText("Label (optional)")
+        composeRule.onNodeWithText("Label (optional)").performTextInput("Half-filled")
+
+        scenario!!.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, openPass()) }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Half-filled").assertExists()
+        val forwarded = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
+        assertThat(forwarded.component?.className).isEqualTo(ShareActivity::class.java.name)
+        assertThat(forwarded.sharedPass()).isEqualTo(Uri.parse(PASS))
+        assertThat(forwarded.flags and SHARE_IN_A_TASK_OF_ITS_OWN).isEqualTo(SHARE_IN_A_TASK_OF_ITS_OWN)
+    }
+
+    /** A Wallet pass opened with LoyScan (#22), its [file] served by the content resolver: a pass whose Code 128 reads 12345674 by default. */
+    private fun openPass(
+        file: ByteArray = aPassFile("""{"barcodes":[{"format":"PKBarcodeFormatCode128","message":"12345674"}]}"""),
+    ): Intent {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(context.contentResolver).registerInputStream(Uri.parse(PASS), ByteArrayInputStream(file))
+        return Intent(context, ShareActivity::class.java)
+            .setAction(Intent.ACTION_VIEW)
+            .setDataAndType(Uri.parse(PASS), "application/vnd.apple.pkpass")
+    }
+
     /**
      * A share through "Set as store logo" (#151), its picture served by the content resolver: [picture] of [type], a real
      * PNG by default.
@@ -256,6 +332,7 @@ class ShareToLoyScanTest {
 }
 
 private const val PICTURE = "content://media/picker/0/42"
+private const val PASS = "content://downloads/my_downloads/7"
 private const val SHARE_IN_A_TASK_OF_ITS_OWN =
     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT
 private val EAN_13_SCAN = ScannedBarcode("5901234123457", BarcodeFormat.EAN_13)

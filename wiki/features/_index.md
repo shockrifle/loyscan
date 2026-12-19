@@ -16,6 +16,7 @@ One page per non-trivial user-visible feature or flow. Lead with what the user e
 - [[backup-and-restore]] — export every card to one archive file, and import one without overwriting (#19)
 - [[google-backup]] — an optional copy in the user's own Google account, made and restored by Android (#24)
 - [[about]] — the About screen: name, version, and the note that LoyScan isn't affiliated with the retailers (#150)
+- [[wallet-pass-import]] — opening an Apple Wallet pass (`.pkpass`): its barcode goes to the store picker (#22, in slices)
 - [[barcode-scanner]] — camera scanner (CameraX + zxing-cpp), permission flow, torch, hint
 - [[store-catalogue]] — the shipped store list, synced into the database on every open
 - [[seed-data]] — the former debug demo cards (removed, #55)

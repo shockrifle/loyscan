@@ -15,9 +15,9 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
   only opaque app background; screens are transparent ([[card-transition]])
   (`MainActivity.onCreate` in `app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`).
 - `AppNavigation` — opens each picture shared to the activity (`sharedPictures`, #77), each picture shared as a store logo
-  (`sharedLogos`, #151) and each card a widget tile asks for (`openCards`, [[card-widget]]); holds a phone in portrait on every screen but the card (`ScreenOrientation`,
+  (`sharedLogos`, #151), each Wallet pass opened with or shared to it (`sharedPasses`, [[wallet-pass-import]], #22) and each card a widget tile asks for (`openCards`, [[card-widget]]); holds a phone in portrait on every screen but the card (`ScreenOrientation`,
   [[2026-10-28-portrait-on-phones]]); start destination [[card-list]]; also [[card-detail]], the [[add-card]] screens (store picker, custom
-  store, [[barcode-scanner]], card form, shared picture), the [[store-logo]] screens and [[about]]. (The interim scan-result
+  store, [[barcode-scanner]], card form, shared picture, shared pass), the [[store-logo]] screens and [[about]]. (The interim scan-result
   dialog, [[scanner-result-dialog-until-add-card-flow]], was removed in `67d98fa`.)
 
 ## Manifest facts
@@ -30,7 +30,8 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
   network access.
 - `MainActivity` (the launcher's and the widget's) and `ShareActivity`, a subclass of it, both have the default
   `standard` launch mode. `ShareActivity` takes `ACTION_SEND` for `image/*` (Share → LoyScan, and the "Set as store
-  logo" alias of it), with no task affinity and `documentLaunchMode="always"`, so every share runs in a task the
+  logo" alias of it) and `ACTION_VIEW` and `ACTION_SEND` for `application/vnd.apple.pkpass` (a Wallet pass, not on the
+  alias; [[wallet-pass-import]], #22), with no task affinity and `documentLaunchMode="always"`, so every share runs in a task the
   launcher and the widget never reach ([[add-card]], [[2026-11-03-share-in-standard-launch-mode]],
   [[2026-11-25-launcher-stacked-on-a-share-task]], #77, #83, #189).
 - `android.permission.CAMERA` for the [[barcode-scanner]], asked for at runtime. Declaring it also makes Android refuse
