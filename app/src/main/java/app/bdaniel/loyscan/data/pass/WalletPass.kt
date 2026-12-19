@@ -42,6 +42,13 @@ const val MAX_PASS_INFLATED_BYTES = 10L * 1024 * 1024
 /** The most a pass's `pass.json` may hold. */
 const val MAX_PASS_JSON_BYTES = 1024 * 1024
 
+/**
+ * The longest barcode message a pass may give (review of #22): a version 40 QR code's alphanumeric capacity, more than
+ * any of the four formats holds. A longer one travels in the routes and the saved state, and could exceed what Android
+ * saves for an activity, so it isn't usable.
+ */
+const val MAX_PASS_MESSAGE_LENGTH = 4_296
+
 /** The barcode formats a pass can name, as LoyScan's (Apple's PassKit reference: `barcodes`, `format`). */
 private val WALLET_FORMATS = mapOf(
     "PKBarcodeFormatQR" to BarcodeFormat.QR_CODE,
@@ -52,7 +59,7 @@ private val WALLET_FORMATS = mapOf(
 
 /**
  * Reads a Wallet pass file (a `.pkpass` zip) to its end and returns its barcode (#22): the first of `pass.json`'s
- * `barcodes` with a known format and a non-blank message, else its legacy `barcode`. The message is kept as written:
+ * `barcodes` with a known format and a non-blank message of at most [MAX_PASS_MESSAGE_LENGTH], else its legacy `barcode`. The message is kept as written:
  * `messageEncoding` says how a wallet turns it into bytes when drawing, and LoyScan's encoder does that itself. The
  * signature and the manifest's hashes aren't checked ([wiki: 2026-12-19-wallet-pass-import]).
  *
@@ -110,7 +117,7 @@ private fun passBarcode(passJson: String): PassScan {
 private fun usableBarcode(element: JsonElement): ScannedBarcode? {
     val barcode = element as? JsonObject ?: return null
     val format = WALLET_FORMATS[barcode.string("format")] ?: return null
-    val message = barcode.string("message")?.takeIf { it.isNotBlank() } ?: return null
+    val message = barcode.string("message")?.takeIf { it.isNotBlank() && it.length <= MAX_PASS_MESSAGE_LENGTH } ?: return null
     return ScannedBarcode(message, format)
 }
 
