@@ -26,8 +26,10 @@ move the cursor during fast typing or IME composition. Nobody has seen it happen
 ## Decision
 
 The third: `var query by mutableStateOf(savedStateHandle[QUERY] ?: "")` with a `private set`, and one setter that
-writes it and `savedStateHandle[QUERY]`. Every write goes through that setter, the ViewModel's own included, so the
-field and the derived flows never disagree. The fields keep `value` / `onValueChange`.
+writes it and `savedStateHandle[QUERY]`, one per field. Every write of typed text goes through that setter, the
+ViewModel's own included, so the field and the derived flows agree. The one exception is the once-only seed from a
+loaded store or card, which writes only the state and leaves the key `null` (Consequences). The fields keep `value` /
+`onValueChange`.
 
 ## Why
 
