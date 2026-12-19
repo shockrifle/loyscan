@@ -44,7 +44,7 @@ fun StorePickerScreen(
     directions: StorePickerDirections,
     viewModel: StorePickerViewModel = hiltViewModel(),
 ) {
-    val query by viewModel.query.collectAsState()
+    val query = viewModel.query
     val stores by viewModel.stores.collectAsState()
     val suggested by viewModel.suggested.collectAsState()
     val frequentlyAdded by viewModel.frequentlyAdded.collectAsState()

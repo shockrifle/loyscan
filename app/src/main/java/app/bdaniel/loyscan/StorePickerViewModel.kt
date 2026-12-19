@@ -1,5 +1,8 @@
 package app.bdaniel.loyscan
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -39,9 +42,12 @@ class StorePickerViewModel(
 
     private val country = userCountry.code()
 
-    /** In the saved state, so the search survives process death as the card list's does (#60). */
+    /** The search field's text, as Compose state the field reads (#60), as on the card list ([CardListViewModel.query]). */
+    var query: String by mutableStateOf(savedStateHandle[QUERY] ?: "")
+        private set
+
+    /** The same text in the saved state, so the search survives process death; its flow narrows the lists. */
     private val _query = savedStateHandle.getStateFlow(QUERY, "")
-    val query: StateFlow<String> = _query
 
     val stores = combine(storeRepository.getAll(), _query) { stores, query -> stores.search(query) }
         .stateIn(
@@ -77,6 +83,7 @@ class StorePickerViewModel(
             )
 
     fun onQueryChange(query: String) {
+        this.query = query
         savedStateHandle[QUERY] = query
     }
 

@@ -1,0 +1,50 @@
+# A text field's text is Compose state in its ViewModel, written through to the saved state
+
+**Status:** Active · **Date:** 2026-12-19 · **Commits:** the PR for [#60](https://github.com/shockrifle/loyscan/issues/60)
+
+A text field held in a ViewModel reads its text from a `MutableState<String>` in that ViewModel, not from a `StateFlow`
+through `collectAsState`. One private setter writes both that state and the field's `SavedStateHandle` key. The key's
+`getStateFlow` drives the flows derived from the text and survives process death. So far this covers the two search
+fields: `CardListViewModel.query` (`writeQuery`) and `StorePickerViewModel.query`. The custom store form's name and
+the card form's label, number and note are still `StateFlow`s and are the later slices of #60.
+
+## Context
+
+With `collectAsState`, a keystroke reaches the ViewModel, goes into a flow, and only comes back to the field after the
+collector runs, a frame or more later. Android's guidance on TextField state warns that this can drop characters or
+move the cursor during fast typing or IME composition. Nobody has seen it happen in LoyScan; #60 is preventive.
+
+## Options considered
+
+- **`TextFieldState`** in the ViewModel, with Material 3's state-based field. The newer API, but the ViewModel's own
+  writes (the card list clears its search when the last card goes) become writes into the field's state, and every
+  test types through it.
+- **`MutableState` through `SavedStateHandle.saveable`, flows from `snapshotFlow`** (what #60 first decided).
+- **`MutableState` written through to a `SavedStateHandle` key**, flows from the key's `getStateFlow` (chosen).
+
+## Decision
+
+The third: `var query by mutableStateOf(savedStateHandle[QUERY] ?: "")` with a `private set`, and one setter that
+writes it and `savedStateHandle[QUERY]`. Every write goes through that setter, the ViewModel's own included, so the
+field and the derived flows never disagree. The fields keep `value` / `onValueChange`.
+
+## Why
+
+- **Not `snapshotFlow`.** It emits only after a global snapshot apply notification. In the app Compose's frame loop
+  sends them; in a plain ViewModel test nothing does, so a test that changes the query and waits for the narrowed
+  list would hang.
+- **Not `saveable`.** It keeps the value in a saved-state provider: `SavedStateHandle.keys()` lists it, but `get`
+  doesn't return it, so the restore tests (a new handle from `keys()` and `get`, as
+  `CardListViewModelTest.theQuery_isRestoredAfterProcessDeath` does) can't see it without the restricted
+  `savedStateProvider()`. It also needs `lifecycle-viewmodel-compose`, which the app only has transitively.
+- **Not `TextFieldState`.** A larger change for the same effect: the field gets each keystroke at once either way.
+
+## Consequences
+
+- A test proves the text is Compose state through `Snapshot.observe`: `onQueryChange` is seen writing a state object,
+  and reading `query` is seen reading one (`CardListViewModelTest.theQuery_isComposeState_writtenAndReadBackAtOnce`,
+  `StorePickerViewModelTest.theQuery_isComposeState_writtenAndReadBackAtOnce`; [[tdd]]).
+- The store picker's search now survives process death too: it had been a plain `MutableStateFlow`
+  (`StorePickerViewModelRestoreTest.theQuery_isKeptInTheNavigationEntrysHandle_andRestoredFromIt`, [[add-card]]).
+- The form fields that start from a loaded card or store (`null` until changed today) need the state seeded once the
+  card or store loads; #60 tracks them.
