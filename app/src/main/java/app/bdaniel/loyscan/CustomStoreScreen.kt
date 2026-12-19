@@ -160,7 +160,7 @@ fun CustomStoreScreen(
                     }
                 }
                 OutlinedTextField(
-                    value = state.name,
+                    value = viewModel.name,
                     onValueChange = viewModel::onNameChange,
                     modifier = Modifier.fillMaxWidth().testTag(CUSTOM_STORE_NAME_TAG),
                     label = { Text(stringResource(R.string.store_name)) },

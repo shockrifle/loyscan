@@ -21,7 +21,9 @@ Catalogue stores have no Edit button and can't be renamed, recoloured or deleted
 - **The form starts as the store.** The ViewModel finds the routed id among the custom stores (`StoreRepository.getAll`).
   Until it has loaded, the form shows nothing (`CustomStoreState.ready`). The saved-state keys for the name and colour
   stay `null` until the user changes them, so a change survives process death and the store's own values aren't
-  copied into them, as for [[edit-card]].
+  copied into them, as for [[edit-card]]. The name field's text is Compose state (`CustomStoreViewModel.name`, #60),
+  seeded once from the store as loaded while its key is still `null`
+  ([[2026-12-19-text-field-state-in-the-viewmodel]]; `CustomStoreViewModelTest.anUntouchedEdit_isRestoredAsTheStore`).
 - **Saving writes only what the form edits:** the name (trimmed, required), colour and `updatedAt` (now, only when
   the name or colour written differs from the store as stored; an edit that changes nothing keeps it, #57:
   `CustomStoreViewModelTest.savingAnEditThatChangesNothing_keepsTheStoresUpdatedAt_andSaysItIsSaved`,
