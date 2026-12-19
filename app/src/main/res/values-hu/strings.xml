@@ -195,6 +195,11 @@
     <!-- Shared picture -->
     <string name="shared_picture_no_barcode">Ezen a képen nem található vonalkód. A kártyán lévő számot kézzel is beírhatod.</string>
     <string name="shared_picture_unreadable">Nem sikerült megnyitni a képet. A kártyán lévő számot kézzel is beírhatod.</string>
+    <string name="reading_pass">A Wallet-kártya beolvasása…</string>
+    <string name="shared_pass_no_barcode">Ebben a Wallet-kártyában nincs olyan vonalkód, amit a LoyScan meg tud jeleníteni. A kártyán lévő számot kézzel is beírhatod.</string>
+    <string name="shared_pass_not_a_pass">Ez a fájl nem Wallet-kártya, vagy sérült. A kártyán lévő számot kézzel is beírhatod.</string>
+    <string name="shared_pass_unreadable">Nem sikerült megnyitni a Wallet-kártyát. A kártyán lévő számot kézzel is beírhatod.</string>
+    <string name="shared_pass_timed_out">Túl sokáig tartott megnyitni a Wallet-kártyát. Nyisd meg újra jobb internetkapcsolattal, vagy írd be kézzel a kártyán lévő számot.</string>
     <string name="shared_picture_timed_out">Túl sokáig tartott megnyitni a képet. Oszd meg újra jobb internetkapcsolattal, vagy írd be kézzel a kártyán lévő számot.</string>
     <string name="enter_number_by_hand">A szám beírása kézzel</string>
     <!-- Store logo (#151) -->

@@ -363,6 +363,21 @@ private inline fun <reified T : Any> NavController.sharedFileDirections(shared: 
 )
 
 
+/** A Wallet pass opened with or shared to LoyScan (#22), at the `content://` [uri] granted with it, read before the store is picked. */
+@Serializable
+data class SharedPass(val uri: String)
+
+/** Starts adding a card from a Wallet pass (#22) over the list, in place of whatever was open above it. */
+fun NavController.openSharedPass(uri: String) {
+    navigate(SharedPass(uri)) {
+        popUpTo<CardList>()
+    }
+}
+
+/** As a shared picture's ([sharedPictureDirections]): the store picker replaces the pass, at [shared]. */
+fun NavController.sharedPassDirections(shared: NavBackStackEntry) = sharedFileDirections<SharedPass>(shared)
+
+
 /** A picture shared to LoyScan as a store logo (#151), at the `content://` [uri] granted with the share. */
 @Serializable
 data class SharedLogo(val uri: String)
