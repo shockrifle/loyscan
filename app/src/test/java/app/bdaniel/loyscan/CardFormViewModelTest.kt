@@ -331,6 +331,7 @@ class CardFormViewModelTest {
             assertThat(state.numberEditable).isFalse()
 
             viewModel.onNumberChange("(01)09501101530003(10)ABD")
+            assertThat(viewModel.number).isEqualTo("(01)09501101530003(10)ABC") // #60: the field's text too
             viewModel.save()
 
             assertThat(cards.cards.value.single().number).isEqualTo("0109501101530003\u001D10ABC")
@@ -349,9 +350,11 @@ class CardFormViewModelTest {
         )
 
         viewModel.onNumberChange("(01)09501101530003(10)ABD")
+        assertThat(viewModel.number).isEmpty() // #60: the field's text isn't written either
 
         viewModel.state.test {
             awaitLoaded()
+            assertThat(viewModel.number).isEqualTo("(01)09501101530003(10)ABC")
             viewModel.save()
 
             assertThat(cards.cards.value.single().number).isEqualTo("0109501101530003\u001D10ABC")
@@ -385,6 +388,9 @@ class CardFormViewModelTest {
             assertThat(state.scannedFormat).isNull()
             assertThat(state.check).isEqualTo(NumberCheck.Empty)
         }
+        assertThat(viewModel.number).isEmpty() // #60: typed, so a store switch doesn't bring the scan back
+        viewModel.switchStore("ruled")
+        assertThat(viewModel.number).isEmpty()
     }
 
     @Test
@@ -413,6 +419,7 @@ class CardFormViewModelTest {
             assertThat(state.scannedFormat).isNull()
         }
         assertThat(viewModel(restored).label).isEqualTo("Gold card") // #60: the field's text too
+        assertThat(viewModel(restored).number).isEqualTo("1234")
     }
 
     @Test
@@ -620,6 +627,7 @@ class CardFormViewModelTest {
         val fields = viewModel(CardForm("ruled", cardId = cardId(1)))
         assertThat(fields.label).isEqualTo("Gold card") // #60: the fields' text, seeded from the card
         assertThat(fields.note).isEqualTo("Expires in May")
+        assertThat(fields.number).isEqualTo("12345674")
     }
 
     @Test
@@ -632,6 +640,7 @@ class CardFormViewModelTest {
             assertThat(state.scannedFormat).isEqualTo(BarcodeFormat.QR_CODE)
             assertThat(state.label).isEmpty()
         }
+        assertThat(viewModel(CardForm("ruled", cardId = cardId(1))).number).isEqualTo("1234 5674") // #60: the field's text
     }
 
     @Test
@@ -852,6 +861,7 @@ class CardFormViewModelTest {
         viewModel(restored).run { // #60: the fields' text, as typed, not seeded again from the card
             assertThat(label).isEmpty()
             assertThat(note).isEqualTo("Expires in June")
+            assertThat(number).isEqualTo("1234")
         }
     }
 
@@ -866,10 +876,101 @@ class CardFormViewModelTest {
 
         assertThat(handle.get<String>("label")).isNull()
         assertThat(handle.get<String>("note")).isNull()
+        assertThat(handle.get<String>("typedNumber")).isNull()
         val restored = viewModel(handle.snapshot())
         assertThat(restored.label).isEqualTo("Gold card")
         assertThat(restored.note).isEqualTo("Expires in May")
+        assertThat(restored.number).isEqualTo("12345674")
         restored.state.test { assertThat(awaitLoaded().hasChanges).isFalse() }
+    }
+
+    @Test
+    fun anUntouchedScannedEdit_isRestoredAsItsShownScan() = runTest { // #60: following the shown number leaves the key null
+        cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, number = "12345674", scannedFormat = BarcodeFormat.QR_CODE))
+        val handle = SavedStateHandle(route = CardForm("ruled", cardId = cardId(1)))
+        viewModel(handle).state.test {
+            awaitLoaded()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertThat(handle.get<String>("typedNumber")).isNull()
+        val restored = viewModel(handle.snapshot())
+        assertThat(restored.number).isEqualTo("1234 5674")
+        restored.state.test { assertThat(awaitLoaded().hasChanges).isFalse() }
+    }
+
+    @Test
+    fun theNumber_isComposeState_writtenAndReadBackAtOnce() = runTest { // #60
+        val viewModel = viewModel(CardForm("ruled"))
+        viewModel.state.test { awaitLoaded(); cancelAndIgnoreRemainingEvents() } // onNumberChange refuses until loaded
+        val writes = mutableListOf<Any>()
+        val reads = mutableListOf<Any>()
+
+        Snapshot.observe(writeObserver = { writes += it }) { viewModel.onNumberChange("1234") }
+        val text = Snapshot.observe(readObserver = { reads += it }) { viewModel.number }
+
+        assertThat(text).isEqualTo("1234")
+        assertThat(writes).isNotEmpty()
+        assertThat(reads).isNotEmpty()
+    }
+
+    @Test
+    fun anAddForm_startsWithNoNumber() { // #60
+        assertThat(viewModel(CardForm("ruled")).number).isEmpty()
+    }
+
+    @Test
+    fun anUntouchedScan_followsTheStoresReading_whenTheStoreIsSwitched() = runTest { // #60: rewritten with its source
+        val handle = SavedStateHandle(route = CardForm("nine", scannedContent = "12345674", scannedFormat = BarcodeFormat.CODE_128))
+        val viewModel = viewModel(handle)
+        viewModel.state.test { awaitLoaded(); cancelAndIgnoreRemainingEvents() }
+        assertThat(viewModel.number).isEqualTo("12345674") // the nine store's rule doesn't read it: shown as scanned
+
+        viewModel.switchStore("ruled")
+
+        assertThat(viewModel.number).isEqualTo("1234 5674")
+        assertThat(viewModel.state.value.number).isEqualTo("1234 5674")
+        assertThat(handle.get<String>("typedNumber")).isNull()
+    }
+
+    @Test
+    fun anUntouchedTypedNumber_followsTheCard_whenItChanges() = runTest { // #60: rewritten with its source
+        cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, number = "12345674"))
+        val viewModel = viewModel(CardForm("ruled", cardId = cardId(1)))
+        assertThat(viewModel.number).isEqualTo("12345674")
+
+        cards.cards.value = listOf(cards.cards.value.single().copy(number = "12345682"))
+
+        assertThat(viewModel.number).isEqualTo("12345682")
+    }
+
+    @Test
+    fun aTypedNumber_isNotRewritten_byACardOrStoreUpdate_orAStoreSwitch() = runTest { // #60
+        cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, number = "12345674"))
+        val viewModel = viewModel(CardForm("ruled", cardId = cardId(1)))
+        viewModel.state.test { awaitLoaded(); cancelAndIgnoreRemainingEvents() }
+        viewModel.onNumberChange("1234")
+
+        cards.cards.value = listOf(cards.cards.value.single().copy(number = "12345682"))
+        stores.stores.value = stores.stores.value.map { if (it.id == store.id) it.copy(name = "Renamed") else it }
+        viewModel.switchStore("nine")
+
+        assertThat(viewModel.number).isEqualTo("1234")
+    }
+
+    @Test
+    fun aRestoredTypedNumber_isNotRewritten_byTheStateBeforeTheFormLoads() = runTest { // #60: the key is checked per write
+        val lateStores = object : StoreRepository by stores {
+            override fun getAll() = flow { delay(1); emitAll(stores.getAll()) } // as Room's, not on construction
+        }
+        val handle = SavedStateHandle(route = CardForm("ruled"))
+        handle["typedNumber"] = "1234"
+
+        val viewModel = CardFormViewModel(handle, lateStores, cards, Clock.fixed(NOW, ZoneOffset.UTC), photos)
+
+        assertThat(viewModel.number).isEqualTo("1234") // the not-loaded state's number is ""
+        viewModel.state.test { awaitLoaded(); cancelAndIgnoreRemainingEvents() }
+        assertThat(viewModel.number).isEqualTo("1234")
     }
 
     @Test
