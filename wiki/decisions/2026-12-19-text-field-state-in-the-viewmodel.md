@@ -4,10 +4,10 @@
 
 A text field held in a ViewModel reads its text from a `MutableState<String>` in that ViewModel, not from a `StateFlow`
 through `collectAsState`. One private setter writes both that state and the field's `SavedStateHandle` key. The key's
-`getStateFlow` drives the flows derived from the text and survives process death. So far this covers the two search
-fields, `CardListViewModel.query` (`writeQuery`) and `StorePickerViewModel.query`, the custom store form's name
-(`CustomStoreViewModel.name`), and the card form's label and note (`CardFormViewModel.label`, `CardFormViewModel.note`).
-The card form's number is still a `StateFlow`, the last slice of #60.
+`getStateFlow` drives the flows derived from the text and survives process death. This covers the two search fields,
+`CardListViewModel.query` (`writeQuery`) and `StorePickerViewModel.query`, the custom store form's name
+(`CustomStoreViewModel.name`), and the card form's label, note and number (`CardFormViewModel.label`,
+`CardFormViewModel.note`, `CardFormViewModel.number`).
 
 ## Context
 
@@ -27,9 +27,9 @@ move the cursor during fast typing or IME composition. Nobody has seen it happen
 
 The third: `var query by mutableStateOf(savedStateHandle[QUERY] ?: "")` with a `private set`, and one setter that
 writes it and `savedStateHandle[QUERY]`, one per field. Every write of typed text goes through that setter, the
-ViewModel's own included, so the field and the derived flows agree. The one exception is the once-only seed from a
-loaded store or card, which writes only the state and leaves the key `null` (Consequences). The fields keep `value` /
-`onValueChange`.
+ViewModel's own included, so the field and the derived flows agree. Text that isn't typed writes only the state and
+leaves the key `null` (Consequences): the once-only seed from a loaded store or card, and the card form's untouched
+number, which follows the shown number. The fields keep `value` / `onValueChange`.
 
 ## Why
 
@@ -64,5 +64,14 @@ loaded store or card, which writes only the state and leaves the key `null` (Con
   until the user types (`CardFormViewModelTest.anUntouchedLabelAndNote_keepTheirSeededText_whenTheCardChanges`). Both
   forms accept it: another edit of the same card or store while its form is open is rare.
 - The card form's number can't be seeded once: an untouched scan shows what the current store's rule reads from it, so
-  `switchStore` changes the shown number. #60 decided its state is always the field's text, rewritten with the untouched
-  scan's shown number and never once typed; that slice is still open.
+  `switchStore` changes the shown number. Its state is always the field's text: while its saved key `typedNumber` is
+  `null` (an untouched scan, an edited typed card's own number, an add form's empty one), a collector on
+  `CardFormViewModel.state` rewrites it with `CardFormState.number`, the shown number, which stays derived. A derived
+  text is rewritten with its source; a typed one never is. The key is checked at each write, so a typed or restored
+  typed number is never overwritten, not even by the not-yet-loaded state's empty number
+  (`CardFormViewModelTest.anUntouchedScan_followsTheStoresReading_whenTheStoreIsSwitched`,
+  `CardFormViewModelTest.anUntouchedTypedNumber_followsTheCard_whenItChanges`,
+  `CardFormViewModelTest.aTypedNumber_isNotRewritten_byACardOrStoreUpdate_orAStoreSwitch`,
+  `CardFormViewModelTest.aRestoredTypedNumber_isNotRewritten_byTheStateBeforeTheFormLoads`,
+  `CardFormViewModelTest.anUntouchedScannedEdit_isRestoredAsItsShownScan`). It also follows the not-loaded state, so
+  while the card or store is gone the untouched number reads ""; the form shows no field then.

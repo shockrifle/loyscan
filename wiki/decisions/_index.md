@@ -65,7 +65,7 @@ inferred whys as inferred.
 - [[2026-12-08-play-app-content]] — Play's App content answers: no user data collected or shared (nothing leaves the phone through LoyScan), target audience 13 and over, category Tools, a content rating with every question "no"; written in `play/app-content.md`, each answer citing the privacy policy's bullets (#75)
 - [[2026-12-16-opt-in-google-backup]] — Android's Auto Backup behind our own agent: off until the user opts in, the cards first under 25 MB, the copy replaced after turning it off (#24)
 - [[2026-12-18-debug-installs-beside-release]] — debug is `app.bdaniel.loyscan.debug`, "LoyScan Debug", a teal icon and `X.Y.Z-debug`, so it installs beside the release; smoke keeps `.smoke`, release the plain ID; name and icon through manifest placeholders, so the tests keep the shipped ones (#322)
-- [[2026-12-19-text-field-state-in-the-viewmodel]] — a text field's text is a `MutableState` in its ViewModel, written through to its `SavedStateHandle` key, whose flow drives the rest; not `saveable`, `snapshotFlow` or `TextFieldState` (#60: the searches, the store name, the card's label and note)
+- [[2026-12-19-text-field-state-in-the-viewmodel]] — a text field's text is a `MutableState` in its ViewModel, written through to its `SavedStateHandle` key, whose flow drives the rest; not `saveable`, `snapshotFlow` or `TextFieldState` (#60: the searches, the store name, the card's label, note and number)
 - [[2026-12-18-app-id-from-our-own-domain]] — the app ID, namespace and packages are `app.bdaniel.loyscan`, from the project's own domain, before the first Play upload makes the ID permanent; `OldAppIdTest` keeps the old one out (#323)
 
 ## Superseded

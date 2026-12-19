@@ -157,7 +157,7 @@ fun CardFormScreen(
             }
             val shownAs = state.shownAs?.let { stringResource(R.string.barcode_shown_as, it) }
             OutlinedTextField(
-                value = state.number,
+                value = viewModel.number,
                 onValueChange = viewModel::onNumberChange,
                 modifier = Modifier.fillMaxWidth().testTag(CARD_NUMBER_TAG),
                 label = { Text(stringResource(R.string.card_number)) },

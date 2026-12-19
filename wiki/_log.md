@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-19 · The card form's number is Compose state in the ViewModel, following the shown number while its saved key is `null` and never rewritten once typed; #60 complete · [[2026-12-19-text-field-state-in-the-viewmodel]], [[decisions/_index|decisions]], [[edit-card]] · #60
 - 2026-12-19 · The card form's label and note are Compose state in the ViewModel, seeded once from the loaded card while their saved keys are `null`; the seed-once trade-off and the number's decided rule recorded · [[2026-12-19-text-field-state-in-the-viewmodel]], [[decisions/_index|decisions]], [[edit-card]] · #60
 - 2026-12-19 · The custom store form's name is Compose state in the ViewModel, seeded once from the loaded store while its saved key is `null` · [[2026-12-19-text-field-state-in-the-viewmodel]], [[edit-store]] · #60
 - 2026-12-19 · The card list's and store picker's search text is Compose state in the ViewModel, written through to the saved state; decision recorded, with the snapshot-observer test kind · [[2026-12-19-text-field-state-in-the-viewmodel]], [[decisions/_index|decisions]], [[architecture]], [[card-list]], [[tdd]] · #60

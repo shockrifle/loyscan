@@ -400,6 +400,19 @@ class CardFormScreenTest {
     }
 
     @Test
+    fun editingACard_typesIntoItsNumber_whereTheCursorStarts() { // #60: the field shows the card's number
+        cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, number = "12345674"))
+        setScreen(CardForm("ruled", cardId = cardId(1)))
+
+        composeRule.onNodeWithTag(CARD_NUMBER_TAG).assert(hasText("12345674"))
+        composeRule.onNodeWithTag(CARD_NUMBER_TAG).performTextInput("1")
+        composeRule.onNodeWithText("Save anyway").performScrollTo().performClick() // 9 digits break the rule
+
+        composeRule.waitForIdle()
+        assertThat(cards.cards.value.single().number).isEqualTo("112345674") // typed where the cursor starts
+    }
+
+    @Test
     fun editingACard_showsItsNote_andSavesTheChangedNote() { // #9
         cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, number = "12345674", note = "Expires in May"))
         setScreen(CardForm("ruled", cardId = cardId(1)))

@@ -261,6 +261,21 @@ class CardFormViewModel @Inject constructor(
             initialValue = CardFormState()
         )
 
+    /**
+     * The number field's text (#60): Compose state, so a keystroke reaches the field at once. [onNumberChange] and
+     * [typeNumberInstead] write it and the saved key. Until then it follows the form's shown number ([state]'s), which
+     * changes with its source: the card or store loading, a store switch reading the scan differently, the card changed.
+     */
+    var number: String by mutableStateOf(savedStateHandle.get<String>(TYPED_NUMBER) ?: "")
+        private set
+
+    init {
+        viewModelScope.launch {
+            // Checked per write, not once: once typed (or restored typed), no shown number overwrites it. The key stays null.
+            state.collect { if (savedStateHandle.get<String>(TYPED_NUMBER) == null) number = it.number }
+        }
+    }
+
     fun onLabelChange(label: String) {
         this.label = label
         savedStateHandle[LABEL] = label
@@ -286,6 +301,7 @@ class CardFormViewModel @Inject constructor(
         // Before the form has loaded, editability isn't known yet: the field isn't shown, so nothing is lost (#50).
         val current = state.value
         if (current.store == null || !current.numberEditable) return
+        this.number = number
         savedStateHandle[TYPED_NUMBER] = number
     }
 
@@ -486,6 +502,7 @@ class CardFormViewModel @Inject constructor(
     fun typeNumberInstead() {
         val progress = progress.value
         if (progress.saving || progress.savedCardId != null) return
+        number = ""
         savedStateHandle[TYPED_NUMBER] = ""
     }
 

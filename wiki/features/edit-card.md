@@ -24,8 +24,9 @@ number and store of one card. Deleting a card is on [[card-detail]].
   ("Scanned · <format>", the number the rule recovers, read-only if it is shown as printed, with "Type the number
   instead"). The saved-state keys for the label, note and number stay `null` until the user changes them, so the card's
   values aren't copied into them and a change survives process death. The label and note fields read Compose state in
-  the ViewModel, seeded once from the card when it loads, unless text was typed first
-  ([[2026-12-19-text-field-state-in-the-viewmodel]], #60).
+  the ViewModel, seeded once from the card when it loads, unless text was typed first. The number field's Compose state
+  follows the shown number until the user types: it changes with a store switch that reads the scan differently, or
+  the card changing elsewhere ([[2026-12-19-text-field-state-in-the-viewmodel]], #60).
 - **Editing a scanned card's number by hand** makes it a typed number: `scannedFormat` is cleared, so the barcode is
   built from the typed number, not drawn verbatim ([[2026-10-12-data-model-v2]]). Its type starts at the rule's when the
   store's rule reads the scan, else at the scan's when the store offers it for a typed card, else at the store's
