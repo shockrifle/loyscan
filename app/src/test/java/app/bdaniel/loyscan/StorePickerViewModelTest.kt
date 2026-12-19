@@ -1,5 +1,6 @@
 package app.bdaniel.loyscan
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.cardnumber.CardNumberRule
@@ -55,6 +56,22 @@ class StorePickerViewModelTest {
 
             viewModel.onQueryChange("")
             assertThat(awaitItem()).containsExactly(first, second).inOrder()
+        }
+    }
+
+    @Test
+    fun theQuery_isRestoredAfterProcessDeath() = runTest { // #60
+        val first = SavedStateHandle()
+        StorePickerViewModel(repository, savedStateHandle = first) { "HU" }.onQueryChange("other")
+
+        val restored = StorePickerViewModel(
+            repository,
+            savedStateHandle = SavedStateHandle(first.keys().associateWith { first.get<Any>(it) }),
+        ) { "HU" }
+
+        assertThat(restored.query.value).isEqualTo("other")
+        restored.stores.test {
+            assertThat(expectMostRecentItem()).containsExactly(second)
         }
     }
 

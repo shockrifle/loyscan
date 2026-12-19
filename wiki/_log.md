@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-19 · The store picker's search is kept in the saved state and survives process death, as the card list's does (#60) · [[add-card]] · #60
 - 2026-12-19 · Pixel tests wait for the pixel, not the image loader's cache: `pixelOnceDrawn` (`testing/Waits.kt`) documented with why, and the logo pixel row and Testing seams point at it · [[tdd]], [[architecture]] · #330
 - 2026-12-18 · Postmortem: the release widget never loaded because R8 removed WorkManager 2.7.1's input merger constructor; WorkManager 2.12.0 declared directly, smoke test makes the default merger by name · [[2026-12-18-release-widget-input-merger]], [[bugs/_index|bugs]], [[card-widget]], [[2026-11-05-r8-smoke-test-on-a-device]] · #331
 - 2026-12-18 · Postmortem: the release-signing wizard wrote an accented keystore path as UTF-8 into `gradle.properties`, which Gradle reads as ISO-8859-1, so `installRelease` didn't find the key; it writes `\uXXXX` escapes and reads them back, checked through Java's `Properties.load` · [[2026-12-18-accented-keystore-path-not-found]], [[bugs/_index]], [[ci]], [[release]], [[index]] · #322
