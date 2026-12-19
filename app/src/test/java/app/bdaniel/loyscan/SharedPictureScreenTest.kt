@@ -30,7 +30,7 @@ class SharedPictureScreenTest {
     private val scanned = mutableListOf<ScannedBarcode>()
     private var manualEntries = 0
     private var backs = 0
-    private val directions = SharedPictureDirections(
+    private val directions = SharedFileDirections(
         onScanned = { scanned += it },
         toManualEntry = { manualEntries++ },
         toBack = { backs++ },

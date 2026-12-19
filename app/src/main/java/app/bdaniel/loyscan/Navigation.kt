@@ -323,7 +323,7 @@ fun NavController.openCard(cardId: String, color: String) {
 data class SharedPicture(val uri: String)
 
 @Immutable
-data class SharedPictureDirections(
+data class SharedFileDirections(
     val onScanned: (ScannedBarcode) -> Unit,
     val toManualEntry: () -> Unit,
     val toBack: () -> Unit,
@@ -341,18 +341,21 @@ fun NavController.openSharedPicture(uri: String) {
  * from the picker returns to the list. Only while [shared], its own entry, is current: a picture read after Back
  * leaves the user on the list.
  */
-fun NavController.sharedPictureDirections(shared: NavBackStackEntry) = SharedPictureDirections(
+fun NavController.sharedPictureDirections(shared: NavBackStackEntry) = sharedFileDirections<SharedPicture>(shared)
+
+/** A shared file's directions (#77, #22): the store picker replaces the file's screen, a [T] route, at [shared]. */
+private inline fun <reified T : Any> NavController.sharedFileDirections(shared: NavBackStackEntry) = SharedFileDirections(
     onScanned = { barcode ->
         whileCurrent(shared) {
             navigate(StorePicker(scannedContent = barcode.content, scannedFormat = barcode.format)) {
-                popUpTo<SharedPicture> { inclusive = true }
+                popUpTo<T> { inclusive = true }
             }
         }
     },
     toManualEntry = {
         whileCurrent(shared) {
             navigate(StorePicker(manualEntry = true)) {
-                popUpTo<SharedPicture> { inclusive = true }
+                popUpTo<T> { inclusive = true }
             }
         }
     },

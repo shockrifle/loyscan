@@ -1,5 +1,6 @@
 package app.bdaniel.loyscan
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import app.bdaniel.loyscan.ui.theme.Spacing
 import app.bdaniel.loyscan.ui.scanner.PictureScan
@@ -32,10 +32,9 @@ import app.bdaniel.loyscan.ui.theme.icons.Icons
  * A picture shared to LoyScan (#77): read first, then its barcode goes on to the store picker. Without one, it says so
  * and offers to enter the number by hand.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SharedPictureScreen(
-    directions: SharedPictureDirections,
+    directions: SharedFileDirections,
     viewModel: SharedPictureViewModel = hiltViewModel(),
 ) {
     val scan by viewModel.state.collectAsState()
@@ -44,6 +43,29 @@ fun SharedPictureScreen(
         (scan as? PictureScan.Found)?.let { directions.onScanned(it.barcode) }
     }
 
+    SharedFileScreen(
+        reading = R.string.reading_picture,
+        problem = when (scan) {
+            null, is PictureScan.Found -> null
+            PictureScan.NoBarcode -> R.string.shared_picture_no_barcode
+            PictureScan.Unreadable -> R.string.shared_picture_unreadable
+            PictureScan.TimedOut -> R.string.shared_picture_timed_out
+        },
+        directions = directions,
+    )
+}
+
+/**
+ * A file shared to LoyScan while it is read ([reading], with a spinner), or the [problem] that kept it from giving a
+ * barcode, with "Enter the number by hand": a picture (#77) or a Wallet pass (#22).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SharedFileScreen(
+    @StringRes reading: Int,
+    @StringRes problem: Int?,
+    directions: SharedFileDirections,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -62,15 +84,9 @@ fun SharedPictureScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val problem = when (scan) {
-                null, is PictureScan.Found -> null
-                PictureScan.NoBarcode -> R.string.shared_picture_no_barcode
-                PictureScan.Unreadable -> R.string.shared_picture_unreadable
-                PictureScan.TimedOut -> R.string.shared_picture_timed_out
-            }
             if (problem == null) {
                 CircularProgressIndicator()
-                Text(stringResource(R.string.reading_picture))
+                Text(stringResource(reading))
             } else {
                 Text(stringResource(problem), textAlign = TextAlign.Center)
                 FilledTonalButton(onClick = directions.toManualEntry, modifier = Modifier.fillMaxWidth()) {
