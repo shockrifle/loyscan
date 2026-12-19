@@ -128,6 +128,8 @@ debug-only Kotlin, removed in #55 ([[seed-data]]).
 
 **Mapper** — `toDomainModel()` extension functions in `data/mapper/` converting Room results to domain models.
 
+**Pass** (Wallet pass, `.pkpass`) — An Apple Wallet pass file: a zip with `pass.json` (its barcode and display data), images, `manifest.json` and a signature. LoyScan reads its barcode into the add-card flow (#22, [[2026-12-19-wallet-pass-import]]); `readPass` in `app/src/main/java/app/bdaniel/loyscan/data/pass/WalletPass.kt`.
+
 **Play App Signing** — Google Play keeps the app signing key and re-signs what it delivers; we sign uploads with
 the **upload key** ([[google-play]], [[2026-11-17-release-signing-on-ci]]).
 
