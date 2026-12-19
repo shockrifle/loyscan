@@ -60,6 +60,17 @@ class WalletPassTest {
     }
 
     @Test
+    fun aMessageLongerThanTheLargestQrCode_isSkippedForTheNext() { // review of #22: it would travel in the saved state
+        val longest = "A".repeat(4_296) // a version 40 QR code's alphanumeric capacity
+        fun firstOf(message: String) = readJson(
+            """{"barcodes":[{"format":"PKBarcodeFormatQR","message":"$message"},{"format":"PKBarcodeFormatQR","message":"2"}]}"""
+        )
+
+        assertThat(firstOf(longest)).isEqualTo(found(longest, BarcodeFormat.QR_CODE))
+        assertThat(firstOf(longest + "A")).isEqualTo(found("2", BarcodeFormat.QR_CODE))
+    }
+
+    @Test
     fun withoutBarcodes_theLegacyBarcodeIsUsed() {
         val scan = readJson("""{"barcode":{"format":"PKBarcodeFormatPDF417","message":"444"}}""")
 

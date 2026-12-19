@@ -28,9 +28,11 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   `ShareToLoyScanTest.aPassReachingTheOpenLoyScan_keepsItsForm_andOpensInALoyScanOfItsOwn`,
   `aPass_afterTheActivityIsRecreated_keepsItsPicker_andIsNotReadAgain`.
 - **The barcode.** The first of `pass.json`'s `barcodes` whose format is QR, PDF417, Aztec or Code 128 and whose
-  `message` isn't blank, else the legacy `barcode`; the message as written, whatever `messageEncoding` says. Tests:
+  `message` isn't blank nor over 4,296 characters (`MAX_PASS_MESSAGE_LENGTH`: a version 40 QR code's alphanumeric
+  capacity; a longer one would travel in the routes and saved state, found in review), else the legacy `barcode`; the message as written, whatever `messageEncoding` says. Tests:
   `data/pass/WalletPassTest` (`theFirstBarcode_isTheScan`, `eachWalletFormat_mapsToItsBarcodeFormat`,
   `aBarcodeOfUnknownFormat_isSkippedForTheNext`, `aBlankMessage_isSkippedForTheNext`,
+  `aMessageLongerThanTheLargestQrCode_isSkippedForTheNext`,
   `withoutBarcodes_theLegacyBarcodeIsUsed`, `barcodes_winOverTheLegacyBarcode`,
   `anAccentedMessage_isKeptAsWritten_whateverItsMessageEncoding`, `aPassJsonStartingWithAByteOrderMark_isRead`).
 - **The flow.** `SharedPass(uri)` opens over the card list, in place of anything above it. Its barcode replaces it with

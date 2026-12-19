@@ -33,7 +33,8 @@ own, so it doesn't go through `ArchiveManifest`.
   (later slices).
 - `readPass` in `app/src/main/java/app/bdaniel/loyscan/data/pass/WalletPass.kt` takes the first of `barcodes`, then
   `barcode`, whose `format` is `PKBarcodeFormatQR`, `PDF417`, `Aztec` or `Code128` (LoyScan's `QR_CODE`, `PDF_417`,
-  `AZTEC`, `CODE_128`) and whose `message` isn't blank, as a plain (non-GS1) scan, the message as written.
+  `AZTEC`, `CODE_128`) and whose `message` isn't blank or longer than 4,296 characters (a version 40 QR code's
+  alphanumeric capacity; added in review, since the message travels in the routes and the saved state), as a plain (non-GS1) scan, the message as written.
 - The file is read to its end. It is "not a pass" when it isn't a zip, is cut off, is over 10 MiB, inflates past
   10 MiB in all, or its top-level `pass.json` is missing, over 1 MiB or not a JSON object (a leading byte-order mark is
   allowed). A failure of the stream itself (the provider) is "couldn't be read", since the file may be fine.
