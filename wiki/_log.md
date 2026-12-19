@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-19 · A Wallet pass behind a `content://` URI is opened and read in at most 30 s (`ContentPassReader`); its test added to the pass-file row · [[tdd]] · #22
 - 2026-12-19 · A Wallet pass's file is read for its barcode (`readPass`); the pass import's decisions recorded, the pass glossed, the pass-file test kind added · [[2026-12-19-wallet-pass-import]], [[decisions/_index|decisions]], [[glossary]], [[tdd]] · #22
 - 2026-12-19 · The card form's number is Compose state in the ViewModel, following the shown number while its saved key is `null` and never rewritten once typed; #60 complete · [[2026-12-19-text-field-state-in-the-viewmodel]], [[decisions/_index|decisions]], [[edit-card]] · #60
 - 2026-12-19 · The card form's label and note are Compose state in the ViewModel, seeded once from the loaded card while their saved keys are `null`; the seed-once trade-off and the number's decided rule recorded · [[2026-12-19-text-field-state-in-the-viewmodel]], [[decisions/_index|decisions]], [[edit-card]] · #60
