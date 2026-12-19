@@ -1,8 +1,6 @@
 package app.bdaniel.loyscan
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.test.captureToImage
 import app.bdaniel.loyscan.testing.writeSolidPng
 import app.bdaniel.loyscan.testing.writeSquareOnClearPng
 import app.bdaniel.loyscan.testing.ringPixel
@@ -35,12 +33,15 @@ import org.robolectric.annotation.Config
 import android.app.Application
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.test.core.app.ApplicationProvider
 import app.bdaniel.loyscan.di.CardPhotosModule
 import app.bdaniel.loyscan.di.ImageLoaderEntryPoint
 import app.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
+import app.bdaniel.loyscan.testing.centrePixel
+import app.bdaniel.loyscan.testing.pixelOnceDrawn
 import app.bdaniel.loyscan.testing.writeOnePixelPng
 import dagger.hilt.android.EntryPointAccessors
 import org.robolectric.shadows.ShadowLooper
@@ -284,12 +285,8 @@ class StorePickerScreenTest {
         File(application.filesDir, CardPhotosModule.PHOTO_DIRECTORY).resolve("logo").writeSolidPng(0xFFAA0000.toInt())
         val treatment = LogoTreatment(style = LogoStyle.SINGLE_COLOUR, tint = "#FFFFFF")
         setScreen(aStore(id = "first", name = "First Store", color = "#AA0000", logo = "logo", logoTreatment = treatment))
-        waitForAnImageToLoad()
-        composeRule.waitForIdle()
 
-        val logo = composeRule.onNodeWithTag(STORE_BADGE_LOGO_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
-
-        assertThat(logo[logo.width / 2, logo.height / 2]).isEqualTo(Color.White)
+        assertThat(composeRule.pixelOnceDrawn(badgeLogo, Color.White) { it.centrePixel() }).isEqualTo(Color.White)
     }
 
     @Test
@@ -298,12 +295,8 @@ class StorePickerScreenTest {
         File(application.filesDir, CardPhotosModule.PHOTO_DIRECTORY).resolve("logo").writeSolidPng(0xFFAA0000.toInt())
         val treatment = LogoTreatment(style = LogoStyle.RECOLOUR, tint = "#FFFFFF")
         setScreen(aStore(id = "first", name = "First Store", color = "#AA0000", logo = "logo", logoTreatment = treatment))
-        waitForAnImageToLoad()
-        composeRule.waitForIdle()
 
-        val logo = composeRule.onNodeWithTag(STORE_BADGE_LOGO_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
-
-        assertThat(logo[logo.width / 2, logo.height / 2]).isEqualTo(Color.White)
+        assertThat(composeRule.pixelOnceDrawn(badgeLogo, Color.White) { it.centrePixel() }).isEqualTo(Color.White)
     }
 
     @Test
@@ -312,13 +305,11 @@ class StorePickerScreenTest {
     fun anOutlinedLogo_isDrawnInARing_inTheBadge() { // #240: black on a yellow badge
         File(application.filesDir, CardPhotosModule.PHOTO_DIRECTORY).resolve("logo").writeSquareOnClearPng(0xFF0000AA.toInt())
         setScreen(aStore(id = "first", name = "First Store", color = "#FFFF00", logo = "logo", logoTreatment = LogoTreatment(outline = true)))
-        waitForAnImageToLoad()
-        composeRule.waitForIdle()
 
-        val logo = composeRule.onNodeWithTag(STORE_BADGE_LOGO_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
-
-        assertThat(logo.ringPixel()).isEqualTo(Color.Black)
+        assertThat(composeRule.pixelOnceDrawn(badgeLogo, Color.Black) { it.ringPixel() }).isEqualTo(Color.Black)
     }
+
+    private val badgeLogo = hasTestTag(STORE_BADGE_LOGO_TAG)
 
     @Test
     fun aStoreWithALogo_showsItInSearchResults() { // #186
