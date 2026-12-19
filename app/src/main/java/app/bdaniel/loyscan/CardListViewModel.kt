@@ -1,5 +1,8 @@
 package app.bdaniel.loyscan
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -33,7 +36,7 @@ import javax.inject.Inject
  * The user's cards in the chosen sort order (#7), narrowed by a search, and the ones selected to be deleted or edited.
  * A card's photos whose files are missing are left off it, as on the card screen.
  * The sort is a stored preference; the query and the selection live in the saved state, so they survive process death
- * but not a restart.
+ * but not a restart. The query is also Compose state, which its search field reads ([query]).
  */
 @HiltViewModel
 class CardListViewModel @Inject constructor(
@@ -43,7 +46,20 @@ class CardListViewModel @Inject constructor(
     private val photos: CardPhotos,
 ) : ViewModel() {
 
-    val query: StateFlow<String> = savedStateHandle.getStateFlow(QUERY, "")
+    /**
+     * The search field's text, as Compose state the field reads, so each keystroke reaches it at once rather than a frame
+     * later through a flow (#60, [[2026-12-19-text-field-state-in-the-viewmodel]]). Written only by [writeQuery].
+     */
+    var query: String by mutableStateOf(savedStateHandle[QUERY] ?: "")
+        private set
+
+    /** The same text in the saved state: it survives process death, and its flow narrows [cards]. */
+    private val queryFlow: StateFlow<String> = savedStateHandle.getStateFlow(QUERY, "")
+
+    private fun writeQuery(text: String) {
+        query = text
+        savedStateHandle[QUERY] = text
+    }
 
     val sort: StateFlow<CardSort> = userPreferencesRepository.cardSort.stateIn(
         scope = viewModelScope,
@@ -56,11 +72,11 @@ class CardListViewModel @Inject constructor(
         combine(
             loyaltyCardRepository.getAllWithStore()
                 // With no card left (the last one deleted), an old search would hide the empty state and the next card.
-                .onEach { if (it.isEmpty()) savedStateHandle[QUERY] = "" }
+                .onEach { if (it.isEmpty()) writeQuery("") }
                 // A front photo whose file is missing is no tile photo, not an empty image (#89).
                 .map { cards -> photos.withoutMissing(cards) },
             userPreferencesRepository.cardSort,
-            query,
+            queryFlow,
         ) { cards, sort, query ->
             cards.sortedBy(sort).search(query)
         }.stateIn(
@@ -71,8 +87,8 @@ class CardListViewModel @Inject constructor(
 
     /** A new search ends the selection, so a card the search hides is never selected, nor deleted. */
     fun onQueryChange(query: String) {
-        if (query != this.query.value) clearSelection()
-        savedStateHandle[QUERY] = query
+        if (query != this.query) clearSelection()
+        writeQuery(query)
     }
 
     /** A sort that can't be saved is not applied: the list keeps the stored one. */

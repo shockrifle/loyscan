@@ -2,6 +2,7 @@ package app.bdaniel.loyscan
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import androidx.compose.runtime.snapshots.Snapshot
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.cardnumber.CardNumberRule
 import app.bdaniel.loyscan.domain.cardnumber.CheckDigitAlgorithm
@@ -51,12 +52,27 @@ class StorePickerViewModelTest {
             skipItems(1)
 
             viewModel.onQueryChange("other")
-            assertThat(viewModel.query.value).isEqualTo("other")
+            assertThat(viewModel.query).isEqualTo("other")
             assertThat(awaitItem()).containsExactly(second)
 
             viewModel.onQueryChange("")
             assertThat(awaitItem()).containsExactly(first, second).inOrder()
         }
+    }
+
+    @Test
+    fun theQuery_isComposeState_writtenAndReadBackAtOnce() { // #60
+        val viewModel = StorePickerViewModel(repository) { "HU" }
+        val writes = mutableListOf<Any>()
+        val reads = mutableListOf<Any>()
+
+        Snapshot.observe(writeObserver = { writes += it }) { viewModel.onQueryChange("other") }
+        val query = Snapshot.observe(readObserver = { reads += it }) { viewModel.query }
+
+        // A text field reading the query recomposes on the write itself, with no flow collected in between.
+        assertThat(query).isEqualTo("other")
+        assertThat(writes).isNotEmpty()
+        assertThat(reads).isNotEmpty()
     }
 
     @Test
@@ -69,7 +85,7 @@ class StorePickerViewModelTest {
             savedStateHandle = SavedStateHandle(first.keys().associateWith { first.get<Any>(it) }),
         ) { "HU" }
 
-        assertThat(restored.query.value).isEqualTo("other")
+        assertThat(restored.query).isEqualTo("other")
         restored.stores.test {
             assertThat(expectMostRecentItem()).containsExactly(second)
         }

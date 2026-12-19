@@ -34,7 +34,7 @@ class StorePickerViewModelRestoreTest {
 
         val restored = StorePickerViewModel(repository, SavedStateHandle(first.keys().associateWith { first.get<Any>(it) })) { "HU" }
 
-        assertThat(restored.query.value).isEqualTo("other")
+        assertThat(restored.query).isEqualTo("other")
         restored.stores.test {
             assertThat(expectMostRecentItem()).containsExactly(second)
         }

@@ -82,7 +82,7 @@ fun SharedTransitionScope.CardListScreen(
     viewModel: CardListViewModel = hiltViewModel()
 ) {
     val cards by viewModel.cards.collectAsState()
-    val query by viewModel.query.collectAsState()
+    val query = viewModel.query
     val sort by viewModel.sort.collectAsState()
     val selection by viewModel.selection.collectAsState()
     val deletion by viewModel.deletion.collectAsState()

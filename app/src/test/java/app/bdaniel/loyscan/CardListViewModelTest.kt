@@ -3,6 +3,7 @@ package app.bdaniel.loyscan
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import app.cash.turbine.test
+import androidx.compose.runtime.snapshots.Snapshot
 import app.bdaniel.loyscan.domain.CardSort
 import app.bdaniel.loyscan.domain.LoyaltyCard
 import app.bdaniel.loyscan.testing.FakeCardPhotos
@@ -138,7 +139,22 @@ class CardListViewModelTest {
 
             assertThat(awaitItem()).containsExactly(cherry, apple).inOrder()
         }
-        assertThat(viewModel.query.value).isEqualTo("apple")
+        assertThat(viewModel.query).isEqualTo("apple")
+    }
+
+    @Test
+    fun theQuery_isComposeState_writtenAndReadBackAtOnce() { // #60
+        val viewModel = viewModel()
+        val writes = mutableListOf<Any>()
+        val reads = mutableListOf<Any>()
+
+        Snapshot.observe(writeObserver = { writes += it }) { viewModel.onQueryChange("berry") }
+        val query = Snapshot.observe(readObserver = { reads += it }) { viewModel.query }
+
+        // A text field reading the query recomposes on the write itself, with no flow collected in between.
+        assertThat(query).isEqualTo("berry")
+        assertThat(writes).isNotEmpty()
+        assertThat(reads).isNotEmpty()
     }
 
     @Test
@@ -149,7 +165,7 @@ class CardListViewModelTest {
 
         val restored = viewModel(SavedStateHandle(first.keys().associateWith { first.get<Any>(it) }))
 
-        assertThat(restored.query.value).isEqualTo("berry")
+        assertThat(restored.query).isEqualTo("berry")
         restored.cards.test {
             assertThat(awaitItem()).containsExactly(berry)
         }
@@ -169,7 +185,7 @@ class CardListViewModelTest {
             // An old search would hide the empty state, and the next card added.
             assertThat(expectMostRecentItem()).isEmpty()
         }
-        assertThat(viewModel.query.value).isEmpty()
+        assertThat(viewModel.query).isEmpty()
     }
 
     @Test
