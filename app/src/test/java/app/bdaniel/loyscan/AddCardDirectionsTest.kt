@@ -42,6 +42,7 @@ class AddCardDirectionsTest {
                 composable<CardForm> {}
                 composable<Detail> {}
                 composable<SharedPicture> {}
+                composable<SharedPass> {}
                 composable<StoreLogo> {}
                 composable<SharedLogo> {}
             }
@@ -671,6 +672,57 @@ class AddCardDirectionsTest {
     }
 
     @Test
+    fun aPass_opensOverTheList_whateverWasOpen() { // #22
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toStore("some-store") }
+
+        composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<SharedPass>()).isEqualTo(SharedPass(PASS_URI))
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(CardList::class)).isTrue()
+        }
+    }
+
+    @Test
+    fun aPassScan_replacesThePassWithThePickerHoldingTheScan() { // #22
+        composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
+
+        composeRule.runOnIdle {
+            navController.sharedPassDirections(navController.currentBackStackEntry!!)
+                .onScanned(ScannedBarcode("123", BarcodeFormat.CODE_128))
+        }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>())
+                .isEqualTo(StorePicker(scannedContent = "123", scannedFormat = BarcodeFormat.CODE_128))
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(CardList::class)).isTrue()
+        }
+    }
+
+    @Test
+    fun enterByHandOnAPass_replacesItWithThePickerForANumberTypedByHand() { // #22
+        composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
+
+        composeRule.runOnIdle { navController.sharedPassDirections(navController.currentBackStackEntry!!).toManualEntry() }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>()).isEqualTo(StorePicker(manualEntry = true))
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(CardList::class)).isTrue()
+        }
+    }
+
+    @Test
+    fun backFromAPass_returnsToTheList_andAScanReadAfterIt_leavesTheUserThere() { // #22
+        composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
+        val pass = composeRule.runOnIdle { navController.sharedPassDirections(navController.currentBackStackEntry!!) }
+
+        composeRule.runOnIdle { pass.toBack() }
+        composeRule.runOnIdle { pass.onScanned(ScannedBarcode("123", BarcodeFormat.CODE_128)) }
+
+        composeRule.runOnIdle { assertThat(currentIs<CardList>()).isTrue() }
+    }
+
+    @Test
     fun pickingAStore_forASharedScan_opensTheFormWithTheScan_overThePicker() { // #77: no scanner
         composeRule.runOnIdle { navController.openSharedPicture(SHARED_URI) }
         composeRule.runOnIdle {
@@ -821,3 +873,4 @@ class AddCardDirectionsTest {
 }
 
 private const val SHARED_URI = "content://media/picker/0/42"
+private const val PASS_URI = "content://downloads/my_downloads/7"

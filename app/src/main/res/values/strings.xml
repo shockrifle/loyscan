@@ -202,6 +202,11 @@
     <!-- Shared picture -->
     <string name="shared_picture_no_barcode">No barcode was found in that picture. You can enter the number from the card by hand.</string>
     <string name="shared_picture_unreadable">That picture couldn\'t be opened. You can enter the number from the card by hand.</string>
+    <string name="reading_pass">Reading the pass…</string>
+    <string name="shared_pass_no_barcode">This pass has no barcode LoyScan can show. You can enter the number from the card by hand.</string>
+    <string name="shared_pass_not_a_pass">That file isn\'t a Wallet pass, or it is damaged. You can enter the number from the card by hand.</string>
+    <string name="shared_pass_unreadable">That pass couldn\'t be opened. You can enter the number from the card by hand.</string>
+    <string name="shared_pass_timed_out">That pass took too long to open. Open it again with a better connection, or enter the number from the card by hand.</string>
     <string name="shared_picture_timed_out">That picture took too long to open. Share it again with a better connection, or enter the number from the card by hand.</string>
     <string name="enter_number_by_hand">Enter the number by hand</string>
     <!-- Store logo (#151) -->
