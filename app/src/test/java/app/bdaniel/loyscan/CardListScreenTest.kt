@@ -476,6 +476,20 @@ class CardListScreenTest {
         assertThat(tileEdge("White Store")).isEqualTo(Color.White)
     }
 
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun aWhiteStoresTile_showingItsPhoto_hasNoOutline() { // review of #340: the photo, not the colour, is what shows
+        File(composeRule.activity.filesDir, CardPhotosModule.PHOTO_DIRECTORY).resolve("front").writeSolidPng(0xFFAA0000.toInt())
+        setScreen(
+            aLoyaltyCard(store = aStore(name = "White Store", color = "#FFFFFF"), frontPhotoPath = "front", showPhotoOnList = true),
+            photos = FakeCardPhotos("front"),
+        )
+
+        val tile = hasTestTag(CARD_TILE_TAG) and hasContentDescription("White Store")
+        assertThat(composeRule.pixelOnceDrawn(tile, Color(0xFFAA0000)) { it[1, it.height / 2] }).isEqualTo(Color(0xFFAA0000))
+    }
+
     /** A pixel inside the tile's left edge, halfway down: in the outline, 1dp wide, if it has one. */
     private fun tileEdge(store: String): Color =
         composeRule.onNode(hasTestTag(CARD_TILE_TAG) and hasContentDescription(store), useUnmergedTree = true)
