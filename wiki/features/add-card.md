@@ -20,8 +20,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
 - Share → LoyScan (#77): `Intent.sharedPicture()` and the share handling in `MainActivity.kt` (`onCreate`'s
   `sharedPictures`, `forwardToATaskOfItsOwn`);
   `SharedPictureScreen.kt`, `SharedPictureViewModel.kt`; route `SharedPicture(uri)`, `openSharedPicture` and
-  `sharedPictureDirections` in `Navigation.kt`. The screen's layout and directions are shared with a Wallet pass's
-  (`SharedFileScreen` in `SharedPictureScreen.kt`, `SharedFileDirections`; [[wallet-pass-import]], #22).
+  `sharedPictureDirections` in `Navigation.kt`. The screen's layout is shared with a Wallet pass's (`SharedFileScreen` in
+  `SharedPictureScreen.kt`; [[wallet-pass-import]], #22), whose directions also carry the pass's details.
 
 ## Behaviour
 

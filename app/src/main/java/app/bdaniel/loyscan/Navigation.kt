@@ -5,6 +5,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
+import app.bdaniel.loyscan.data.pass.PassDetails
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
 import kotlinx.serialization.Serializable
@@ -100,6 +101,12 @@ data class StorePicker(
     val manualEntry: Boolean = false,
     /** A staged picture shared to LoyScan as a store logo (#151): the picker asks which store it is for. */
     val logoPicture: String? = null,
+    /** A Wallet pass's issuer, for "Other card"'s new store (#22 slice 2). */
+    val passName: String? = null,
+    /** A Wallet pass's colour as `#RRGGBB`, for "Other card"'s new store, as its nearest custom-store colour (#22). */
+    val passColor: String? = null,
+    /** A Wallet pass's label for the card, whatever store is picked (#22 slice 2). */
+    val passLabel: String? = null,
 )
 
 @Immutable
@@ -343,7 +350,7 @@ fun NavController.openSharedPicture(uri: String) {
  */
 fun NavController.sharedPictureDirections(shared: NavBackStackEntry) = sharedFileDirections<SharedPicture>(shared)
 
-/** A shared file's directions (#77, #22): the store picker replaces the file's screen, a [T] route, at [shared]. */
+/** A shared picture's directions (#77): the store picker replaces its screen, a [T] route, at [shared]. */
 private inline fun <reified T : Any> NavController.sharedFileDirections(shared: NavBackStackEntry) = SharedFileDirections(
     onScanned = { barcode ->
         whileCurrent(shared) {
@@ -374,8 +381,37 @@ fun NavController.openSharedPass(uri: String) {
     }
 }
 
-/** As a shared picture's ([sharedPictureDirections]): the store picker replaces the pass, at [shared]. */
-fun NavController.sharedPassDirections(shared: NavBackStackEntry) = sharedFileDirections<SharedPass>(shared)
+@Immutable
+data class SharedPassDirections(
+    val onScanned: (ScannedBarcode, PassDetails) -> Unit,
+    val toManualEntry: (PassDetails) -> Unit,
+    val toBack: () -> Unit,
+)
+
+/**
+ * As a shared picture's ([sharedPictureDirections]): the store picker replaces the pass, at [shared], holding its barcode
+ * or for a number typed by hand, and the pass's details for the forms after it (#22 slice 2).
+ */
+fun NavController.sharedPassDirections(shared: NavBackStackEntry): SharedPassDirections {
+    fun StorePicker.with(details: PassDetails) = copy(passName = details.name, passColor = details.color, passLabel = details.label)
+    return SharedPassDirections(
+        onScanned = { barcode, details ->
+            whileCurrent(shared) {
+                navigate(StorePicker(scannedContent = barcode.content, scannedFormat = barcode.format).with(details)) {
+                    popUpTo<SharedPass> { inclusive = true }
+                }
+            }
+        },
+        toManualEntry = { details ->
+            whileCurrent(shared) {
+                navigate(StorePicker(manualEntry = true).with(details)) {
+                    popUpTo<SharedPass> { inclusive = true }
+                }
+            }
+        },
+        toBack = { whileCurrent(shared) { navigateUp() } },
+    )
+}
 
 
 /** A picture shared to LoyScan as a store logo (#151), at the `content://` [uri] granted with the share. */

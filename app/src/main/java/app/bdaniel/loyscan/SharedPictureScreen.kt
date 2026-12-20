@@ -51,7 +51,8 @@ fun SharedPictureScreen(
             PictureScan.Unreadable -> R.string.shared_picture_unreadable
             PictureScan.TimedOut -> R.string.shared_picture_timed_out
         },
-        directions = directions,
+        onManualEntry = directions.toManualEntry,
+        onBack = directions.toBack,
     )
 }
 
@@ -64,14 +65,15 @@ fun SharedPictureScreen(
 internal fun SharedFileScreen(
     @StringRes reading: Int,
     @StringRes problem: Int?,
-    directions: SharedFileDirections,
+    onManualEntry: () -> Unit,
+    onBack: () -> Unit,
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.add_card)) },
                 navigationIcon = {
-                    IconButton(onClick = directions.toBack) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
@@ -89,7 +91,7 @@ internal fun SharedFileScreen(
                 Text(stringResource(reading))
             } else {
                 Text(stringResource(problem), textAlign = TextAlign.Center)
-                FilledTonalButton(onClick = directions.toManualEntry, modifier = Modifier.fillMaxWidth()) {
+                FilledTonalButton(onClick = onManualEntry, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.enter_number_by_hand))
                 }
             }

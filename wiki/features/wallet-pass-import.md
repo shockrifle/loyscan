@@ -14,7 +14,8 @@ choices and why: [[2026-12-19-wallet-pass-import]].
 - `data/pass/WalletPass.kt`: `readPass`, `PassScan`, the caps. `data/pass/PassReader.kt`: `PassReader`,
   `ContentPassReader` (bound in `di/PassReaderModule.kt`).
 - `SharedPassScreen.kt`, `SharedPassViewModel.kt`; route `SharedPass(uri)`, `openSharedPass` and `sharedPassDirections`
-  in `Navigation.kt`. The layout and directions are the shared picture's (`SharedFileScreen`, `SharedFileDirections`).
+  in `Navigation.kt`. The layout is the shared picture's (`SharedFileScreen`); `SharedPassDirections` also hands on the
+  pass's `PassDetails`, which the store picker holds as `passName`, `passColor` and `passLabel` (slice 2).
 
 ## Behaviour
 
