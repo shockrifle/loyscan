@@ -48,6 +48,13 @@ class ShortcutManagerCardShortcutPublisherTest {
     }
 
     @Test
+    fun aShortcutAndroidRefusesToBuild_isLeftOut_notTheOthers() { // an empty label: a store with no name and no label
+        publisher.setDynamic(listOf(shortcut("e"), shortcut("x", short = ""), shortcut("b")))
+
+        assertThat(ShortcutManagerCompat.getDynamicShortcuts(context).map { it.id }).containsExactly("e", "b")
+    }
+
+    @Test
     fun aNewSet_replacesTheLastOne() {
         publisher.setDynamic(listOf(shortcut("e"), shortcut("b")))
 

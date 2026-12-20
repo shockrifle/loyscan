@@ -115,6 +115,10 @@ via `ImageLoaderEntryPoint`. See [[2025-12-12-singleton-image-loader]].
 **Label** — `LoyaltyCard.label`: the user's own optional name for a card (e.g. "Coffee Bean Club"). Was `name`
 until #1.
 
+**Launcher shortcut** — A card in the long-press menu of LoyScan's launcher icon, or one the user dragged from it to the
+home screen (a pinned shortcut): the three most-used cards, each opening its card (#23). Not the widget's tiles:
+[[launcher-shortcuts]].
+
 **Loyalty card** — The core entity: a user's membership card for one store. `domain/LoyaltyCard.kt`; table
 `loyalty_cards`. UUID string id; fields per [[2026-10-12-data-model-v2]].
 

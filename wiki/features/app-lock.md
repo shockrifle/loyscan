@@ -47,7 +47,9 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
   `FLAG_SECURE` (`MainActivity` and `ShareActivity`): recents shows a blank picture and screenshots and screen recording
   are blocked, on every Android version. Turning the lock on or off on Settings sets or clears it at once. With the lock
   off, or on a phone that can't authenticate (as of the activity's last start), the flag is clear.
-- **The home-screen widget** isn't affected: it still shows the cards' names ([[card-widget]]).
+- **The home-screen widget** isn't affected: it still shows the cards' names ([[card-widget]]). Nor are the launcher
+  shortcuts: they stay published, showing the most-used cards' names, and a tap waits behind the lock as a widget tap
+  does ([[launcher-shortcuts]], #23).
 - Texts are string resources in English and Hungarian (`app_lock_locked`, `app_lock_unlock`, `app_lock_prompt_title`;
   [[add-a-string]]), and on Settings `app_lock`, `app_lock_note`, `app_lock_hides`, `app_lock_unavailable`, `app_lock_not_working`,
   `app_lock_confirm_title`, `lock_after` and the `relock_*` times.
