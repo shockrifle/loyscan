@@ -109,4 +109,4 @@ class SharedPassViewModelTest {
 
 private const val PASS_URI = "content://downloads/my_downloads/7"
 private val QR_SCAN = ScannedBarcode("Ödön-7", BarcodeFormat.QR_CODE)
-private val DETAILS = PassDetails(name = "Példa Bolt", color = "#142864", label = "Törzsvásárlói kártya")
+private val DETAILS = PassDetails(name = "Példa Bolt", color = "#142864", label = "Törzsvásárlói kártya", logo = "pass-logo-1")

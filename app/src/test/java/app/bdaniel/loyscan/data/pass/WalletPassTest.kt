@@ -341,6 +341,60 @@ class WalletPassTest {
         assertThat(read(file)).isEqualTo(PassScan.NotAPass)
     }
 
+    @Test
+    fun theLogos_areTheTopLevelLogoFiles_largestScaleFirst() { // #22 slice 3, whatever their order in the zip
+        val file = aPassFile(
+            after = listOf(
+                "logo.png" to "1x".toByteArray(),
+                "logo@3x.png" to "3x".toByteArray(),
+                "strip.png" to "strip".toByteArray(),
+                "logo@2x.png" to "2x".toByteArray(),
+            ),
+        )
+
+        val logos = readPassFile(ByteArrayInputStream(file)).logos
+
+        assertThat(logos.map { it.decodeToString() }).containsExactly("3x", "2x", "1x").inOrder()
+    }
+
+    @Test
+    fun aLogoInALanguageFolderOrAnotherFolder_isIgnored() { // #22 slice 3
+        val file = aPassFile(
+            after = listOf(
+                "en.lproj/logo.png" to "en".toByteArray(),
+                "images/logo@2x.png" to "images".toByteArray(),
+                "icon.png" to "icon".toByteArray(),
+            ),
+        )
+
+        assertThat(readPassFile(ByteArrayInputStream(file)).logos).isEmpty()
+    }
+
+    @Test
+    fun aLogoOverItsCap_isIgnoredForTheNext_andThePassStillRead() { // #22 slice 3: 1 MiB each
+        val file = aPassFile(
+            after = listOf(
+                "logo@3x.png" to ByteArray(MAX_PASS_LOGO_BYTES + 1),
+                "logo@2x.png" to ByteArray(MAX_PASS_LOGO_BYTES) { 2 },
+            ),
+        )
+
+        val read = readPassFile(ByteArrayInputStream(file))
+
+        assertThat(read.logos.map { it.size to it.first() }).containsExactly(1_048_576 to 2.toByte())
+        assertThat(read.scan).isEqualTo(found("123", BarcodeFormat.CODE_128))
+    }
+
+    @Test
+    fun aFileThatIsNotAPass_hasNoLogos() { // #22 slice 3
+        val file = aPassFile(passJson = null, after = listOf("logo.png" to "1x".toByteArray()))
+
+        val read = readPassFile(ByteArrayInputStream(file))
+
+        assertThat(read.scan).isEqualTo(PassScan.NotAPass)
+        assertThat(read.logos).isEmpty()
+    }
+
     @Test(expected = IOException::class)
     fun aReadFailingMidway_isAnIOException_notANotAPass() { // the provider failed; the file may be fine
         val file = aPassFile()

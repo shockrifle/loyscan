@@ -82,10 +82,27 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   `anUntouchedPassNameAndColour_areNoChange_butAnEditIs`; `CardFormViewModelTest.aPassesLabel_isTheNewCardsLabel_andIsSaved`,
   `anUntouchedPassLabel_isNoChange_butAnEditIs`;
   `ShareToLoyScanTest.aPassesNameColourAndLabel_preFillOtherCard_andTheCardIsSavedWithTheLabel`.
+- **Logo** (slice 3, [[2026-12-19-wallet-pass-import]] → Slice 3). `readPassFile` also returns the pass's top-level
+  `logo@3x.png`, `logo@2x.png` and `logo.png`, in that order (`.lproj` folders and other folders ignored, one over
+  `MAX_PASS_LOGO_BYTES`, 1 MiB, left out), and `ContentPassReader` stores the first that is a picture with
+  `CardPhotos.storePassLogo`: whole in the middle of a transparent square, at most 512 px a side, decoded sampled down
+  (`encodeSquareLogo` in `app/src/main/java/app/bdaniel/loyscan/data/photos/CardPhotoEncoding.kt`). Its name is
+  `PassDetails.logo`, kept with the other details after process death; a pass whose logos aren't pictures has none and
+  is still read. Tests: `data/pass/WalletPassTest` (`theLogos_areTheTopLevelLogoFiles_largestScaleFirst`,
+  `aLogoInALanguageFolderOrAnotherFolder_isIgnored`, `aLogoOverItsCap_isIgnoredForTheNext_andThePassStillRead`,
+  `aFileThatIsNotAPass_hasNoLogos`); `data/pass/ContentPassReaderTest` (`theFirstLogoThatStores_isTheDetailsLogo`,
+  `aPassWhoseLogosDontStore_hasNoLogo_andIsStillRead`, `aPassWithoutABarcode_stillGetsItsLogo`,
+  `aFileThatIsNotAPass_storesNoLogo`, `theAppsReader_storesThePassesLogo_asASquareLogo`);
+  `data/photos/FileCardPhotosTest` (`storePassLogo_storesAWideLogoWhole_inTheMiddleOfATransparentSquare`,
+  `storePassLogo_padsATallLogo_leftAndRight`, `storePassLogo_ofALargePicture_decodesItSampledDown_notWhole`,
+  `storePassLogo_ofBytesThatAreNotAPicture_throws_andLeavesNoFile`);
+  `SharedPassViewModelTest.afterProcessDeath_aPassesDetailsAreKept_withItsBarcode_orWithoutOne`.
 - **Language.** Every text is in English and Hungarian ("Wallet-kártya" for a pass): `SharedPassScreenTest.inHungarian_…`.
-- **Privacy.** The pass is read once from the URI granted with it, held in memory while it is read, and not copied,
-  stored or sent; only its barcode, its issuer's name, its colour and its description (with their translations) are
-  used, and only on the forms the user saves.
+- **Privacy.** The pass is read once from the URI granted with it, held in memory while it is read, and not copied or
+  sent; only its barcode, its issuer's name, its colour, its description (with their translations) and its logo are
+  used, and only on the forms the user saves. The logo is the one part kept: stored as a temporary logo file in the
+  app's own storage when the pass is read (slice 3), it becomes a store's logo only through "Other card" and Create;
+  one no store names is deleted by the sweep a day later (`CardPhotoSweepCallback`).
 
 ## Not implemented
 

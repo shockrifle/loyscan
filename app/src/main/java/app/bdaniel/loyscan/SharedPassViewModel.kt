@@ -49,6 +49,7 @@ private const val FORMAT_KEY = "format"
 private const val NAME_KEY = "name"
 private const val COLOR_KEY = "color"
 private const val LABEL_KEY = "label"
+private const val LOGO_KEY = "logo"
 
 private fun SavedStateHandle.save(scan: PassScan) {
     if (scan is PassScan.Found) {
@@ -60,6 +61,7 @@ private fun SavedStateHandle.save(scan: PassScan) {
         set(NAME_KEY, details.name)
         set(COLOR_KEY, details.color)
         set(LABEL_KEY, details.label)
+        set(LOGO_KEY, details.logo)
     }
     set(
         RESULT_KEY,
@@ -86,4 +88,4 @@ private fun SavedStateHandle.restoredPassScan(): PassScan? = when (get<String>(R
     else -> null
 }
 
-private fun SavedStateHandle.restoredDetails() = PassDetails(get(NAME_KEY), get(COLOR_KEY), get(LABEL_KEY))
+private fun SavedStateHandle.restoredDetails() = PassDetails(get(NAME_KEY), get(COLOR_KEY), get(LABEL_KEY), get(LOGO_KEY))

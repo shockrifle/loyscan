@@ -85,6 +85,21 @@ class PublicSafeRepoTest {
     }
 
     @Test
+    fun anImagesScaleSuffix_isNoEmailAddress() { // #22 slice 3: a Wallet pass's logo@2x.png
+        val text = listOf("logo" + "@" + "2x.png", "icon" + "@" + "3x.jpg", "strip" + "@" + "2x.webp").joinToString("\n")
+
+        assertThat(publicSafeProblems(text)).isEmpty()
+    }
+
+    @Test
+    fun anAddressLikeAScaleSuffix_butOnAnotherDomain_isStillAProblem() {
+        assertThat(publicSafeProblems("jane" + "@" + "2x.org and jane" + "@" + "x2.png")).containsExactly(
+            "line 1: an email address (jane" + "@" + "2x.org)",
+            "line 1: an email address (jane" + "@" + "x2.png)",
+        )
+    }
+
+    @Test
     fun anAdaptedFile_namesALicenceThatExists() {
         val files = mapOf(
             "a/SKILL.md" to "Adapted from X (MIT; see `LICENSE-x`).",

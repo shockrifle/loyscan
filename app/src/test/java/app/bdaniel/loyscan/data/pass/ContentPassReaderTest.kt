@@ -1,9 +1,13 @@
 package app.bdaniel.loyscan.data.pass
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.bdaniel.loyscan.data.photos.FileCardPhotos
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
 import app.bdaniel.loyscan.testing.aPassFile
@@ -16,11 +20,15 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
@@ -33,10 +41,23 @@ import kotlin.time.Duration.Companion.seconds
 @RunWith(AndroidJUnit4::class)
 class ContentPassReaderTest {
 
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     private val uri = Uri.parse("content://downloads/my_downloads/7")
 
-    private fun TestScope.reader(open: suspend (Uri) -> InputStream?) =
-        ContentPassReader(open, languages = { emptyList() }, ioContext = StandardTestDispatcher(testScheduler))
+    /** The logos [storeLogo] was handed, in order, as text: a test's logo bytes are made-up text. */
+    private val logosTried = mutableListOf<String>()
+
+    private fun TestScope.reader(
+        storeLogo: suspend (ByteArray) -> String = { throw IOException("Not a picture") },
+        open: suspend (Uri) -> InputStream?,
+    ) = ContentPassReader(
+        open,
+        languages = { emptyList() },
+        storeLogo = { logosTried += it.decodeToString(); storeLogo(it) },
+        ioContext = StandardTestDispatcher(testScheduler),
+    )
 
     @Test
     fun aReadablePass_isFound_andItsStreamClosed() = runTest {
@@ -60,7 +81,7 @@ class ContentPassReaderTest {
         val file = passWithTranslations()
 
         val scan = ContentPassReader({ ByteArrayInputStream(file) }, languages = { listOf("hu-HU") },
-            ioContext = StandardTestDispatcher(testScheduler)).read(uri)
+            storeLogo = { error("no logo") }, ioContext = StandardTestDispatcher(testScheduler)).read(uri)
 
         assertThat((scan as PassScan.Found).details.label).isEqualTo("Kártya")
     }
@@ -71,9 +92,68 @@ class ContentPassReaderTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         shadowOf(context.contentResolver).registerInputStream(uri, ByteArrayInputStream(passWithTranslations()))
 
-        val scan = ContentPassReader(context).read(uri)
+        val scan = ContentPassReader(context, FileCardPhotos(temporaryFolder.root, context.contentResolver)).read(uri)
 
         assertThat((scan as PassScan.Found).details.label).isEqualTo("Kártya")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theAppsReader_storesThePassesLogo_asASquareLogo() = runBlocking { // #22 slice 3, as Hilt builds it
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val logo = ByteArrayOutputStream().also { bytes ->
+            Bitmap.createBitmap(40, 20, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+                .compress(Bitmap.CompressFormat.PNG, 100, bytes)
+        }.toByteArray()
+        shadowOf(context.contentResolver).registerInputStream(uri, ByteArrayInputStream(aPassFile(after = listOf("logo.png" to logo))))
+        val photos = FileCardPhotos(temporaryFolder.root, context.contentResolver)
+
+        val scan = ContentPassReader(context, photos).read(uri)
+
+        val stored = BitmapFactory.decodeFile(photos.file((scan as PassScan.Found).details.logo!!).path)
+        assertThat(stored.width to stored.height).isEqualTo(40 to 40)
+        assertThat(stored.getPixel(20, 20)).isEqualTo(Color.RED)
+    }
+
+    @Test
+    fun theFirstLogoThatStores_isTheDetailsLogo() = runTest { // #22 slice 3: @3x, @2x, then the plain one
+        val file = aPassFile(after = listOf("logo.png" to "1x".toByteArray(), "logo@3x.png" to "3x".toByteArray(), "logo@2x.png" to "2x".toByteArray()))
+
+        val scan = reader(storeLogo = { if (it.decodeToString() == "3x") throw IOException("Not a picture") else "stored-${it.decodeToString()}" }) {
+            ByteArrayInputStream(file)
+        }.read(uri)
+
+        assertThat(scan).isEqualTo(PassScan.Found(ScannedBarcode("123", BarcodeFormat.CODE_128), PassDetails(logo = "stored-2x")))
+        assertThat(logosTried).containsExactly("3x", "2x").inOrder()
+    }
+
+    @Test
+    fun aPassWhoseLogosDontStore_hasNoLogo_andIsStillRead() = runTest { // #22 slice 3
+        val file = aPassFile(after = listOf("logo@2x.png" to "2x".toByteArray(), "logo.png" to "1x".toByteArray()))
+
+        val scan = reader { ByteArrayInputStream(file) }.read(uri)
+
+        assertThat(scan).isEqualTo(PassScan.Found(ScannedBarcode("123", BarcodeFormat.CODE_128)))
+        assertThat(logosTried).containsExactly("2x", "1x").inOrder()
+    }
+
+    @Test
+    fun aPassWithoutABarcode_stillGetsItsLogo() = runTest { // #22 slice 3: "Enter the number by hand" carries it
+        val file = aPassFile("""{"description":"Rewards"}""", after = listOf("logo.png" to "1x".toByteArray()))
+
+        val scan = reader(storeLogo = { "stored" }) { ByteArrayInputStream(file) }.read(uri)
+
+        assertThat(scan).isEqualTo(PassScan.NoBarcode(PassDetails(label = "Rewards", logo = "stored")))
+    }
+
+    @Test
+    fun aFileThatIsNotAPass_storesNoLogo() = runTest { // #22 slice 3
+        val file = aPassFile(passJson = null, after = listOf("logo.png" to "1x".toByteArray()))
+
+        val scan = reader(storeLogo = { "stored" }) { ByteArrayInputStream(file) }.read(uri)
+
+        assertThat(scan).isEqualTo(PassScan.NotAPass)
+        assertThat(logosTried).isEmpty()
     }
 
     private fun passWithTranslations() = aPassFile(

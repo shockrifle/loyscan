@@ -63,7 +63,8 @@ still leave doubt.
 ## Consequences
 
 - `PublicSafeRepoTest` fails on a tracked file with a local path naming a user or an email address outside
-  `example.*`, GitHub noreply and `git@github.com`; on a file under `.claude/skills/` (or a generated wizard) that
+  `example.*`, GitHub noreply and `git@github.com` (a picture's scale suffix such as `logo@2x.png` isn't an address,
+  #22); on a file under `.claude/skills/` (or a generated wizard) that
   names no existing `LICENSE-*` file and isn't listed as own work; and on a `LICENSE` that isn't the GPL text.
   It can't see third-party prose pasted in or a name written out: those stay a review item.
 - The `app.bdaniel.loyscan` package id and the author name in commits are public.
