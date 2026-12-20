@@ -8,8 +8,14 @@ import android.view.View
 import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.annotation.IdRes
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.glance.BackgroundModifier
+import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
+import androidx.glance.testing.GlanceNodeMatcher
+import androidx.glance.testing.unit.MappedNode
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.bdaniel.loyscan.R
@@ -26,7 +32,8 @@ import java.io.File
 
 /**
  * The widget's preview in the launcher's widget picker (#155): `res/layout/widget_preview.xml` applied as RemoteViews,
- * as a launcher applies a provider's `previewLayout` (Android 12+), at a 2×2 widget's size, and drawn.
+ * as a launcher applies a provider's `previewLayout` (Android 12+), at a 2×2 widget's size, and drawn; and the picture
+ * `res/drawable/widget_preview_image.xml`, its `previewImage` before Android 12, drawn.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -133,6 +140,54 @@ class WidgetPreviewTest {
         val widgetBackground = widget.pixelAt(EDGE_X, EDGE_Y)
         assertThat(widgetBackground).isNotEqualTo(0) // the widget's edge is drawn: not reading through to nothing
         assertThat(preview.pixelAt(EDGE_X, EDGE_Y)).isEqualTo(widgetBackground)
+    }
+
+    @Test
+    @Config(sdk = [29])
+    fun thePreviewImage_drawsTwoTilesWithSquareCorners_onTheWidgetsBackground_inLightMode() =
+        assertThePreviewImageDrawsTheTiles()
+
+    @Test
+    @Config(sdk = [29], qualifiers = "+night")
+    fun thePreviewImage_drawsTwoTilesWithSquareCorners_onTheWidgetsBackground_inDarkMode() =
+        assertThePreviewImageDrawsTheTiles()
+
+    /**
+     * The picture a launcher shows before Android 12 (`previewImage`), at 180 × 180dp: the widget at 2×2 as the layout
+     * draws it, but square, as the widget's background and tiles are before Android 12, and without text.
+     */
+    private fun assertThePreviewImageDrawsTheTiles() {
+        val image = checkNotNull(context.getDrawable(R.drawable.widget_preview_image))
+        val density = context.resources.displayMetrics.density
+        assertThat(image.intrinsicWidth / density).isWithin(1f).of(180f)
+        assertThat(image.intrinsicHeight / density).isWithin(1f).of(180f)
+        val bitmap = Bitmap.createBitmap(image.intrinsicWidth, image.intrinsicHeight, Bitmap.Config.ARGB_8888)
+        image.setBounds(0, 0, bitmap.width, bitmap.height)
+        image.draw(Canvas(bitmap))
+        fun pixelAt(x: Float, y: Float) = bitmap.getPixel((x * density).toInt(), (y * density).toInt())
+
+        // Tile 1 from 4 to 124dp, tile 2 from 128dp and cut at 180dp, both from 4 to 176dp across: as the layout.
+        assertThat(pixelAt(90f, 64f)).isEqualTo(GREEN)
+        assertThat(pixelAt(90f, 160f)).isEqualTo(PURPLE)
+        assertThat(pixelAt(90f, 126f)).isEqualTo(pixelAt(EDGE_X, EDGE_Y)) // the gap between them is the background
+        // Square: a tile's corner is its colour, and the background's corner is drawn.
+        assertThat(pixelAt(5f, 5f)).isEqualTo(GREEN)
+        assertThat(pixelAt(0f, 0f)).isEqualTo(pixelAt(EDGE_X, EDGE_Y))
+        // The background is the widget's: some node of the widget at 180dp has the colour drawn in the edge.
+        val background = pixelAt(EDGE_X, EDGE_Y)
+        runGlanceAppWidgetUnitTest {
+            setAppWidgetSize(DpSize(180.dp, 180.dp))
+            setContext(context)
+            provideComposable { CardWidgetContent(MADE_UP_TILES) }
+
+            onNode(hasBackgroundColour(background)).assertExists()
+        }
+    }
+
+    private fun hasBackgroundColour(argb: Int) = GlanceNodeMatcher<MappedNode>("has background ${Integer.toHexString(argb)}") { node ->
+        node.value.emittable.modifier.foldIn(false) { found, element ->
+            found || (element is BackgroundModifier.Color && element.colorProvider.getColor(context).toArgb() == argb)
+        }
     }
 
     private fun showPreview(width: Dp = 180.dp, height: Dp = 180.dp): Preview {

@@ -49,6 +49,11 @@ class CardWidgetInfoTest {
         assertThat(resourceAttribute("previewLayout")).isEqualTo(R.layout.widget_preview)
     }
 
+    @Test
+    fun theWidget_offersThePickerAPreviewImage_beforeAndroid12() { // #155: previewLayout is Android 12+
+        assertThat(resourceAttribute("previewImage")).isEqualTo(R.drawable.widget_preview_image)
+    }
+
     /** The provider's resource attribute [name], 0 when it has none. */
     private fun resourceAttribute(name: String): Int = providerAttribute { getAttributeResourceValue(ANDROID, name, 0) }
 

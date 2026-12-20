@@ -178,8 +178,14 @@ the initials are untranslated strings, the labels translated. The background, `@
 Glance 1.2.0's default widget background (`glance_colorWidgetBackground`, private to Glance, so it can't be referenced):
 `#FFE0F3FF`, night `#FF20333D`, and from Android 12 `system_accent2_50` / `system_accent2_800`.
 
+Before Android 12 a launcher shows the provider's `previewImage`, `res/drawable/widget_preview_image.xml`: a vector of the
+same picture at 180 × 180dp, with square corners, as the widget's background and tiles are before Android 12, and no
+text, which a vector can't draw. Its tiles' places are written out (tile 1 from 4 to 124dp, tile 2 from 128dp and cut),
+the 180dp layout's; the colours are the same resources.
+
 **What keeps it in step:** `WidgetPreviewTest` holds the tiles' size and place to the widget's real tiles at the same
-width, and the drawn background to the widget's, light and dark. The face (text sizes, padding, corners) is only copied:
+width, and the drawn background to the widget's, light and dark; for the picture, its background to the widget's
+before Android 12, light and dark. The face (text sizes, padding, corners) is only copied:
 a change to the widget's tile face must be made in the preview by hand. **Not checked on a device yet:** how a
 launcher's picker scales and crops the preview; a `needs-field-check` follow-up of #155.
 
@@ -223,7 +229,7 @@ intent-extras match the Glance unit test can't assert. Since #213 Back from it g
 `AndroidManifest.xml` as a non-exported `<receiver>` with the `APPWIDGET_UPDATE` filter and an
 `android.appwidget.provider` meta-data pointing at `res/xml/card_widget_info.xml` (resizable, home-screen only,
 Glance's `@layout/glance_default_loading_layout` as the initial layout, `@layout/widget_preview` as the picker's preview
-from Android 12, #155). Glance 1.2.0
+from Android 12 and `@drawable/widget_preview_image` before it, #155). Glance 1.2.0
 (`androidx.glance:glance-appwidget`, `gradle/libs.versions.toml`). Glance draws in a WorkManager worker; the app
 declares WorkManager 2.12.0 itself, since Glance's 2.7.1 lost a constructor under R8 and a release widget never
 loaded ([[2026-12-18-release-widget-input-merger]]).
@@ -247,8 +253,11 @@ loaded ([[2026-12-18-release-widget-input-merger]]).
   layout a launcher picks there); at 110dp of height still 120dp tall, cut. The initials and labels, white, a drawn pixel
   of each tile in its brand colour; the labels in Hungarian (`+hu`). No text of it, in English or Hungarian, is or
   holds a catalogue store's name or alias, or its initials (`storeInitials`). The drawn background in the edge above
-  the first tile equals the widget's, light and dark (`+night`). `CardWidgetInfoTest.theWidget_offersThePickerAPreviewLayout`
-  reads the provider's `previewLayout`.
+  the first tile equals the widget's, light and dark (`+night`). The picture (`@Config(sdk = [29])`), drawn at its 180
+  × 180dp: each tile's colour, the background in the gap between them, square corners, and the background a colour
+  some node of the widget's Glance content has at Android 10 (`runGlanceAppWidgetUnitTest`), light and dark.
+  `CardWidgetInfoTest.theWidget_offersThePickerAPreviewLayout` and `theWidget_offersThePickerAPreviewImage_beforeAndroid12`
+  read the provider's `previewLayout` and `previewImage`.
 - `widget/WidgetPicturesTest` — real PNGs in a `TemporaryFolder`, `@GraphicsMode(NATIVE)` (#181). How a logo is drawn
   (#240): `aLogoInSingleColour_isDrawnInItsColour`, `aRecolouredLogo_isDrawnInItsColour`, and
   `aLogoDrawnAnotherWay_isDrawnAgain_atTheSameSize`, `aRecolouredLogo_isDrawnAgain_whenItsBrandColourChanges` (a bitmap is
