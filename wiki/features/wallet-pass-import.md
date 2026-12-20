@@ -133,7 +133,7 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   `aBundle_listsItsFirst20Passes_countingOnlyPasses`, `aBundleOfOnePass_isThatPass_withItsLogos`,
   `aBundleWithoutAPass_isNotAPass`, `aBundlesLogos_keptPast10MiB_areDropped_andThePassStillListed`,
   `aBundlesPasses_inflatingPast10MiBTogether_isNotAPass_thoughEachIsUnderItsCaps`,
-  `aBundledEntryWithATailInflatingPast10MiB_isNotAPass`, `aBundleCutOffInsideAPass_isNotAPass`,
+  `aBundledEntryWithATailInflatingPast10MiB_isNotAPass`, `aBundleWhoseLastEntryEndsJustPastTheInflateCap_isNotAPass`, `aBundleCutOffInsideAPass_isNotAPass`,
   `aBundleOver10MiB_isNotAPass_evenWhenItsLastPassCrossesTheCap`, …); `data/pass/ContentPassReaderTest`
   (`eachOfABundlesPasses_getsItsOwnLogo`, `aBundleWhosePassesTakeOver30SecondsTogether_isTimedOut`);
   `SharedPassViewModelTest` (`afterProcessDeath_aBundlesPassesAreKept_andTheBundleIsNotReadAgain`,
