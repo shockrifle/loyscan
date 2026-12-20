@@ -34,6 +34,9 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
   alias; [[wallet-pass-import]], #22), with no task affinity and `documentLaunchMode="always"`, so every share runs in a task the
   launcher and the widget never reach ([[add-card]], [[2026-11-03-share-in-standard-launch-mode]],
   [[2026-11-25-launcher-stacked-on-a-share-task]], #77, #83, #189).
+- A non-exported `.shortcuts.OpenCardShortcutActivity`, with no task affinity, no history, out of recents and
+  `Theme.NoDisplay`, is where a launcher shortcut lands: it hands the card on to `MainActivity` as a widget tap does
+  ([[launcher-shortcuts]], #23).
 - `android.permission.CAMERA` for the [[barcode-scanner]], asked for at runtime. Declaring it also makes Android refuse
   `ACTION_IMAGE_CAPTURE` until it is granted, so taking a card photo with the camera app asks for it too ([[card-photos]]).
   A `<queries>` entry for `android.media.action.IMAGE_CAPTURE` lets the app see a camera app on Android 11+ (#10). `android.hardware.camera.any` is

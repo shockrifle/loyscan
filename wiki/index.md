@@ -32,6 +32,7 @@ the way they are, what's fragile, and how to work on it.
 - [[google-backup]] — an optional copy in the user's own Google account, made and restored by Android (#24)
 - [[about]] — the About screen from Settings: name, version, and the non-affiliation note (#150)
 - [[wallet-pass-import]] — an Apple Wallet pass opened with or shared to LoyScan: its barcode goes to the store picker (#22, in slices)
+- [[launcher-shortcuts]] — the three most-used cards in the launcher icon's long-press menu (#23)
 - [[barcode-scanner]] — reads a card's barcode with the camera (offline, no Play Services)
 - [[store-catalogue]] — curated store list, synced into the database on every open
 - [[seed-data]] — the former debug demo cards (removed, #55)
@@ -47,7 +48,7 @@ the way they are, what's fragile, and how to work on it.
 
 | Folder | What's in it |
 |---|---|
-| [[decisions/_index\|decisions]] | Why the codebase looks the way it does (61 pages) |
+| [[decisions/_index\|decisions]] | Why the codebase looks the way it does (64 pages) |
 | [[bugs/_index\|bugs]] | Postmortems (9 pages) |
 | [[tech-debt/_index\|tech-debt]] | Owed work, open vs resolved (7 pages) |
 | [[hacks/_index\|hacks]] | Short-lived workarounds (3 pages) |

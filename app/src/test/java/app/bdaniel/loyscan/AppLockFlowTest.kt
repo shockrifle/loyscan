@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -19,6 +20,7 @@ import app.bdaniel.loyscan.data.local.db.AppDatabase
 import app.bdaniel.loyscan.data.repository.UserPreferencesRepository
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.RelockDelay
+import app.bdaniel.loyscan.shortcuts.OpenCardShortcutActivity
 import app.bdaniel.loyscan.testing.CARD_ID
 import app.bdaniel.loyscan.testing.FakeAuthenticator
 import app.bdaniel.loyscan.testing.FakeElapsedTime
@@ -41,6 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 import java.time.Duration
 import javax.inject.Inject
 
@@ -269,6 +272,38 @@ class AppLockFlowTest {
         composeRule.onNodeWithText("Test Store").assertDoesNotExist()
         recognise()
         waitForText("Test Store")
+    }
+
+    @Test
+    fun aShortcutTapWhileLocked_opensItsCardOnceUnlocked() { // #23
+        lockOn()
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val tap = cardShortcutIntent(context, CARD_ID, "#336699")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        ActivityScenario.launch<OpenCardShortcutActivity>(tap).close()
+
+        scenario = ActivityScenario.launch<MainActivity>(shadowOf(context).nextStartedActivity)
+
+        waitForText("LoyScan is locked")
+        composeRule.onNodeWithText("Test Store").assertDoesNotExist()
+        recognise()
+        waitForText("Test Store")
+    }
+
+    @Test
+    fun theShortcuts_arePublished_whileTheLockIsOn() { // #23: as the widget, they show the cards' names
+        runBlocking { db.loyaltyCardDao().setUsage(CARD_ID, useCount = 1, lastUsedAt = null) }
+        lockOn()
+
+        open()
+
+        waitForText("LoyScan is locked")
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        composeRule.waitUntil(WAIT_TIMEOUT_MS) {
+            ShadowLooper.idleMainLooper() // where the updater collects: a condition that reads no node doesn't pump it
+            ShortcutManagerCompat.getDynamicShortcuts(context).map { it.id } == listOf(CARD_ID)
+        }
+        composeRule.onNodeWithText("LoyScan is locked").assertExists()
     }
 
     @Test

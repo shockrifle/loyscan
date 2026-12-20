@@ -29,12 +29,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.toRoute
 import app.bdaniel.loyscan.lock.AppLockGate
 import app.bdaniel.loyscan.lock.AppLockViewModel
 import app.bdaniel.loyscan.lock.Authenticator
 import app.bdaniel.loyscan.lock.LocalAuthenticator
+import app.bdaniel.loyscan.shortcuts.CardShortcutUpdater
 import app.bdaniel.loyscan.shortcuts.OpenCardShortcutActivity
 import app.bdaniel.loyscan.ui.ScreenOrientation
 import app.bdaniel.loyscan.ui.theme.LoyScanTheme
@@ -54,6 +57,10 @@ open class MainActivity : FragmentActivity() {
     /** The app lock's prompt (#20). A FragmentActivity because AndroidX Biometric's prompt runs in a fragment. */
     @Inject
     lateinit var authenticator: Authenticator
+
+    /** Keeps the launcher shortcuts in step with the cards while this activity is started (#23). */
+    @Inject
+    lateinit var shortcutUpdater: CardShortcutUpdater
 
     /** The app lock (#20): this activity's, so a rotation keeps it and a new activity starts locked. */
     private val appLock: AppLockViewModel by viewModels()
@@ -88,6 +95,9 @@ open class MainActivity : FragmentActivity() {
             // is open (#11, #213).
             intent.openCard()?.let(openCards::trySend)
         }
+        // The launcher shortcuts follow the cards while LoyScan is on screen, where every change to them is made (#23);
+        // outside the lock, which leaves them published as it leaves the widget.
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { shortcutUpdater.observe() } }
         // While the lock is on, recents shows no content and screenshots are blocked (#20). Followed for the activity's
         // whole life, not only while started, so the flag is in place before recents takes its picture.
         lifecycleScope.launch {

@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.bdaniel.loyscan.data.local.db.AppDatabase
+import app.bdaniel.loyscan.shortcuts.OpenCardShortcutActivity
 import app.bdaniel.loyscan.testing.CARD_ID
 import app.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
 import app.bdaniel.loyscan.testing.aLoyaltyCardEntity
@@ -29,7 +30,7 @@ import javax.inject.Inject
 /**
  * A home-screen widget tile opens its card (#11), end to end: `MainActivity` started by the open-card intent with real
  * Hilt, navigation and Room. A cold launch is the dead-process case the issue asks about — nothing of the app is alive
- * when the intent arrives.
+ * when the intent arrives. A launcher shortcut's tap takes the same path once its trampoline hands the card on (#23).
  */
 @HiltAndroidTest
 @Config(application = HiltTestApplication::class, qualifiers = "w411dp-h891dp")
@@ -84,6 +85,28 @@ class WidgetTapOpensCardTest {
     }
 
     @Test
+    fun aShortcutTap_opensItsCardOverTheList_fromADeadProcess() { // #23
+        scenario = ActivityScenario.launch(handedOnByTheShortcutTrampoline(CARD_ID, "#336699"))
+
+        waitForText("Test Store")
+        composeRule.onNodeWithText("My loyalty card").assertExists()
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitForText("My Cards") // over the list, as a widget tap (#213)
+    }
+
+    @Test
+    fun aShortcutTap_opensItsCard_inTheRunningApp() { // #23
+        scenario = ActivityScenario.launch(Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java))
+        waitForText("My Cards")
+
+        val intent = handedOnByTheShortcutTrampoline(CARD_ID, "#336699")
+        scenario!!.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, intent) }
+
+        waitForText("Test Store")
+        composeRule.onNodeWithText("My loyalty card").assertExists()
+    }
+
+    @Test
     fun aWarmOpenCardIntent_withAnotherCardsScreenOpen_opensTheTappedCard() { // #213
         runBlocking {
             db.storeDao().insert(aStoreEntity(id = "store-a", name = "Store A", color = "#aa0000"))
@@ -108,4 +131,16 @@ class WidgetTapOpensCardTest {
     /** A screen that is leaving can still show [text] for a while, so asserting it is gone at once is racy (#62). */
     private fun waitForTextToGo(text: String) =
         composeRule.waitUntil(WAIT_TIMEOUT_MS) { composeRule.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty() }
+
+    /**
+     * What a launcher shortcut's tap reaches LoyScan as (#23): the shortcut's intent, started as a launcher starts it, in
+     * the trampoline, which hands the card on.
+     */
+    private fun handedOnByTheShortcutTrampoline(cardId: String, color: String): Intent {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val tap = cardShortcutIntent(context, cardId, color)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        ActivityScenario.launch<OpenCardShortcutActivity>(tap).close()
+        return org.robolectric.Shadows.shadowOf(context).nextStartedActivity
+    }
 }

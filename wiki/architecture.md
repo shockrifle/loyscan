@@ -108,6 +108,8 @@ outputs ([[tdd]] → the layer table).
 - **The phone's prompt** (the app lock, #20) is an `Authenticator` (`lock/Authenticator.kt`), so a screen test passes a
   `FakeAuthenticator` and answers its prompts; `@HiltAndroidTest`s get one singleton through `FakeAuthenticatorModule`.
   Time away is an `ElapsedTime` (`FakeElapsedTime`, `FakeElapsedTimeModule`), not the injected `Clock` ([[app-lock]]).
+- **Android's launcher shortcuts** (#23) are a `CardShortcutPublisher` (`shortcuts/`), so the updater is tested with
+  `FakeCardShortcutPublisher`; the real one is tested on Robolectric's `ShortcutManager` ([[launcher-shortcuts]], [[tdd]]).
 - **Device facts behind a seam.** The user's country is a `fun interface UserCountry` (`data/device/UserCountry.kt`), so
   a ViewModel test passes a lambda (`StorePickerViewModel(repository) { "HU" }`) and only `DeviceUserCountry` reads
   the phone, tested on Robolectric's telephony shadow (`DeviceUserCountryTest`).

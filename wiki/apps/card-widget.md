@@ -166,7 +166,8 @@ The app lock leaves the widget as it is: it still shows the cards' names on the 
 
 LoyScan has no URI deep links; external launches go through an intent that `MainActivity` reads and turns into
 navigation (the share flow, [[add-card]], #77). The widget follows that pattern rather than adding
-`navDeepLink`:
+`navDeepLink`. A launcher shortcut's tap takes the same path, handed on by a trampoline activity ([[launcher-shortcuts]],
+#23):
 
 - `openCardIntent(context, cardId, color)` (`MainActivity.kt`) builds an explicit `Intent` to `MainActivity`
   with the card id and its store colour as extras (`EXTRA_OPEN_CARD_ID`, `EXTRA_OPEN_CARD_COLOR`) and

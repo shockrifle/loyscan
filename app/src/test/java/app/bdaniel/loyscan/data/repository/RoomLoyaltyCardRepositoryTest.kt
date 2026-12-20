@@ -92,6 +92,28 @@ class RoomLoyaltyCardRepositoryTest {
     }
 
     @Test
+    fun getAllWithStore_emitsAgain_onAUse_aResetAndItsUndo_anEdit_andADelete() = runTest { // #23: the shortcuts follow it
+        repository.getAllWithStore().test {
+            assertThat(awaitItem().single().useCount).isEqualTo(0)
+
+            repository.recordUse(cardId(3))
+            assertThat(awaitItem().single().useCount).isEqualTo(1)
+
+            val before = repository.resetUsages(setOf(cardId(3)))
+            assertThat(awaitItem().single().useCount).isEqualTo(0)
+
+            repository.restoreUsages(before)
+            assertThat(awaitItem().single().useCount).isEqualTo(1)
+
+            repository.update(card.copy(label = "Family", useCount = 1, lastUsedAt = NOW))
+            assertThat(awaitItem().single().label).isEqualTo("Family")
+
+            repository.delete(cardId(3))
+            assertThat(awaitItem()).isEmpty()
+        }
+    }
+
+    @Test
     fun getByIdWithStore_returnsTheDomainCard() = runTest {
         assertThat(repository.getByIdWithStore(cardId(3)).first()).isEqualTo(card)
     }
