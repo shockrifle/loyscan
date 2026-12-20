@@ -64,14 +64,16 @@
 
                 <data android:mimeType="image/*" />
             </intent-filter>
-            <!-- A Wallet pass opened with or shared to LoyScan (#22): its barcode goes to the store picker. By its type
-                 only, not application/octet-stream, which would list LoyScan for every unknown file. -->
+            <!-- A Wallet pass opened with or shared to LoyScan (#22): its barcode goes to the store picker; a bundle of
+                 passes (#22 slice 4) lists them first. By their types only, not application/octet-stream, which would
+                 list LoyScan for every unknown file. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:mimeType="application/vnd.apple.pkpass" />
+                <data android:mimeType="application/vnd.apple.pkpasses" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -79,6 +81,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:mimeType="application/vnd.apple.pkpass" />
+                <data android:mimeType="application/vnd.apple.pkpasses" />
             </intent-filter>
         </activity>
         <!-- Share -> LoyScan as a store logo (#151): a second share target, so the share sheet lists "Set as store logo"

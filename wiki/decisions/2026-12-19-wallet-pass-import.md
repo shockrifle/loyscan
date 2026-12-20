@@ -38,7 +38,8 @@ own, so it doesn't go through `ArchiveManifest`.
 - The file is read to its end. It is "not a pass" when it isn't a zip, is cut off, is over 10 MiB, inflates past
   10 MiB in all, or its top-level `pass.json` is missing, over 1 MiB or not a JSON object (a leading byte-order mark is
   allowed). A failure of the stream itself (the provider) is "couldn't be read", since the file may be fine.
-- Accepted types: `application/vnd.apple.pkpass` only. Opening the same pass again can add a second card.
+- Accepted types: `application/vnd.apple.pkpass`, and `application/vnd.apple.pkpasses` since slice 4 (below). Opening
+  the same pass again can add a second card.
 
 ## Why
 - **Picker, not a guess.** It reuses the tested shared-picture flow with its "Suggested" stores and the card form's
@@ -114,3 +115,33 @@ each path that deletes a held logo.
   changes the feature's Privacy line: the logo is the one part of a pass that is kept.
 - **Back.** The pass's logo, untouched, isn't a change, as its name and colour aren't
   ([[2026-11-26-unsaved-changes-on-back]], amended); removing, replacing or cutting it is.
+
+## Slice 4: bundles (amended 2026-12-20)
+The owner settled the first four points in a grilling session on 2026-12-20; the plan review added the rest.
+- **How a tapped pass reaches the picker.** The bundle is read once, whole, and each pass's barcode and details are kept
+  in the pass screen's saved state; a tapped one opens the store picker as a single pass's do (chosen). Options: every
+  pass's logo stored as it is read (chosen: one rule with slice 3, and the sweep takes the unused ones) or only the
+  tapped one's (its bytes held in memory, gone after process death); the route carrying the bundle's URI and the
+  entry's name, read again on tap (the read grant can be gone after process death or recents, as slice 3 found).
+- **Limits.** The bundle shares a single pass's file caps, 10 MiB and 10 MiB inflated over all its entries, and the one
+  30 s read; each pass keeps its own caps inside it; at most 20 passes (`MAX_BUNDLED_PASSES`). Options: 20 (chosen) or
+  50 (closer to the 30 s on a slow phone, each logo stored as it is read). The 20 count passes, not entries, so junk
+  entries can't push passes out. Any failure of the bundle's own file while one of its passes is read (cut off, past a
+  cap) is the bundle's (`BundleFailure`), not that pass's: a bundle cut short isn't a shorter list. Each entry is read to
+  its end through the count, past the end of the pass's own zip, so a tail can't inflate uncounted. At most 10 MiB of
+  logos (`MAX_BUNDLE_LOGO_BYTES`) are kept while it is read (20 passes × 3 logos × 1 MiB would be 60 MiB); a pass past
+  it is listed without one (plan review).
+- **Which entries.** Top-level entries named `*.pkpass`, in any letter case, that read as passes, in the zip's order; a
+  pass without a usable barcode is listed, and tapping it opens the picker for a number typed by hand. Options: those
+  (chosen); only passes with a barcode. A bundle in a bundle isn't a pass. A bundle with none left is "not a pass", with
+  slice 1's message.
+- **Told by content, not type.** A file without a top-level `pass.json` whose `*.pkpass` entries are passes is a bundle,
+  whatever type it came with: a sender may give a `VIEW` its URI alone, and the one reader needs no second path. A file
+  with a top-level `pass.json` is a pass; its `*.pkpass` entries, if any, aren't read as passes.
+- **Rows and a bundle of one.** A row is the pass's name over its description, one alone when the other is blank, or
+  "Pass N" ("Wallet-kártya N") by its place when both are; the entry's file name was the other option (often
+  meaningless). A bundle of one pass is that pass all the way: no list, and Back from its picker returns to the card
+  list. From a list, the picker opens above it, so Back returns to the list.
+- **Saved state.** The list is kept as one plain string list a field, not as JSON, which would escape a control
+  character as six: 20 passes at their caps (4,296-character messages) stay under 256 KiB
+  (`SharedPassViewModelTest.aBundleOf20PassesAtTheirCaps_savesUnder256KiB`).

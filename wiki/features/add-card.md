@@ -22,7 +22,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `sharedPictures`, `forwardToATaskOfItsOwn`);
   `SharedPictureScreen.kt`, `SharedPictureViewModel.kt`; route `SharedPicture(uri)`, `openSharedPicture` and
   `sharedPictureDirections` in `Navigation.kt`. The screen's layout is shared with a Wallet pass's (`SharedFileScreen` in
-  `SharedPictureScreen.kt`; [[wallet-pass-import]], #22), whose directions also carry the pass's details.
+  `SharedPictureScreen.kt`, its frame `SharedFileScaffold`, which a pass bundle's list uses too; [[wallet-pass-import]], #22),
+  whose directions also carry the pass's details.
 
 ## Behaviour
 
