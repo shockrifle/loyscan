@@ -31,7 +31,7 @@ own, so it doesn't go through `ArchiveManifest`.
 - A pass's barcode opens the store picker holding it as a scan; nothing is saved without the card form. The issuer's
   name, colour and logo only pre-fill "Other card"'s new-store form, and the pass's `description` is the card's label
   (later slices; slice 2 below).
-- `readPass` in `app/src/main/java/app/bdaniel/loyscan/data/pass/WalletPass.kt` takes the first of `barcodes`, then
+- `readPassFile` (`readPass` until slice 3) in `app/src/main/java/app/bdaniel/loyscan/data/pass/WalletPass.kt` takes the first of `barcodes`, then
   `barcode`, whose `format` is `PKBarcodeFormatQR`, `PDF417`, `Aztec` or `Code128` (LoyScan's `QR_CODE`, `PDF_417`,
   `AZTEC`, `CODE_128`) and whose `message` isn't blank or longer than 4,296 characters (a version 40 QR code's
   alphanumeric capacity; added in review, since the message travels in the routes and the saved state), as a plain (non-GS1) scan, the message as written.

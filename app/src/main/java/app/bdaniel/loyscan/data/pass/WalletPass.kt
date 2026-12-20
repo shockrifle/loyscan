@@ -80,7 +80,7 @@ private val WALLET_FORMATS = mapOf(
 )
 
 /**
- * Reads a Wallet pass file (a `.pkpass` zip) to its end and returns its barcode (#22): the first of `pass.json`'s
+ * Reads a Wallet pass file (a `.pkpass` zip) to its end and returns its scan, with its barcode (#22): the first of `pass.json`'s
  * `barcodes` with a known format and a non-blank message of at most [MAX_PASS_MESSAGE_LENGTH], else its legacy `barcode`. The message is kept as written:
  * `messageEncoding` says how a wallet turns it into bytes when drawing, and LoyScan's encoder does that itself. The
  * signature and the manifest's hashes aren't checked ([wiki: 2026-12-19-wallet-pass-import]).
@@ -88,14 +88,11 @@ private val WALLET_FORMATS = mapOf(
  * A file that isn't a zip, is cut off, holds more than [MAX_PASS_FILE_BYTES] or inflates past [MAX_PASS_INFLATED_BYTES],
  * or whose top-level `pass.json` is missing, over [MAX_PASS_JSON_BYTES] or not a JSON object is [PassScan.NotAPass].
  *
+ * Its logo files come with it (#22 slice 3): the top-level `logo@3x.png`, `logo@2x.png` and `logo.png`, in that order,
+ * each as it is in the zip; one over [MAX_PASS_LOGO_BYTES] is left out, and a file that isn't a pass has none. Whether
+ * one is a picture isn't checked here.
+ *
  * @throws IOException when [input] itself fails while being read: the file may be fine, so that isn't "not a pass".
- */
-fun readPass(input: InputStream, languages: List<String> = emptyList()): PassScan = readPassFile(input, languages).scan
-
-/**
- * As [readPass], and the pass's logo files too (#22 slice 3): the top-level `logo@3x.png`, `logo@2x.png` and `logo.png`,
- * in that order, each as it is in the zip; one over [MAX_PASS_LOGO_BYTES] is left out. None for a file that isn't a pass.
- * Whether one is a picture isn't checked here.
  */
 fun readPassFile(input: InputStream, languages: List<String> = emptyList()): PassFile {
     val counted = Capped(input, MAX_PASS_FILE_BYTES)

@@ -75,7 +75,7 @@ private fun SavedStateHandle.save(scan: PassScan) {
     )
 }
 
-/** A pass's barcode is never GS1 ([readPass]), so only its content and format are kept, with its details (#22). */
+/** A pass's barcode is never GS1 ([readPassFile]), so only its content and format are kept, with its details (#22). */
 private fun SavedStateHandle.restoredPassScan(): PassScan? = when (get<String>(RESULT_KEY)) {
     "found" -> PassScan.Found(
         ScannedBarcode(get<String>(CONTENT_KEY)!!, BarcodeFormat.valueOf(get<String>(FORMAT_KEY)!!)),
