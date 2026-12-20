@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-20 · White and black are custom-store colours, after the eight; the logo row lists each colour once; text on every store colour pinned at 4.5:1 · [[edit-store]], [[store-logo]], [[add-card]], [[2026-10-22-custom-stores]] · #340
 - 2026-12-20 · Review of #22 slice 2: a neutral pass colour gives the default, a script tag (`zh-Hans-CN`) finds its folder through its prefixes, `\r` is decoded · [[2026-12-19-wallet-pass-import]], [[wallet-pass-import]] · #22
 - 2026-12-20 · "Other card" after a pass opens with its name and nearest colour (Lab), and the card form with its label, as opening values for Back; slice 2 of #22 done · [[wallet-pass-import]], [[add-card]], [[edit-store]], [[2026-11-26-unsaved-changes-on-back]] · #22
 - 2026-12-20 · A pass's details go from its screen to the store picker (`SharedPassDirections`; `StorePicker.passName`/`passColor`/`passLabel`), with or without a barcode; only the screen's layout is shared with a picture's now · [[wallet-pass-import]], [[add-card]] · #22

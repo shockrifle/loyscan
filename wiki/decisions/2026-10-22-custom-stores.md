@@ -42,6 +42,8 @@ number still has to fit it. One that doesn't fit falls back to Code 128, then QR
 would get a check digit ZXing computes, i.e. become another number.
 
 ## Consequences
+- *Amended 2026-12-20:* white and black join the eight colours, after them, so blue stays the default (#340;
+  [[edit-store]] → "Colour swatches", [[2026-12-19-wallet-pass-import]] → Slice 2 for a pass's white or black).
 - *Amended 2026-11-20:* the type moves to the card form ([[2026-11-20-barcode-type-per-card]], #187, built
   2026-11-27: neither custom-store form asks for it, a new store starts its typed cards at Code 128) and "Other card"
   scans before the store is made ([[2026-11-20-other-card-scan-first]], #188; the order and the scan line built 2026-11-30).

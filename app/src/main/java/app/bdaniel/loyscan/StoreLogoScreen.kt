@@ -214,7 +214,7 @@ fun StoreLogoScreen(
 
 /**
  * How the store's logo is drawn (#240), under the preview while it has one: As is, Single colour or Recolour, and unless As is,
- * the colour: white, black, then the custom store palette ([LOGO_COLOURS]); then the Outline switch, with any style.
+ * the colour: white, black, then the rest of the custom store palette ([LOGO_COLOURS]); then the Outline switch, with any style.
  * Each tap is saved at once; TalkBack reads the styles and the colours by name as choices, the chosen one selected, and
  * the Outline as a switch, on or off.
  */
@@ -277,11 +277,9 @@ private fun LogoStyleControls(
     }
 }
 
-/** The colours a logo can be drawn in (#240): white, black, then the custom store palette. */
-val LOGO_COLOURS: List<CustomStoreViewModel.Swatch> = listOf(
-    CustomStoreViewModel.Swatch(R.string.colour_white, "#FFFFFF"),
-    CustomStoreViewModel.Swatch(R.string.colour_black, "#000000"),
-) + CustomStoreViewModel.COLORS
+/** The colours a logo can be drawn in (#240): white, black, then the rest of the custom store palette, each once (#340). */
+val LOGO_COLOURS: List<CustomStoreViewModel.Swatch> =
+    listOf(CustomStoreViewModel.WHITE, CustomStoreViewModel.BLACK).let { first -> first + (CustomStoreViewModel.COLORS - first.toSet()) }
 
 /** "Which card's photo?": the front photos of the store's cards, each with its label or number; the one tapped is chosen. */
 @Composable

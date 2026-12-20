@@ -828,6 +828,9 @@ class CustomStoreViewModelTest {
         assertThat(nearest("#003366")).isEqualTo("#1E5AA8") // teal by RGB distance
         assertThat(nearest("#0000FF")).isEqualTo("#6A1B9A") // pure blue lands on purple, a known odd pick
         assertThat(nearest("#8B4513")).isEqualTo("#C62828") // saddle-brown on red, likewise
+        // #340: white and black aren't in the search; in it, they'd be the nearest to these (ΔE 24.4 and 21.5).
+        assertThat(nearest("#001030")).isEqualTo("#455A64") // a near-black navy, chroma 23.8: grey, as before
+        assertThat(nearest("#FFF5CC")).isEqualTo("#00796B") // a pale yellow, chroma 21.2: teal, as before
         assertThat(nearest(null)).isEqualTo("#1E5AA8")
         assertThat(nearest("rgb(1,2,3)")).isEqualTo("#1E5AA8")
     }

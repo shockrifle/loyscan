@@ -3,10 +3,21 @@ package app.bdaniel.loyscan.ui
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import app.bdaniel.loyscan.CustomStoreViewModel
+import app.bdaniel.loyscan.testing.contrastRatio
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 
 class BrandColorTest {
+
+    @Test
+    fun textOnEveryStoreColour_meetsFourAndAHalfToOne() { // #340: a pin, white and black included
+        for (swatch in CustomStoreViewModel.COLORS) {
+            val colour = Color(0xFF000000 or swatch.hex.substring(1).toLong(16))
+            assertWithMessage(swatch.hex).that(contrastRatio(colour.contrastingTextColor(), colour)).isAtLeast(4.5)
+        }
+    }
 
     @Test
     fun textOnADarkColour_isWhite() {

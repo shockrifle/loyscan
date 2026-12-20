@@ -1,5 +1,9 @@
 package app.bdaniel.loyscan
 
+import app.bdaniel.loyscan.testing.contrastRatio
+import app.bdaniel.loyscan.testing.mostContrastingPixel
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.Color
 import app.bdaniel.loyscan.testing.writeSolidPng
 import app.bdaniel.loyscan.testing.writeSquareOnClearPng
@@ -310,6 +314,21 @@ class StorePickerScreenTest {
     }
 
     private val badgeLogo = hasTestTag(STORE_BADGE_LOGO_TAG)
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    fun onAWhiteBadge_theInitialsMeetFourAndAHalfToOne() = assertInitialsReadOnABadge("#FFFFFF", Color.White) // #340
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    fun onABlackBadge_theInitialsMeetFourAndAHalfToOne() = assertInitialsReadOnABadge("#000000", Color.Black) // #340
+
+    private fun assertInitialsReadOnABadge(hex: String, colour: Color) {
+        setScreen(aStore(id = "first", name = "First Store", color = hex, isCustom = true))
+
+        val badge = composeRule.onNodeWithTag(STORE_BADGE_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+        assertThat(contrastRatio(badge.mostContrastingPixel(colour, inset = 0.15), colour)).isAtLeast(4.5)
+    }
 
     @Test
     fun aStoreWithALogo_showsItInSearchResults() { // #186
