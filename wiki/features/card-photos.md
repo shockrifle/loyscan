@@ -5,7 +5,8 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
 
 **Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `data/photos/CardPhotos.kt`: `CardPhotos` (`stage(uri)`, `stageLogo(uri)` for a store's logo, which takes an SVG too
-  ([[androidsvg]], #211), `stagePhoto(name)`, `crop(name, crop)`, `delete(names)`, `newCapture()`),
+  ([[androidsvg]], #211), `stagePhoto(name)`, `crop(name, crop)`, `storePassLogo(bytes)` for a Wallet pass's logo
+  ([[wallet-pass-import]], #22), `delete(names)`, `newCapture()`),
   implemented by `FileCardPhotos` over `files/card_photos/` (`di/CardPhotosModule.kt`, which hands a capture to the
   camera app through the app's `FileProvider`).
 - `data/photos/CardPhotoEncoding.kt`: `encodeCardPhoto` and `PhotoCrop`, how an imported picture is stored, framed to
@@ -155,7 +156,8 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
 - **Orphans:** a process killed with a form open (swiped from Recents) skips `onCleared`. On every database open
   `CardPhotoSweepCallback` (`data/local/db/`, added in `di/DatabaseModule.kt`) deletes photo files that no card (and no
   store, as its logo) names and that are over a day old; newer ones may belong to a form still open or about to be restored.
-  That includes a logo held by a new-store form that never came back (#188, [[store-logo]]). A save drops a
+  That includes a logo held by a new-store form that never came back (#188, [[store-logo]]), and a Wallet pass's logo
+  that no store was created from, which nothing else deletes (#22, [[wallet-pass-import]]). A save drops a
   picked photo whose file has gone since, and keeps the card's own photo for that side ([[2026-11-03-card-photos-as-private-files]]).
 - **A photo whose file is missing** (its file was deleted or otherwise lost while the row still names it) is
   treated as no photo (#87), and a store logo whose file is missing as no logo (#151). `CardPhotos.withoutMissing(card)` (`data/photos/CardPhotos.kt`) drops such a name from

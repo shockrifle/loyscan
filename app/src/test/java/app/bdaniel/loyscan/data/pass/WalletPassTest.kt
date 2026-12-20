@@ -13,6 +13,9 @@ import kotlin.random.Random
 /** Reading a Wallet pass's barcode (#22). Every pass here is made up. */
 class WalletPassTest {
 
+    /** The scan alone: most tests here are about it. */
+    private fun readPass(input: InputStream, languages: List<String> = emptyList()) = readPassFile(input, languages).scan
+
     private fun read(file: ByteArray) = readPass(ByteArrayInputStream(file))
 
     private fun readJson(passJson: String) = read(aPassFile(passJson))

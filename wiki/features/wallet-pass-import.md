@@ -11,7 +11,7 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   and `SEND` of `application/vnd.apple.pkpass`.
 - `MainActivity.kt`: `Intent.sharedPass()` and the `sharedPasses` channel (`onCreate`; `onNewIntent` passes a pass on
   to a task of its own with `forwardToATaskOfItsOwn`, as a picture, #83); `AppNavigation` opens it.
-- `data/pass/WalletPass.kt`: `readPass`, `PassScan`, the caps. `data/pass/PassReader.kt`: `PassReader`,
+- `data/pass/WalletPass.kt`: `readPassFile` (`readPass` until slice 3), `PassScan`, the caps. `data/pass/PassReader.kt`: `PassReader`,
   `ContentPassReader` (bound in `di/PassReaderModule.kt`).
 - `SharedPassScreen.kt`, `SharedPassViewModel.kt`; route `SharedPass(uri)`, `openSharedPass` and `sharedPassDirections`
   in `Navigation.kt`. The layout is the shared picture's (`SharedFileScreen`); `SharedPassDirections` also hands on the
@@ -51,7 +51,7 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   read. Tests: `SharedPassScreenTest`, `AddCardDirectionsTest.enterByHandOnAPass_replacesItWithThePickerForANumberTypedByHand`,
   `ShareToLoyScanTest.aFileThatIsNotAPass_saysSo_andTheNumberCanBeTypedForAPickedStore`, `data/pass/WalletPassTest`
   (the `…_isNotAPass` tests, `aReadFailingMidway_isAnIOException_notANotAPass`), `data/pass/ContentPassReaderTest`.
-- **Name, colour and label** (slice 2, 2026-12-20; [[2026-12-19-wallet-pass-import]] → Slice 2). `readPass` also returns
+- **Name, colour and label** (slice 2, 2026-12-20; [[2026-12-19-wallet-pass-import]] → Slice 2). `readPassFile` also returns
   `PassDetails`: `organizationName` and `description`, each looked up as a key in the pass's
   `<lang>.lproj/pass.strings` (`parsePassStrings`, UTF-8 or UTF-16) for the phone's languages (`LocaleListCompat`, not
   LoyScan's own; per language the full tag, then each shorter prefix; the first language whose file has the key), else
