@@ -69,6 +69,28 @@ internal fun encodeStoreLogo(source: File, target: File, crop: PhotoCrop = Photo
     encodePicture(source, target, crop, MAX_LOGO_SIDE, background = null, Bitmap.CompressFormat.PNG, quality = 100)
 
 /**
+ * Writes the picture in [source] to [target] as a store's logo ([encodeStoreLogo]), whole in the middle of a transparent
+ * square: framed as a wide logo is when zoomed out in the logo crop (#22 slice 3, a Wallet pass's logo). Throws an
+ * [IOException] if [source] isn't a picture that can be decoded.
+ */
+internal fun encodeSquareLogo(source: File, target: File) {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    source.inputStream().use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("Not a picture")
+    // The frame is in the upright picture, as the crop's is.
+    val turned = exifOrientation(source) in TURNED_ORIENTATIONS
+    val (width, height) = if (turned) bounds.outHeight to bounds.outWidth else bounds.outWidth to bounds.outHeight
+    val crop = if (width >= height) {
+        val half = width.toFloat() / height / 2
+        PhotoCrop(0f, 0.5f - half, 1f, 0.5f + half)
+    } else {
+        val half = height.toFloat() / width / 2
+        PhotoCrop(0.5f - half, 0f, 0.5f + half, 1f)
+    }
+    encodeStoreLogo(source, target, crop)
+}
+
+/**
  * The ARGB pixels of the logo [file] (#240), sampled down by a power of two to [LOGO_CHECK_SIDE] to twice that on its
  * long side; `null` when it isn't a picture.
  */
