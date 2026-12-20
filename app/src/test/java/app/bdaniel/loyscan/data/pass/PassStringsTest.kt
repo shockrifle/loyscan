@@ -34,7 +34,7 @@ class PassStringsTest {
     @Test
     fun escapes_areDecoded() {
         val strings = parsePassStrings(
-            """"Q" = "a \"b\" c"; "B" = "back\\slash"; "N" = "one\ntwo"; "T" = "a\tb"; "U" = "\U00E9\u00e1";"""
+            """"Q" = "a \"b\" c"; "B" = "back\\slash"; "N" = "one\ntwo"; "T" = "a\tb"; "U" = "\U00E9\u00e1"; "R" = "a\rb";"""
                 .toByteArray()
         )
 
@@ -44,6 +44,7 @@ class PassStringsTest {
             "N", "one\ntwo",
             "T", "a\tb",
             "U", "éá",
+            "R", "a\rb",
         ).inOrder()
     }
 

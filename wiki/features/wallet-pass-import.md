@@ -53,13 +53,14 @@ choices and why: [[2026-12-19-wallet-pass-import]].
 - **Name, colour and label** (slice 2, 2026-12-20; [[2026-12-19-wallet-pass-import]] → Slice 2). `readPass` also returns
   `PassDetails`: `organizationName` and `description`, each looked up as a key in the pass's
   `<lang>.lproj/pass.strings` (`parsePassStrings`, UTF-8 or UTF-16) for the phone's languages (`LocaleListCompat`, not
-  LoyScan's own; per language the full tag, then the bare language; the first language whose file has the key), else
+  LoyScan's own; per language the full tag, then each shorter prefix; the first language whose file has the key), else
   as written; trimmed, blank as none, cut to 100 and 500 UTF-16 units without splitting a character; and
   `backgroundColor` `rgb(r, g, b)` as `#RRGGBB`. They travel with the barcode, and with "Enter the number by hand" after
   a pass without one (not after a file that gave no pass): `StorePicker.passName`/`passColor`/`passLabel`, then
   `CustomStore`'s same three, and `CardForm.passLabel` (not `label`, which is the form's own saved-state key). "Other
   card" opens the new-store form with the name and the custom-store colour nearest the pass's in Lab
-  (`CustomStoreViewModel.nearestColor`, over `lab` in `ui/LogoTreatments.kt`); a picked or suggested store keeps its
+  (`CustomStoreViewModel.nearestColor`, over `lab` in `ui/LogoTreatments.kt`), or the default for a neutral colour
+  (white, black, grey; `aNeutralPassColour_givesTheDefaultColour`); a picked or suggested store keeps its
   own. The card form opens with the label whichever way the store was reached. Untouched, these are the forms' opening
   values, so Back doesn't ask ([[2026-11-26-unsaved-changes-on-back]]). Tests: `data/pass/PassStringsTest`;
   `data/pass/WalletPassTest` (`theNameColourAndLabel_areRead_asWritten`, `theTexts_areLookedUpInThePhonesLanguage`,

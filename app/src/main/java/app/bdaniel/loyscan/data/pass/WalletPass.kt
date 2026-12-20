@@ -148,12 +148,14 @@ private fun passScan(passJson: String, translations: Translations): PassScan {
 
 /**
  * A pass's translations for the phone's [languages] (#22 slice 2): a text is a key looked up in the first language that
- * has it, each language by its full tag (`pt-br`), then by its bare language (`pt`); without one, the text as written.
+ * has it, each language by its full tag (`zh-hans-cn`), then by each shorter prefix (`zh-hans`, `zh`); without one, the
+ * text as written.
  */
 private class Translations(private val files: Map<String, ByteArray>, languages: List<String>) {
     private val candidates: List<String> = languages
         .map { it.lowercase().replace('_', '-') }
-        .flatMap { tag -> listOf(tag, tag.substringBefore('-')) }
+        // Each tag, then each shorter prefix of it: zh-hans-cn, zh-hans (Apple's folder for it), zh.
+        .flatMap { tag -> tag.split('-').let { parts -> (parts.size downTo 1).map { parts.take(it).joinToString("-") } } }
         .distinct()
         .filter { it in files }
 

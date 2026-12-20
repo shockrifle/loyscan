@@ -224,6 +224,13 @@ class WalletPassTest {
     }
 
     @Test
+    fun aTagWithAScriptAndRegion_matchesItsLanguageAndScriptFolder() { // review of #22 slice 2: zh-Hans-CN on Android
+        val strings = listOf(stringsFile("zh-Hans", "DESC" to "会员卡"), stringsFile("zh", "DESC" to "plain"))
+
+        assertThat(detailsOf(""""description":"DESC"""", listOf("zh-Hans-CN"), strings).label).isEqualTo("会员卡")
+    }
+
+    @Test
     fun aFolderName_matchesIgnoringCase_withAnUnderscoreForTheHyphen() {
         val strings = listOf(stringsFile("PT_br", "DESC" to "Cartão"))
 
