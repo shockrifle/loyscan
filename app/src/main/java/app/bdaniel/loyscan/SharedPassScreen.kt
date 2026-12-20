@@ -26,7 +26,7 @@ fun SharedPassScreen(
         reading = R.string.reading_pass,
         problem = when (scan) {
             null, is PassScan.Found -> null
-            PassScan.NoBarcode -> R.string.shared_pass_no_barcode
+            is PassScan.NoBarcode -> R.string.shared_pass_no_barcode
             PassScan.NotAPass -> R.string.shared_pass_not_a_pass
             PassScan.Unreadable -> R.string.shared_pass_unreadable
             PassScan.TimedOut -> R.string.shared_pass_timed_out

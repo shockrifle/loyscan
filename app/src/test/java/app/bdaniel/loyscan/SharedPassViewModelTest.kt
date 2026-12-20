@@ -46,7 +46,7 @@ class SharedPassViewModelTest {
 
     @Test
     fun eachProblem_isTheState() = runTest {
-        for (problem in listOf(PassScan.NoBarcode, PassScan.NotAPass, PassScan.Unreadable, PassScan.TimedOut)) {
+        for (problem in listOf(PassScan.NoBarcode(), PassScan.NotAPass, PassScan.Unreadable, PassScan.TimedOut)) {
             val viewModel = SharedPassViewModel(SavedStateHandle(route = SharedPass(PASS_URI)), FakePassReader(problem))
 
             assertThat(viewModel.state.value).isEqualTo(problem)
@@ -67,7 +67,7 @@ class SharedPassViewModelTest {
 
     @Test
     fun afterProcessDeath_aProblemIsKept_andThePassIsNotReadAgain() = runTest {
-        for (problem in listOf(PassScan.NoBarcode, PassScan.NotAPass, PassScan.Unreadable, PassScan.TimedOut)) {
+        for (problem in listOf(PassScan.NoBarcode(), PassScan.NotAPass, PassScan.Unreadable, PassScan.TimedOut)) {
             val handle = SavedStateHandle(route = SharedPass(PASS_URI))
             SharedPassViewModel(handle, FakePassReader(problem))
             val restoredReader = FakePassReader()

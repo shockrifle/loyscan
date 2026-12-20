@@ -54,7 +54,7 @@ private fun SavedStateHandle.save(scan: PassScan) {
         RESULT_KEY,
         when (scan) {
             is PassScan.Found -> "found"
-            PassScan.NoBarcode -> "none"
+            is PassScan.NoBarcode -> "none"
             PassScan.NotAPass -> "not a pass"
             PassScan.Unreadable -> "unreadable"
             PassScan.TimedOut -> "timed out"
@@ -67,7 +67,7 @@ private fun SavedStateHandle.restoredPassScan(): PassScan? = when (get<String>(R
     "found" -> PassScan.Found(
         ScannedBarcode(get<String>(CONTENT_KEY)!!, BarcodeFormat.valueOf(get<String>(FORMAT_KEY)!!)),
     )
-    "none" -> PassScan.NoBarcode
+    "none" -> PassScan.NoBarcode()
     "not a pass" -> PassScan.NotAPass
     "unreadable" -> PassScan.Unreadable
     "timed out" -> PassScan.TimedOut
