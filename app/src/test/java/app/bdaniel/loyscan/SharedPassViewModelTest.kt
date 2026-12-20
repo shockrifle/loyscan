@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.testing.invoke
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.bdaniel.loyscan.data.pass.PassDetails
 import app.bdaniel.loyscan.data.pass.PassScan
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
@@ -80,6 +81,18 @@ class SharedPassViewModelTest {
     }
 
     @Test
+    fun afterProcessDeath_aPassesDetailsAreKept_withItsBarcode_orWithoutOne() = runTest { // #22 slice 2
+        for (scan in listOf(PassScan.Found(QR_SCAN, DETAILS), PassScan.NoBarcode(DETAILS), PassScan.Found(QR_SCAN, PassDetails(label = "Only a label")))) {
+            val handle = SavedStateHandle(route = SharedPass(PASS_URI))
+            SharedPassViewModel(handle, FakePassReader(scan))
+
+            val restored = SharedPassViewModel(snapshotOf(handle), FakePassReader())
+
+            assertThat(restored.state.value).isEqualTo(scan)
+        }
+    }
+
+    @Test
     fun afterProcessDeath_whileReading_thePassIsReadAgain() = runTest {
         reader.gate = CompletableDeferred()
         SharedPassViewModel(savedStateHandle, reader)
@@ -96,3 +109,4 @@ class SharedPassViewModelTest {
 
 private const val PASS_URI = "content://downloads/my_downloads/7"
 private val QR_SCAN = ScannedBarcode("Ödön-7", BarcodeFormat.QR_CODE)
+private val DETAILS = PassDetails(name = "Példa Bolt", color = "#142864", label = "Törzsvásárlói kártya")

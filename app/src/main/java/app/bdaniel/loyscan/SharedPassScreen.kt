@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import app.bdaniel.loyscan.data.pass.PassDetails
 import app.bdaniel.loyscan.data.pass.PassScan
 
 /**
@@ -13,13 +14,13 @@ import app.bdaniel.loyscan.data.pass.PassScan
  */
 @Composable
 fun SharedPassScreen(
-    directions: SharedFileDirections,
+    directions: SharedPassDirections,
     viewModel: SharedPassViewModel = hiltViewModel(),
 ) {
     val scan by viewModel.state.collectAsState()
 
     LaunchedEffect(scan) {
-        (scan as? PassScan.Found)?.let { directions.onScanned(it.barcode) }
+        (scan as? PassScan.Found)?.let { directions.onScanned(it.barcode, it.details) }
     }
 
     SharedFileScreen(
@@ -31,6 +32,8 @@ fun SharedPassScreen(
             PassScan.Unreadable -> R.string.shared_pass_unreadable
             PassScan.TimedOut -> R.string.shared_pass_timed_out
         },
-        directions = directions,
+        // A pass without a barcode still pre-fills the forms (#22 slice 2); a file that gave no pass has nothing to give.
+        onManualEntry = { directions.toManualEntry((scan as? PassScan.NoBarcode)?.details ?: PassDetails()) },
+        onBack = directions.toBack,
     )
 }

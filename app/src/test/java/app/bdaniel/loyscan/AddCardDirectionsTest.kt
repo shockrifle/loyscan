@@ -10,6 +10,7 @@ import androidx.navigation.testing.TestNavHostController
 import androidx.navigation.toRoute
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.bdaniel.loyscan.data.pass.PassDetails
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
 import com.google.common.truth.Truth.assertThat
@@ -689,7 +690,7 @@ class AddCardDirectionsTest {
 
         composeRule.runOnIdle {
             navController.sharedPassDirections(navController.currentBackStackEntry!!)
-                .onScanned(ScannedBarcode("123", BarcodeFormat.CODE_128))
+                .onScanned(ScannedBarcode("123", BarcodeFormat.CODE_128), PassDetails())
         }
 
         composeRule.runOnIdle {
@@ -703,11 +704,42 @@ class AddCardDirectionsTest {
     fun enterByHandOnAPass_replacesItWithThePickerForANumberTypedByHand() { // #22
         composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
 
-        composeRule.runOnIdle { navController.sharedPassDirections(navController.currentBackStackEntry!!).toManualEntry() }
+        composeRule.runOnIdle { navController.sharedPassDirections(navController.currentBackStackEntry!!).toManualEntry(PassDetails()) }
 
         composeRule.runOnIdle {
             assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>()).isEqualTo(StorePicker(manualEntry = true))
             assertThat(navController.previousBackStackEntry?.destination?.hasRoute(CardList::class)).isTrue()
+        }
+    }
+
+    @Test
+    fun aPassScan_withDetails_givesThePickerTheirNameColourAndLabel() { // #22 slice 2
+        composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
+
+        composeRule.runOnIdle {
+            navController.sharedPassDirections(navController.currentBackStackEntry!!)
+                .onScanned(ScannedBarcode("123", BarcodeFormat.CODE_128), PASS_DETAILS)
+        }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>()).isEqualTo(
+                StorePicker(
+                    scannedContent = "123", scannedFormat = BarcodeFormat.CODE_128,
+                    passName = "Example Market", passColor = "#142864", passLabel = "Rewards",
+                )
+            )
+        }
+    }
+
+    @Test
+    fun enterByHandOnAPass_withDetails_givesThePickerThem_andWithoutNone() { // #22 slice 2
+        composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
+        composeRule.runOnIdle { navController.sharedPassDirections(navController.currentBackStackEntry!!).toManualEntry(PASS_DETAILS) }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>()).isEqualTo(
+                StorePicker(manualEntry = true, passName = "Example Market", passColor = "#142864", passLabel = "Rewards")
+            )
         }
     }
 
@@ -717,7 +749,7 @@ class AddCardDirectionsTest {
         val pass = composeRule.runOnIdle { navController.sharedPassDirections(navController.currentBackStackEntry!!) }
 
         composeRule.runOnIdle { pass.toBack() }
-        composeRule.runOnIdle { pass.onScanned(ScannedBarcode("123", BarcodeFormat.CODE_128)) }
+        composeRule.runOnIdle { pass.onScanned(ScannedBarcode("123", BarcodeFormat.CODE_128), PassDetails()) }
 
         composeRule.runOnIdle { assertThat(currentIs<CardList>()).isTrue() }
     }
@@ -874,3 +906,4 @@ class AddCardDirectionsTest {
 
 private const val SHARED_URI = "content://media/picker/0/42"
 private const val PASS_URI = "content://downloads/my_downloads/7"
+private val PASS_DETAILS = PassDetails(name = "Example Market", color = "#142864", label = "Rewards")

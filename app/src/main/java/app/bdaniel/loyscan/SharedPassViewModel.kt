@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import app.bdaniel.loyscan.data.pass.PassDetails
 import app.bdaniel.loyscan.data.pass.PassReader
 import app.bdaniel.loyscan.data.pass.PassScan
 import app.bdaniel.loyscan.domain.BarcodeFormat
@@ -45,10 +46,20 @@ private const val RESULT_KEY = "result"
 private const val CONTENT_KEY = "content"
 private const val FORMAT_KEY = "format"
 
+private const val NAME_KEY = "name"
+private const val COLOR_KEY = "color"
+private const val LABEL_KEY = "label"
+
 private fun SavedStateHandle.save(scan: PassScan) {
     if (scan is PassScan.Found) {
         set(CONTENT_KEY, scan.barcode.content)
         set(FORMAT_KEY, scan.barcode.format.name)
+    }
+    val details = (scan as? PassScan.Found)?.details ?: (scan as? PassScan.NoBarcode)?.details
+    if (details != null) {
+        set(NAME_KEY, details.name)
+        set(COLOR_KEY, details.color)
+        set(LABEL_KEY, details.label)
     }
     set(
         RESULT_KEY,
@@ -62,14 +73,17 @@ private fun SavedStateHandle.save(scan: PassScan) {
     )
 }
 
-/** A pass's barcode is never GS1 ([readPass]), so only its content and format are kept. */
+/** A pass's barcode is never GS1 ([readPass]), so only its content and format are kept, with its details (#22). */
 private fun SavedStateHandle.restoredPassScan(): PassScan? = when (get<String>(RESULT_KEY)) {
     "found" -> PassScan.Found(
         ScannedBarcode(get<String>(CONTENT_KEY)!!, BarcodeFormat.valueOf(get<String>(FORMAT_KEY)!!)),
+        restoredDetails(),
     )
-    "none" -> PassScan.NoBarcode()
+    "none" -> PassScan.NoBarcode(restoredDetails())
     "not a pass" -> PassScan.NotAPass
     "unreadable" -> PassScan.Unreadable
     "timed out" -> PassScan.TimedOut
     else -> null
 }
+
+private fun SavedStateHandle.restoredDetails() = PassDetails(get(NAME_KEY), get(COLOR_KEY), get(LABEL_KEY))

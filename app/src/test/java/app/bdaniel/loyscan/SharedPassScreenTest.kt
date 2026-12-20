@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.testing.invoke
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.bdaniel.loyscan.data.pass.PassDetails
 import app.bdaniel.loyscan.data.pass.PassScan
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
@@ -32,11 +33,13 @@ class SharedPassScreenTest {
 
     private val reader = FakePassReader()
     private val scanned = mutableListOf<ScannedBarcode>()
-    private var manualEntries = 0
+    private val scannedDetails = mutableListOf<PassDetails>()
+    private val manualEntryDetails = mutableListOf<PassDetails>()
+    private val manualEntries get() = manualEntryDetails.size
     private var backs = 0
-    private val directions = SharedFileDirections(
-        onScanned = { scanned += it },
-        toManualEntry = { manualEntries++ },
+    private val directions = SharedPassDirections(
+        onScanned = { barcode, details -> scanned += barcode; scannedDetails += details },
+        toManualEntry = { manualEntryDetails += it },
         toBack = { backs++ },
     )
 
@@ -59,6 +62,35 @@ class SharedPassScreenTest {
         setScreen()
 
         composeRule.runOnIdle { assertThat(scanned).containsExactly(barcode) }
+    }
+
+    @Test
+    fun aPassWithABarcode_handsOnItsDetailsWithIt() { // #22 slice 2
+        reader.result = PassScan.Found(ScannedBarcode("123", BarcodeFormat.CODE_128), EXAMPLE_DETAILS)
+
+        setScreen()
+
+        composeRule.runOnIdle { assertThat(scannedDetails).containsExactly(EXAMPLE_DETAILS) }
+    }
+
+    @Test
+    fun enterByHand_afterAPassWithoutABarcode_handsOnItsDetails() { // #22 slice 2: the owner's choice
+        reader.result = PassScan.NoBarcode(EXAMPLE_DETAILS)
+        setScreen()
+
+        composeRule.onNodeWithText("Enter the number by hand").performClick()
+
+        composeRule.runOnIdle { assertThat(manualEntryDetails).containsExactly(EXAMPLE_DETAILS) }
+    }
+
+    @Test
+    fun enterByHand_afterAFileThatIsNotAPass_handsOnNoDetails() { // #22 slice 2: nothing was read from it
+        reader.result = PassScan.NotAPass
+        setScreen()
+
+        composeRule.onNodeWithText("Enter the number by hand").performClick()
+
+        composeRule.runOnIdle { assertThat(manualEntryDetails).containsExactly(PassDetails()) }
     }
 
     @Test
@@ -185,3 +217,4 @@ class SharedPassScreenTest {
 }
 
 private const val PASS_URI = "content://downloads/my_downloads/7"
+private val EXAMPLE_DETAILS = PassDetails(name = "Example Market", color = "#142864", label = "Rewards")
