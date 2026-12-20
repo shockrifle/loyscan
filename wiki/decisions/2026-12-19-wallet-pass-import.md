@@ -66,7 +66,8 @@ The owner settled these in a grilling session on 2026-12-19 and in the slice's p
 - **Localised texts.** `organizationName` and `description` are looked up as keys in the pass's
   `<lang>.lproj/pass.strings` (`parsePassStrings` in `app/src/main/java/app/bdaniel/loyscan/data/pass/PassStrings.kt`;
   `Translations` in `WalletPass.kt`). Options: the phone's language list (chosen), LoyScan's own UI language (English or
-  Hungarian only), the first language only. For each language the full tag, then the bare language; the first language
+  Hungarian only), the first language only. For each language the full tag, then each shorter prefix (`zh-Hans-CN`,
+  `zh-Hans`, `zh`: Apple names a script's folder `zh-Hans.lproj`; found in review); the first language
   whose file has the key wins (chosen over "the first matching file only": a translation shows whenever one exists for
   any of the phone's languages). Both texts, not only `description`, since Apple treats every pass text as a key; a
   name left as written would show a key such as `ORG_NAME`. A file over 1 MiB is ignored.
@@ -74,7 +75,10 @@ The owner settled these in a grilling session on 2026-12-19 and in the slice's p
   RGB distance: on the dark, muted brand colours passes mostly use, Lab is closer to what the eye sees (`rgb(20, 40,
   100)` goes to blue, where RGB distance picks grey). Known odd picks: pure blue `rgb(0, 0, 255)` lands on purple and
   saddle-brown `rgb(139, 69, 19)` on red; the user can pick another colour on the form. Worked out on 2026-12-19
-  outside the app (sRGB to Lab, D65).
+  outside the app (sRGB to Lab, D65). **Neutrals** (Lab chroma under 5: white, black, greys; the grey swatch is 9.9)
+  give the default blue: Lab sent white to teal and black to brown, and many passes are white or black (found in review,
+  2026-12-20). The owner's choice was to add black and white to the custom-store colours, a change of its own; until
+  then the default.
 - **Caps by cutting.** The name is cut to 100 UTF-16 units and the label to 500, never splitting a character, rather
   than dropped as an over-long barcode message is: the user sees and edits them.
 - **Carried on the no-barcode path too** ("Enter the number by hand"), chosen over carrying them only with a barcode.

@@ -219,8 +219,8 @@ fun NavController.customStoreDirections(form: NavBackStackEntry): CustomStoreDir
     val toCardForm: (String, List<String>) -> Unit = { storeId, passedOver ->
         whileCurrent(form) {
             val route = form.toRoute<CustomStore>()
-            val form = CardForm(storeId, scannedContent = route.scannedContent, scannedFormat = route.scannedFormat, passedOver = passedOver, passLabel = route.passLabel)
-            navigate(form) {
+            val cardForm = CardForm(storeId, scannedContent = route.scannedContent, scannedFormat = route.scannedFormat, passedOver = passedOver, passLabel = route.passLabel)
+            navigate(cardForm) {
                 popUpTo<CustomStore> { inclusive = true }
             }
         }

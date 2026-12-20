@@ -3,7 +3,7 @@ package app.bdaniel.loyscan.data.pass
 /**
  * A Wallet pass's `<lang>.lproj/pass.strings` (#22): Apple's `.strings` format, `"key" = "value";` entries with
  * `/* */` and `//` comments, in UTF-16 or UTF-8 by its byte-order mark (UTF-8 without one). Values may use the escapes
- * `\"`, `\\`, `\n`, `\t` and `\U`/`\u` with four hex digits. An entry that breaks the format ends the file: the entries
+ * `\"`, `\\`, `\n`, `\r`, `\t` and `\U`/`\u` with four hex digits. An entry that breaks the format ends the file: the entries
  * before it are kept, as a pass's text then falls back to the text as written.
  */
 fun parsePassStrings(bytes: ByteArray): Map<String, String> = StringsParser(decode(bytes)).entries()
@@ -54,6 +54,7 @@ private class StringsParser(private val text: String) {
                     when (val escaped = text.getOrNull(at++) ?: return null) {
                         'n' -> value.append('\n')
                         't' -> value.append('\t')
+                        'r' -> value.append('\r')
                         'U', 'u' -> {
                             val hex = text.substring(at, minOf(at + 4, text.length))
                             val code = hex.takeIf { it.length == 4 }?.toIntOrNull(16) ?: return null

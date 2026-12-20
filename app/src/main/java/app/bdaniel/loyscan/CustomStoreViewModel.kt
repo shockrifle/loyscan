@@ -47,6 +47,7 @@ import timber.log.Timber
 import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.math.hypot
 
 /** The number the card of a new store will get (#188), shown on its form. */
 sealed interface ScanLine {
@@ -666,12 +667,16 @@ class CustomStoreViewModel @Inject constructor(
     companion object {
         /**
          * The custom-store colour nearest [hex] (`#RRGGBB`, a Wallet pass's, #22 slice 2) by CIE76 ΔE in Lab, which
-         * sends a dark navy to blue where RGB distance picks grey; the first colour for `null` or anything else.
+         * sends a dark navy to blue where RGB distance picks grey; the first colour for a neutral colour (white, black, a grey),
+         * for `null` or anything else.
          * Known odd picks: pure blue lands on purple, saddle-brown on red ([wiki: 2026-12-19-wallet-pass-import]).
          */
         fun nearestColor(hex: String?): String {
             val pixel = hex?.takeIf { HEX_COLOR.matches(it) }?.substring(1)?.toInt(16) ?: return COLORS.first().hex
             val target = lab(pixel)
+            // White, black and greys say nothing about a brand, and have no near swatch: Lab sent white to teal and
+            // black to brown. They get the default until the colours include black and white (review of #22).
+            if (hypot(target[1], target[2]) < NEUTRAL_CHROMA) return COLORS.first().hex
             return COLORS.minBy { swatch ->
                 val lab = lab(swatch.hex.substring(1).toInt(16))
                 (0..2).sumOf { (lab[it] - target[it]).let { d -> d * d } }
@@ -679,6 +684,9 @@ class CustomStoreViewModel @Inject constructor(
         }
 
         private val HEX_COLOR = Regex("#[0-9A-Fa-f]{6}")
+
+        /** Lab chroma under which a colour is neutral: greys are near 0, an off-white 2.5; the grey swatch is 9.9. */
+        private const val NEUTRAL_CHROMA = 5.0
 
         val COLORS: List<Swatch> = listOf(
             Swatch(R.string.colour_blue, "#1E5AA8"),
