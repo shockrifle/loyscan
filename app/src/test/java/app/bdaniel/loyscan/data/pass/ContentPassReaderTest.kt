@@ -10,9 +10,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.bdaniel.loyscan.data.photos.FileCardPhotos
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
+import app.bdaniel.loyscan.testing.aBundle
 import app.bdaniel.loyscan.testing.aPassFile
+import app.bdaniel.loyscan.testing.aPassOf
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -156,6 +159,40 @@ class ContentPassReaderTest {
         assertThat(logosTried).isEmpty()
     }
 
+    @Test
+    fun eachOfABundlesPasses_getsItsOwnLogo() = runTest { // #22 slice 4: every listed pass's, before one is picked
+        val file = aBundle(
+            "a.pkpass" to aPassOf("1", files = listOf("logo.png" to "a".toByteArray())),
+            "b.pkpass" to aPassOf(null, """"description":"Rewards"""", files = listOf("logo.png" to "b".toByteArray())),
+            "c.pkpass" to aPassOf("3", files = listOf("logo.png" to "not a picture".toByteArray())),
+        )
+
+        val scan = reader(storeLogo = { if (it.decodeToString() == "not a picture") throw IOException("Not a picture") else "stored-${it.decodeToString()}" }) {
+            ByteArrayInputStream(file)
+        }.read(uri)
+
+        assertThat(scan).isEqualTo(
+            PassScan.Bundle(
+                listOf(
+                    BundledPass(ScannedBarcode("1", BarcodeFormat.CODE_128), PassDetails(logo = "stored-a")),
+                    BundledPass(null, PassDetails(label = "Rewards", logo = "stored-b")),
+                    BundledPass(ScannedBarcode("3", BarcodeFormat.CODE_128), PassDetails()),
+                ),
+            ),
+        )
+        assertThat(logosTried).containsExactly("a", "b", "not a picture").inOrder()
+    }
+
+    @Test
+    fun aBundleOfOnePass_storesItsLogo_asASinglePass() = runTest { // #22 slice 4
+        val file = aBundle("a.pkpass" to aPassOf("1", files = listOf("logo.png" to "a".toByteArray())))
+
+        val scan = reader(storeLogo = { "stored" }) { ByteArrayInputStream(file) }.read(uri)
+
+        assertThat(scan).isEqualTo(PassScan.Found(ScannedBarcode("1", BarcodeFormat.CODE_128), PassDetails(logo = "stored")))
+        assertThat(logosTried).containsExactly("a")
+    }
+
     private fun passWithTranslations() = aPassFile(
         """{"barcode":{"format":"PKBarcodeFormatQR","message":"1"},"description":"DESC"}""",
         after = listOf(
@@ -203,6 +240,16 @@ class ContentPassReaderTest {
         val download = CompletableDeferred<Unit>()
 
         val scan = reader { download.await(); ByteArrayInputStream(aPassFile()) }.read(uri)
+
+        assertThat(scan).isEqualTo(PassScan.TimedOut)
+        assertThat(currentTime).isEqualTo(30.seconds.inWholeMilliseconds)
+    }
+
+    @Test
+    fun aBundleWhosePassesTakeOver30SecondsTogether_isTimedOut() = runTest { // #22 slice 4: one limit for the whole bundle
+        val file = aBundle(*(1..3).map { "p$it.pkpass" to aPassOf("$it", files = listOf("logo.png" to "$it".toByteArray())) }.toTypedArray())
+
+        val scan = reader(storeLogo = { delay(11.seconds); "stored" }) { ByteArrayInputStream(file) }.read(uri)
 
         assertThat(scan).isEqualTo(PassScan.TimedOut)
         assertThat(currentTime).isEqualTo(30.seconds.inWholeMilliseconds)

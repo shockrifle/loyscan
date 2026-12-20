@@ -10,6 +10,7 @@ import androidx.navigation.testing.TestNavHostController
 import androidx.navigation.toRoute
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.bdaniel.loyscan.data.pass.BundledPass
 import app.bdaniel.loyscan.data.pass.PassDetails
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
@@ -741,6 +742,43 @@ class AddCardDirectionsTest {
                 StorePicker(manualEntry = true, passName = "Example Market", passColor = "#142864", passLabel = "Rewards", passLogo = "pass-logo-1")
             )
         }
+    }
+
+    @Test
+    fun aBundledPass_opensThePickerAboveTheBundlesList_withItsScanOrByHand_andBackReturnsToTheList() { // #22 slice 4
+        composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
+
+        composeRule.runOnIdle {
+            navController.sharedPassDirections(navController.currentBackStackEntry!!)
+                .toBundledPass(BundledPass(ScannedBarcode("123", BarcodeFormat.CODE_128), PASS_DETAILS))
+        }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>()).isEqualTo(
+                StorePicker(
+                    scannedContent = "123", scannedFormat = BarcodeFormat.CODE_128,
+                    passName = "Example Market", passColor = "#142864", passLabel = "Rewards", passLogo = "pass-logo-1",
+                )
+            )
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(SharedPass::class)).isTrue()
+        }
+
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
+        composeRule.runOnIdle { assertThat(currentIs<SharedPass>()).isTrue() }
+
+        composeRule.runOnIdle {
+            navController.sharedPassDirections(navController.currentBackStackEntry!!).toBundledPass(BundledPass(null, PassDetails(label = "Rewards")))
+        }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>()).isEqualTo(StorePicker(manualEntry = true, passLabel = "Rewards"))
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(SharedPass::class)).isTrue()
+        }
+
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toBack() }
+        composeRule.runOnIdle { navController.sharedPassDirections(navController.currentBackStackEntry!!).toBack() }
+
+        composeRule.runOnIdle { assertThat(currentIs<CardList>()).isTrue() }
     }
 
     @Test

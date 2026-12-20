@@ -200,6 +200,7 @@
     <string name="shared_pass_not_a_pass">Ez a fájl nem Wallet-kártya, vagy sérült. A kártyán lévő számot kézzel is beírhatod.</string>
     <string name="shared_pass_unreadable">Nem sikerült megnyitni a Wallet-kártyát. A kártyán lévő számot kézzel is beírhatod.</string>
     <string name="shared_pass_timed_out">Túl sokáig tartott megnyitni a Wallet-kártyát. Nyisd meg újra jobb internetkapcsolattal, vagy írd be kézzel a kártyán lévő számot.</string>
+    <string name="pass_in_bundle">Wallet-kártya %1$d</string>
     <string name="shared_picture_timed_out">Túl sokáig tartott megnyitni a képet. Oszd meg újra jobb internetkapcsolattal, vagy írd be kézzel a kártyán lévő számot.</string>
     <string name="enter_number_by_hand">A szám beírása kézzel</string>
     <!-- Store logo (#151) -->

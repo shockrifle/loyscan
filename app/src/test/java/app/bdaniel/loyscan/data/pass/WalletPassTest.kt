@@ -2,7 +2,9 @@ package app.bdaniel.loyscan.data.pass
 
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
+import app.bdaniel.loyscan.testing.aBundle
 import app.bdaniel.loyscan.testing.aPassFile
+import app.bdaniel.loyscan.testing.aPassOf
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -409,4 +411,176 @@ class WalletPassTest {
 
         readPass(failing)
     }
+
+    // A bundle (`.pkpasses`, #22 slice 4): a zip of passes, told from a pass by what it holds.
+
+    private fun bundled(message: String?, details: PassDetails = PassDetails()) =
+        BundledPass(message?.let { ScannedBarcode(it, BarcodeFormat.CODE_128) }, details)
+
+    @Test
+    fun aBundle_isItsPasses_inTheZipsOrder() {
+        val file = aBundle(
+            "b.pkpass" to aPassOf("2", """"organizationName":"Second Shop""""),
+            "a.pkpass" to aPassOf(null, """"description":"First label""""),
+        )
+
+        assertThat(read(file)).isEqualTo(
+            PassScan.Bundle(listOf(bundled("2", PassDetails(name = "Second Shop")), bundled(null, PassDetails(label = "First label"))))
+        )
+    }
+
+    @Test
+    fun aBundlesPasses_areReadInThePhonesLanguages() {
+        val hungarian = stringsFile("hu", "DESC" to "Törzsvásárlói kártya")
+        val file = aBundle(
+            "a.pkpass" to aPassOf("1", """"description":"DESC"""", files = listOf(hungarian)),
+            "b.pkpass" to aPassOf("2"),
+        )
+
+        val scan = readPass(ByteArrayInputStream(file), languages = listOf("hu-HU")) as PassScan.Bundle
+
+        assertThat(scan.passes.first().details.label).isEqualTo("Törzsvásárlói kártya")
+    }
+
+    @Test
+    fun onlyTopLevelPkpassEntriesThatArePasses_areABundlesPasses_inAnyLetterCase() {
+        val file = aBundle(
+            "junk.pkpass" to "not a zip".toByteArray(),
+            "A.PKPASS" to aPassOf("1"),
+            "nested.pkpass" to aBundle("x.pkpass" to aPassOf("8"), "y.pkpass" to aPassOf("9")),
+            "pass.zip" to aPassOf("7"),
+            "folder/c.pkpass" to aPassOf("6"),
+            "manifest.json" to "{}".toByteArray(),
+            "b.pkpass" to aPassOf("2"),
+        )
+
+        assertThat(read(file)).isEqualTo(PassScan.Bundle(listOf(bundled("1"), bundled("2"))))
+    }
+
+    @Test
+    fun aBundle_listsItsFirst20Passes_countingOnlyPasses() {
+        val entries = (1..21).flatMap { n -> listOf("junk$n.pkpass" to "junk".toByteArray(), "pass$n.pkpass" to aPassOf("$n")) }
+        val file = aBundle(*entries.toTypedArray())
+
+        assertThat(read(file)).isEqualTo(PassScan.Bundle((1..20).map { bundled("$it") }))
+    }
+
+    @Test
+    fun aBundleOfOnePass_isThatPass_withItsLogos() {
+        val file = aBundle(
+            "junk.pkpass" to "junk".toByteArray(),
+            "a.pkpass" to aPassOf("1", """"organizationName":"Shop"""", files = listOf("logo.png" to "1x".toByteArray())),
+        )
+
+        val read = readPassFile(ByteArrayInputStream(file))
+
+        assertThat(read.scan).isEqualTo(found("1", BarcodeFormat.CODE_128).copy(details = PassDetails(name = "Shop")))
+        assertThat(read.logos.map { it.decodeToString() }).containsExactly("1x")
+    }
+
+    @Test
+    fun aBundleWithoutAPass_isNotAPass() {
+        assertThat(read(aBundle())).isEqualTo(PassScan.NotAPass)
+        assertThat(read(aBundle("junk.pkpass" to "junk".toByteArray(), "manifest.json" to "{}".toByteArray())))
+            .isEqualTo(PassScan.NotAPass)
+    }
+
+    @Test
+    fun eachOfABundlesPasses_hasItsOwnLogos() {
+        val file = aBundle(
+            "a.pkpass" to aPassOf("1", files = listOf("logo.png" to "a1x".toByteArray(), "logo@2x.png" to "a2x".toByteArray())),
+            "b.pkpass" to aPassOf("2"),
+            "c.pkpass" to aPassOf("3", files = listOf("logo.png" to "c1x".toByteArray())),
+        )
+
+        val read = readPassFile(ByteArrayInputStream(file))
+
+        assertThat(read.logos).isEmpty()
+        assertThat(read.bundledLogos.map { logos -> logos.map { it.decodeToString() } })
+            .containsExactly(listOf("a2x", "a1x"), emptyList<String>(), listOf("c1x")).inOrder()
+    }
+
+    @Test
+    fun aBundlesLogos_keptPast10MiB_areDropped_andThePassStillListed() {
+        // Zeroed logos compress to almost nothing, so each pass and the bundle are small; 3 MiB of logos a pass.
+        val logos = listOf("logo@3x.png", "logo@2x.png", "logo.png").map { it to ByteArray(MAX_PASS_LOGO_BYTES) }
+        val file = aBundle(*(1..4).map { "p$it.pkpass" to aPassOf("$it", files = logos) }.toTypedArray())
+
+        val read = readPassFile(ByteArrayInputStream(file))
+
+        assertThat(read.scan).isEqualTo(PassScan.Bundle((1..4).map { bundled("$it") }))
+        assertThat(read.bundledLogos.map { it.size }).containsExactly(3, 3, 3, 0).inOrder()
+    }
+
+    @Test
+    fun aPassHoldingAPkpassEntry_isThatPass_wherever_itsPassJsonIs() {
+        val inner = "inner.pkpass" to aPassOf("9")
+
+        assertThat(read(aPassFile(after = listOf(inner)))).isEqualTo(found("123", BarcodeFormat.CODE_128))
+        assertThat(read(aPassFile(before = listOf(inner, "other.pkpass" to aPassOf("8")))))
+            .isEqualTo(found("123", BarcodeFormat.CODE_128))
+    }
+
+    @Test
+    fun aBundledPassOverItsOwnCaps_isSkipped_andTheRestRead() {
+        val bomb = aPassOf("9", files = listOf("strip.png" to ByteArray(11 * 1_048_576)))
+        val file = aBundle("a.pkpass" to aPassOf("1"), "bomb.pkpass" to bomb, "b.pkpass" to aPassOf("2"))
+
+        assertThat(file.size).isLessThan(1_048_576)
+        assertThat(read(file)).isEqualTo(PassScan.Bundle(listOf(bundled("1"), bundled("2"))))
+    }
+
+    @Test
+    fun aBundlesPasses_inflatingPast10MiBTogether_isNotAPass_thoughEachIsUnderItsCaps() {
+        // Stored, each pass file is 4 MiB of zeros: under its own caps, and the bundle's zip squeezes it to almost nothing.
+        fun bigPass(message: String) = aPassOf(message, files = listOf("strip.png" to ByteArray(4 * 1_048_576)), stored = true)
+
+        val two = aBundle("a.pkpass" to bigPass("1"), "b.pkpass" to bigPass("2"))
+        val three = aBundle("a.pkpass" to bigPass("1"), "b.pkpass" to bigPass("2"), "c.pkpass" to bigPass("3"))
+
+        assertThat(three.size).isLessThan(1_048_576)
+        assertThat(read(two)).isEqualTo(PassScan.Bundle(listOf(bundled("1"), bundled("2"))))
+        assertThat(read(three)).isEqualTo(PassScan.NotAPass)
+    }
+
+    @Test
+    fun aBundledEntryWithATailInflatingPast10MiB_isNotAPass() { // bytes after the pass's own zip ends
+        val file = aBundle("a.pkpass" to aPassOf("1") + ByteArray(11 * 1_048_576), "b.pkpass" to aPassOf("2"))
+
+        assertThat(file.size).isLessThan(1_048_576)
+        assertThat(read(file)).isEqualTo(PassScan.NotAPass)
+    }
+
+    @Test
+    fun aBundleCutOffInsideAPass_isNotAPass() { // not a shorter list
+        fun padded(message: String) = aPassOf(message, files = listOf("strip.png" to Random(3).nextBytes(20_000)))
+        val file = aBundle("a.pkpass" to padded("1"), "b.pkpass" to padded("2"), "c.pkpass" to padded("3"))
+        val third = file.indexOf("c.pkpass".toByteArray())
+
+        assertThat(read(file.copyOf(third + 10_000))).isEqualTo(PassScan.NotAPass)
+    }
+
+    @Test
+    fun aBundleOver10MiB_isNotAPass_evenWhenItsLastPassCrossesTheCap() {
+        fun random(message: String, seed: Int) = aPassOf(message, files = listOf("strip.png" to Random(seed).nextBytes(4 * 1_048_576)))
+        val file = aBundle("a.pkpass" to random("1", 4), "b.pkpass" to random("2", 5), "c.pkpass" to random("3", 6))
+
+        assertThat(file.size).isGreaterThan(10 * 1_048_576)
+        assertThat(read(file)).isEqualTo(PassScan.NotAPass)
+    }
+
+    @Test(expected = IOException::class)
+    fun aBundleWhoseReadFailsMidway_isAnIOException_notANotAPass() {
+        val file = aBundle("a.pkpass" to aPassOf("1", files = listOf("strip.png" to Random(7).nextBytes(20_000))), "b.pkpass" to aPassOf("2"))
+        val failing = object : InputStream() {
+            var position = 0
+            override fun read(): Int = if (position < file.size / 2) file[position++].toInt() and 0xFF
+            else throw IOException("Network dropped")
+        }
+
+        readPass(failing)
+    }
 }
+
+private fun ByteArray.indexOf(part: ByteArray): Int =
+    (0..size - part.size).first { start -> part.indices.all { this[start + it] == part[it] } }

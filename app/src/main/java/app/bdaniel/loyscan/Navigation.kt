@@ -5,6 +5,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
+import app.bdaniel.loyscan.data.pass.BundledPass
 import app.bdaniel.loyscan.data.pass.PassDetails
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
@@ -415,12 +416,14 @@ fun NavController.openSharedPass(uri: String) {
 data class SharedPassDirections(
     val onScanned: (ScannedBarcode, PassDetails) -> Unit,
     val toManualEntry: (PassDetails) -> Unit,
+    val toBundledPass: (BundledPass) -> Unit,
     val toBack: () -> Unit,
 )
 
 /**
  * As a shared picture's ([sharedPictureDirections]): the store picker replaces the pass, at [shared], holding its barcode
- * or for a number typed by hand, and the pass's details for the forms after it (#22 slice 2).
+ * or for a number typed by hand, and the pass's details for the forms after it (#22 slice 2). A pass picked from a
+ * bundle's list (#22 slice 4) goes on the same way, but above the list, so Back from the picker returns to it.
  */
 fun NavController.sharedPassDirections(shared: NavBackStackEntry): SharedPassDirections {
     fun StorePicker.with(details: PassDetails) =
@@ -438,6 +441,15 @@ fun NavController.sharedPassDirections(shared: NavBackStackEntry): SharedPassDir
                 navigate(StorePicker(manualEntry = true).with(details)) {
                     popUpTo<SharedPass> { inclusive = true }
                 }
+            }
+        },
+        toBundledPass = { pass ->
+            whileCurrent(shared) {
+                navigate(
+                    pass.barcode?.let { StorePicker(scannedContent = it.content, scannedFormat = it.format) }
+                        ?.with(pass.details)
+                        ?: StorePicker(manualEntry = true).with(pass.details),
+                )
             }
         },
         toBack = { whileCurrent(shared) { navigateUp() } },

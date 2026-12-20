@@ -1,9 +1,16 @@
 package app.bdaniel.loyscan
 
 import android.net.Uri
+import android.os.Parcel
+import androidx.core.os.bundleOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.testing.invoke
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.bdaniel.loyscan.data.pass.BundledPass
+import app.bdaniel.loyscan.data.pass.MAX_BUNDLED_PASSES
+import app.bdaniel.loyscan.data.pass.MAX_PASS_LABEL_LENGTH
+import app.bdaniel.loyscan.data.pass.MAX_PASS_MESSAGE_LENGTH
+import app.bdaniel.loyscan.data.pass.MAX_PASS_NAME_LENGTH
 import app.bdaniel.loyscan.data.pass.PassDetails
 import app.bdaniel.loyscan.data.pass.PassScan
 import app.bdaniel.loyscan.domain.BarcodeFormat
@@ -89,6 +96,40 @@ class SharedPassViewModelTest {
             val restored = SharedPassViewModel(snapshotOf(handle), FakePassReader())
 
             assertThat(restored.state.value).isEqualTo(scan)
+        }
+    }
+
+    @Test
+    fun afterProcessDeath_aBundlesPassesAreKept_andTheBundleIsNotReadAgain() = runTest { // #22 slice 4
+        val bundle = PassScan.Bundle(
+            listOf(BundledPass(QR_SCAN, DETAILS), BundledPass(null, PassDetails(label = "Only a label")), BundledPass(QR_SCAN, PassDetails())),
+        )
+        SharedPassViewModel(savedStateHandle, FakePassReader(bundle))
+        val restoredReader = FakePassReader()
+
+        val restored = SharedPassViewModel(snapshotOf(savedStateHandle), restoredReader)
+
+        assertThat(restored.state.value).isEqualTo(bundle)
+        assertThat(restoredReader.reads).isEmpty()
+    }
+
+    @Test
+    fun aBundleOf20PassesAtTheirCaps_savesUnder256KiB() { // #22 slice 4: the saved state must stay small
+        val longest = PassDetails(
+            name = "\u0001".repeat(MAX_PASS_NAME_LENGTH),
+            color = "#142864",
+            label = "\u0001".repeat(MAX_PASS_LABEL_LENGTH),
+            logo = "pass-logo-1234567890",
+        )
+        val pass = BundledPass(ScannedBarcode("\u0001".repeat(MAX_PASS_MESSAGE_LENGTH), BarcodeFormat.QR_CODE), longest)
+        SharedPassViewModel(savedStateHandle, FakePassReader(PassScan.Bundle(List(MAX_BUNDLED_PASSES) { pass })))
+
+        val parcel = Parcel.obtain()
+        try {
+            parcel.writeBundle(bundleOf(*savedStateHandle.keys().map { it to savedStateHandle.get<Any?>(it) }.toTypedArray()))
+            assertThat(parcel.dataSize()).isLessThan(256 * 1024)
+        } finally {
+            parcel.recycle()
         }
     }
 

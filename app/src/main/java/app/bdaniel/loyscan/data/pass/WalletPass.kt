@@ -31,6 +31,15 @@ sealed interface PassScan {
 
     /** Opening or reading the file took too long: a file on a slow network, most likely. */
     data object TimedOut : PassScan
+
+    /** A bundle (`.pkpasses`, #22 slice 4) of two or more [passes], in the zip's order: the user picks one. */
+    data class Bundle(val passes: List<BundledPass>) : PassScan
+}
+
+/** One of a [PassScan.Bundle]'s passes: its [barcode], `null` when it has none LoyScan can show, and its [details]. */
+data class BundledPass(val barcode: ScannedBarcode?, val details: PassDetails) {
+    /** This pass as a single pass's scan: what the one-pass flow goes on with. */
+    val scan: PassScan get() = barcode?.let { PassScan.Found(it, details) } ?: PassScan.NoBarcode(details)
 }
 
 /** The most a pass file may hold, compressed (#22): a real pass is well under a megabyte. */
@@ -46,8 +55,20 @@ const val MAX_PASS_INFLATED_BYTES = 10L * 1024 * 1024
  */
 data class PassDetails(val name: String? = null, val color: String? = null, val label: String? = null, val logo: String? = null)
 
-/** What [readPassFile] found: the [scan], and the pass's logo files, the largest scale first (#22 slice 3). */
-class PassFile(val scan: PassScan, val logos: List<ByteArray>)
+/**
+ * What [readPassFile] found: the [scan], and the pass's logo files, the largest scale first (#22 slice 3). For a
+ * [PassScan.Bundle], each of its passes' logo files instead, in [bundledLogos], one list a pass.
+ */
+class PassFile(val scan: PassScan, val logos: List<ByteArray>, val bundledLogos: List<List<ByteArray>> = emptyList())
+
+/** The most passes a bundle lists (#22 slice 4): those after the 20th are ignored. Entries that aren't passes don't count. */
+const val MAX_BUNDLED_PASSES = 20
+
+/**
+ * The most logo bytes kept for a bundle's passes together (#22 slice 4), while it is read: a pass whose logo files
+ * would go past it is listed without a logo.
+ */
+const val MAX_BUNDLE_LOGO_BYTES = 10 * 1024 * 1024
 
 /** The most one of a pass's logo files may hold (#22 slice 3); a bigger one is ignored, and the pass still read. */
 const val MAX_PASS_LOGO_BYTES = 1024 * 1024
@@ -92,12 +113,23 @@ private val WALLET_FORMATS = mapOf(
  * each as it is in the zip; one over [MAX_PASS_LOGO_BYTES] is left out, and a file that isn't a pass has none. Whether
  * one is a picture isn't checked here.
  *
+ * A file without a top-level `pass.json` may be a bundle (`.pkpasses`, #22 slice 4), told by what it holds and not by
+ * its type: each of its top-level entries named `*.pkpass` (in any letter case) is read as a pass by these rules, one
+ * level deep (a bundle in a bundle isn't a pass), and one that isn't a pass is skipped. Its first [MAX_BUNDLED_PASSES]
+ * passes are a [PassScan.Bundle]; a bundle of one pass is that pass, and one of none is [PassScan.NotAPass]. Its
+ * entries, passes or not, are read to their ends, and all count towards [MAX_PASS_FILE_BYTES] and
+ * [MAX_PASS_INFLATED_BYTES]: a bundle over either, or cut off, is not a pass, whichever entry it fails in.
+ *
  * @throws IOException when [input] itself fails while being read: the file may be fine, so that isn't "not a pass".
  */
-fun readPassFile(input: InputStream, languages: List<String> = emptyList()): PassFile {
+fun readPassFile(input: InputStream, languages: List<String> = emptyList()): PassFile = readPassFile(input, languages, inBundle = false)
+
+private fun readPassFile(input: InputStream, languages: List<String>, inBundle: Boolean): PassFile {
     val counted = Capped(input, MAX_PASS_FILE_BYTES)
     return try {
         var passJson: ByteArray? = null
+        val bundled = ArrayList<PassFile>()
+        var bundledLogoBytes = 0L
         val logos = HashMap<String, ByteArray>()
         // Each `<folder>.lproj/pass.strings` at the top level, by its folder's language tag (lower case, `-` for `_`).
         val strings = HashMap<String, ByteArray>()
@@ -106,6 +138,24 @@ fun readPassFile(input: InputStream, languages: List<String> = emptyList()): Pas
             val buffer = ByteArray(8192)
             while (true) {
                 val entry = zip.nextEntry ?: break
+                if (!inBundle && passJson == null && bundled.size < MAX_BUNDLED_PASSES && BUNDLED_PASS_ENTRY.matches(entry.name)) {
+                    val pass = BundleEntry(zip) { read ->
+                        inflated += read
+                        if (inflated > MAX_PASS_INFLATED_BYTES) throw TooBig()
+                    }.use { entryStream ->
+                        readPassFile(entryStream, languages, inBundle = true).also { entryStream.drain() }
+                    }
+                    if (pass.scan is PassScan.Found || pass.scan is PassScan.NoBarcode) {
+                        val logoBytes = pass.logos.sumOf { it.size.toLong() }
+                        bundled += if (bundledLogoBytes + logoBytes > MAX_BUNDLE_LOGO_BYTES) {
+                            PassFile(pass.scan, emptyList())
+                        } else {
+                            bundledLogoBytes += logoBytes
+                            pass
+                        }
+                    }
+                    continue
+                }
                 val isPassJson = entry.name == "pass.json" && passJson == null
                 val language = STRINGS_ENTRY.matchEntire(entry.name)?.groupValues?.get(1)?.lowercase()?.replace('_', '-')
                 val isLogo = entry.name in LOGO_ENTRIES && entry.name !in logos
@@ -134,7 +184,16 @@ fun readPassFile(input: InputStream, languages: List<String> = emptyList()): Pas
             }
         }
         passJson?.let { PassFile(passScan(it.decodeToString().removePrefix("\uFEFF"), Translations(strings, languages)), LOGO_ENTRIES.mapNotNull(logos::get)) }
-            ?: NOT_A_PASS
+            ?: when (bundled.size) {
+                0 -> NOT_A_PASS
+                1 -> bundled.single()
+                else -> PassFile(PassScan.Bundle(bundled.map { it.scan.bundled() }), emptyList(), bundled.map { it.logos })
+            }
+    } catch (failure: BundleFailure) { // the bundle's own file failed while one of its passes was read
+        when (val cause = failure.cause) {
+            is TooBig, is ZipException, is EOFException -> NOT_A_PASS
+            else -> throw cause
+        }
     } catch (_: TooBig) {
         NOT_A_PASS
     } catch (_: ZipException) {
@@ -148,6 +207,15 @@ private val NOT_A_PASS = PassFile(PassScan.NotAPass, emptyList())
 
 /** A pass's logo files, the largest scale first (Apple's PassKit reference: a pass's images). */
 private val LOGO_ENTRIES = listOf("logo@3x.png", "logo@2x.png", "logo.png")
+
+/** A bundle's pass: a top-level `*.pkpass` entry (#22 slice 4). */
+private val BUNDLED_PASS_ENTRY = Regex("""[^/]+\.pkpass""", RegexOption.IGNORE_CASE)
+
+private fun PassScan.bundled(): BundledPass = when (this) {
+    is PassScan.Found -> BundledPass(barcode, details)
+    is PassScan.NoBarcode -> BundledPass(null, details)
+    else -> error("Only a pass is bundled: $this")
+}
 
 private val STRINGS_ENTRY = Regex("""([^/]+)\.lproj/pass\.strings""", RegexOption.IGNORE_CASE)
 
@@ -217,6 +285,35 @@ private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitiv
 
 /** Past a cap: the file or what it inflates to. Not a failure of the stream, so it isn't left as an [IOException]. */
 private class TooBig : IOException()
+
+/** The bundle's own file failed ([cause]) while one of its passes was read: not that pass's failure, so it ends the bundle. */
+private class BundleFailure(override val cause: IOException) : RuntimeException(cause)
+
+/**
+ * One entry of a bundle's [zip], read as a pass file of its own (#22 slice 4): each read is [counted] towards the
+ * bundle's caps, and any failure of the bundle's stream, its caps included, is a [BundleFailure]. Closing it leaves the
+ * bundle open.
+ */
+private class BundleEntry(private val zip: ZipInputStream, private val counted: (Int) -> Unit) : InputStream() {
+    override fun read(): Int {
+        val one = ByteArray(1)
+        return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xFF
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int = try {
+        zip.read(b, off, len).also { if (it > 0) counted(it) }
+    } catch (e: IOException) {
+        throw BundleFailure(e)
+    }
+
+    /** Reads the rest of the entry, past the end of the pass's own zip, so all of it is counted. */
+    fun drain() {
+        val buffer = ByteArray(8192)
+        while (read(buffer, 0, buffer.size) >= 0) Unit
+    }
+
+    override fun close() = Unit
+}
 
 /** Passes [input] on, and throws [TooBig] once more than [limit] bytes have come through. */
 private class Capped(input: InputStream, private val limit: Long) : FilterInputStream(input) {
