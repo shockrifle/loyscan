@@ -82,6 +82,15 @@ Catalogue stores have no Edit button and can't be renamed, recoloured or deleted
   `anEditStillSavingWhenTheFormCloses_…`, `aDeleteStillRunningWhenTheFormCloses_…`.
 - **A store that isn't there** (deleted, or a catalogue store's id in the route): the form says "This store is no
   longer available." and can't be saved. The card form says the same for a deleted store ([[add-card]], #51).
+- **The colours** (#340): `CustomStoreViewModel.COLORS`, blue (the default), red, green, orange, purple, teal, brown,
+  grey, then white `#FFFFFF` and black `#000000` (`WHITE`, `BLACK`), appended so blue stays first; read out as "White"/"Black",
+  "Fehér"/"Fekete" in Hungarian. Text on every colour meets 4.5:1: each surface draws black or white on it, whichever contrasts more
+  (`contrastingTextColor`). Tests: `CustomStoreScreenTest.theColours_endWithWhiteAndBlack_andCreatingAStoreInBlackSavesIt`,
+  `editingAStoreInWhite_showsWhiteChosen`, `inHungarian_theWhiteAndBlackSwatches_areNamed`;
+  `BrandColorTest.textOnEveryStoreColour_meetsFourAndAHalfToOne` (a pin), and on white and black,
+  `CardListScreenTest.onAWhiteOrBlackTile_theInitialsMeetFourAndAHalfToOne`, `StorePickerScreenTest.onAWhiteBadge_…`/`onABlackBadge_…`,
+  `DetailScreenTest.onAWhiteBand_…`/`onABlackBand_…`, `onWhite_theStatusBarIconsAreDark`, `onBlack_theStatusBarIconsAreLight`
+  (pixels through `testing/Contrast.kt`), `CardWidgetTilesTest.textColor_contrastsWithTheBackground`.
 - **Colour swatches** (#246): each is a 40dp circle centred in a 48dp touch target (the minimum interactive size),
   read out by its colour's name as a choice; `ColourSwatch` in `app/src/main/java/app/bdaniel/loyscan/ui/ColourSwatch.kt`,
   shared with the logo screen ([[store-logo]]). The targets are 4dp apart, so the circles stay 12dp apart

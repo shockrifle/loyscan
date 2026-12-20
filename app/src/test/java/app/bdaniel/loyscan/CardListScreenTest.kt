@@ -1,5 +1,8 @@
 package app.bdaniel.loyscan
 
+import app.bdaniel.loyscan.testing.contrastRatio
+import app.bdaniel.loyscan.testing.mostContrastingPixel
+import com.google.common.truth.Truth.assertWithMessage
 import app.bdaniel.loyscan.testing.writeSolidPng
 import app.bdaniel.loyscan.testing.writeSquareOnClearPng
 import app.bdaniel.loyscan.testing.ringPixel
@@ -440,6 +443,21 @@ class CardListScreenTest {
 
         // Left of the initials and above the label, clear of the rounded corner.
         assertThat(tile[tile.width / 8, tile.height / 3]).isEqualTo(Color(0xFFAA0000))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    fun onAWhiteOrBlackTile_theInitialsMeetFourAndAHalfToOne() { // #340: white and black are store colours
+        setScreen(
+            aLoyaltyCard(id = "white", store = aStore(id = "w", name = "White Store", color = "#FFFFFF")),
+            aLoyaltyCard(id = "black", store = aStore(id = "b", name = "Black Store", color = "#000000")),
+        )
+
+        for ((name, colour) in listOf("White Store" to Color.White, "Black Store" to Color.Black)) {
+            val tile = composeRule.onNode(hasTestTag(CARD_TILE_TAG) and hasContentDescription(name), useUnmergedTree = true)
+                .captureToImage().toPixelMap()
+            assertWithMessage(name).that(contrastRatio(tile.mostContrastingPixel(colour, inset = 0.1), colour)).isAtLeast(4.5)
+        }
     }
 
     @Test

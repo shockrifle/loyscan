@@ -112,8 +112,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `ShareToLoyScanTest.aStoreCreatedForAScanAListedStoreReads_getsACardFormThatDoesntSuggestThatStoreAgain`.
   The form has a logo slot ([[store-logo]] → "The new-store form's slot"): the logo is held as a temporary file and
   saved with the store on Create.
-- **Custom store** ([[2026-10-22-custom-stores]]): a name (required, trimmed) and one of eight colours (the first picked
-  by default). Since #187 it asks for no barcode type: a new store's typed cards start at Code 128, and each card's type
+- **Custom store** ([[2026-10-22-custom-stores]]): a name (required, trimmed) and one of ten colours: blue (the first, picked
+  by default), red, green, orange, purple, teal, brown, grey, then white and black (#340, [[edit-store]] → "Colour swatches"). Since #187 it asks for no barcode type: a new store's typed cards start at Code 128, and each card's type
   is chosen on the card form (The type selector, below; `CustomStoreScreenTest.theNewStoreForm_asksForNoBarcodeType`,
   `CustomStoreViewModelTest.create_savesACustomStoreWithTheTrimmedNameAndColour_inCode128_andNamesIt`). A scan keeps its own format. "Create" saves the store once
   (`StoreRepository.add`: UUID id, `isCustom = true`, no rule); a failed save says "The store couldn't be saved. Try

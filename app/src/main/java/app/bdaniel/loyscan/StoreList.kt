@@ -56,6 +56,7 @@ const val STORE_BADGE_LOGO_TAG = "storeBadgeLogo"
 
 /** A store row's badge showing the store's initials, when it has no logo or the logo can't be shown (#186). */
 const val STORE_BADGE_INITIALS_TAG = "storeBadgeInitials"
+const val STORE_BADGE_TAG = "storeBadge"
 
 /**
  * A search field over stores and the [stores] it matches, each tapped to [onStoreClick]: the store picker's body, and
@@ -161,7 +162,7 @@ fun StoreBadge(store: Store) {
     var logoFailed by remember(store.logo) { mutableStateOf(false) }
     val logo = store.logo?.takeUnless { logoFailed }
     Box(
-        Modifier.size(STORE_BADGE_SIZE).clip(CircleShape).background(color),
+        Modifier.testTag(STORE_BADGE_TAG).size(STORE_BADGE_SIZE).clip(CircleShape).background(color),
         contentAlignment = Alignment.Center,
     ) {
         if (logo != null) {

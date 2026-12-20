@@ -1,5 +1,7 @@
 package app.bdaniel.loyscan
 
+import app.bdaniel.loyscan.testing.contrastRatio
+import app.bdaniel.loyscan.testing.mostContrastingPixel
 import androidx.compose.ui.graphics.Color
 import app.bdaniel.loyscan.testing.writeSolidPng
 import app.bdaniel.loyscan.testing.writeSquareOnClearPng
@@ -1029,6 +1031,39 @@ class DetailScreenTest {
         composeRule.waitForIdle()
 
         assertThat(darkStatusBarIcons).isTrue()
+    }
+
+    @Test
+    fun onWhite_theStatusBarIconsAreDark() { // #340: white is a store colour
+        startWithDarkStatusBarIcons(false)
+        setScreen(color = "#FFFFFF", card = card.copy(store = card.store.copy(color = "#FFFFFF")))
+        composeRule.waitForIdle()
+
+        assertThat(darkStatusBarIcons).isTrue()
+    }
+
+    @Test
+    fun onBlack_theStatusBarIconsAreLight() { // #340: black is a store colour
+        startWithDarkStatusBarIcons(true)
+        setScreen(color = "#000000", card = card.copy(store = card.store.copy(color = "#000000")))
+        composeRule.waitForIdle()
+
+        assertThat(darkStatusBarIcons).isFalse()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    fun onAWhiteBand_itsIconsAndTextMeetFourAndAHalfToOne() = assertTheBandReads("#FFFFFF", Color.White) // #340
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    fun onABlackBand_itsIconsAndTextMeetFourAndAHalfToOne() = assertTheBandReads("#000000", Color.Black) // #340
+
+    private fun assertTheBandReads(hex: String, colour: Color) {
+        setScreen(color = hex, card = card.copy(store = card.store.copy(color = hex)))
+
+        val band = composeRule.onNodeWithTag(STORE_HEADER_TAG).captureToImage().toPixelMap()
+        assertThat(contrastRatio(band.mostContrastingPixel(colour), colour)).isAtLeast(4.5)
     }
 
     @Test

@@ -147,7 +147,7 @@ class CustomStoreScreenTest {
     fun everyColourSwatch_isAtLeast48dpSquare() { // #246: the minimum touch target
         setScreen()
 
-        val colours = listOf("Blue", "Red", "Green", "Orange", "Purple", "Teal", "Brown", "Grey")
+        val colours = listOf("Blue", "Red", "Green", "Orange", "Purple", "Teal", "Brown", "Grey", "White", "Black")
         // Every swatch is one of these: a colour added to the palette must be listed here, and so is measured.
         composeRule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescription("", substring = true))
             .assertCountEquals(colours.size)
@@ -160,6 +160,38 @@ class CustomStoreScreenTest {
         }
         composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton) and hasContentDescriptionExactly("Blue"))
             .assertIsSelected()
+    }
+
+    @Test
+    fun theColours_endWithWhiteAndBlack_andCreatingAStoreInBlackSavesIt() { // #340
+        setScreen()
+        val swatches = composeRule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .fetchSemanticsNodes().map { it.config[SemanticsProperties.ContentDescription].single() }
+
+        assertThat(swatches).containsExactly("Blue", "Red", "Green", "Orange", "Purple", "Teal", "Brown", "Grey", "White", "Black").inOrder()
+        composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("My Shop")
+        composeRule.onNodeWithContentDescription("Black").performScrollTo().performClick()
+        composeRule.onNodeWithText("Create").performScrollTo().performClick()
+
+        composeRule.runOnIdle { assertThat(stores.stores.value.single().color).isEqualTo("#000000") }
+    }
+
+    @Test
+    fun editingAStoreInWhite_showsWhiteChosen() { // #340
+        stores.stores.value = listOf(aStore(id = "custom", name = "My Shop", color = "#FFFFFF", isCustom = true))
+        setScreen(CustomStore("custom"))
+
+        composeRule.onNodeWithContentDescription("White").performScrollTo().assertIsSelected()
+        composeRule.onNodeWithContentDescription("Blue").assertIsNotSelected()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theWhiteAndBlackSwatches_areNamed() { // #340
+        setScreen()
+
+        composeRule.onNodeWithContentDescription("Fehér").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Fekete").performScrollTo().assertIsDisplayed()
     }
 
     @Test
