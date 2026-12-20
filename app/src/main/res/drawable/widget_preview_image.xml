@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's preview in the widget picker before Android 12 (#155, previewImage): the picture of
+     res/layout/widget_preview.xml at 180 × 180dp, square, as the widget's background and tiles are before Android 12,
+     and without text, which a vector can't draw. Tile 1 from 4 to 124dp, tile 2 from 128dp, cut at the bottom; both
+     from 4 to 176dp across. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="180dp"
+    android:viewportWidth="180"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="@color/widget_preview_background"
+        android:pathData="M0,0h180v180h-180z" />
+    <path
+        android:fillColor="@color/widget_preview_tile_1"
+        android:pathData="M4,4h172v120h-172z" />
+    <path
+        android:fillColor="@color/widget_preview_tile_2"
+        android:pathData="M4,128h172v52h-172z" />
+</vector>

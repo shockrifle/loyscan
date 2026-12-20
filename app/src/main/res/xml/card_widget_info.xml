@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The home-screen widget (#11): resizable, home-screen only. Glance supplies the loading layout and renders the
-     real content from CardWidget. The widget picker shows res/layout/widget_preview.xml (#155). -->
+     real content from CardWidget. The widget picker shows res/layout/widget_preview.xml (#155), and before Android 12 the
+     picture res/drawable/widget_preview_image.xml. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/glance_default_loading_layout"
@@ -8,6 +9,7 @@
     android:minResizeHeight="110dp"
     android:minResizeWidth="110dp"
     android:minWidth="110dp"
+    android:previewImage="@drawable/widget_preview_image"
     android:previewLayout="@layout/widget_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"
