@@ -15,6 +15,14 @@ fun String.toBrandColorOrNull(): Color? =
     }
 
 /**
+ * A tile's colour (#23): the brand colour, or a neutral grey when it is empty or malformed. A widget tile and a launcher
+ * shortcut's icon are drawn on it.
+ */
+fun String.toTileColor(): Color = toBrandColorOrNull() ?: TILE_FALLBACK
+
+private val TILE_FALLBACK = Color(0xFF5A5A66)
+
+/**
  * Black or white, whichever contrasts more with this colour. By the WCAG contrast ratio, `(L1 + 0.05) / (L2 + 0.05)`,
  * black wins above a relative luminance of about 0.18, not 0.5.
  */
