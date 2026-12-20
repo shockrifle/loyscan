@@ -18,10 +18,10 @@ import java.util.zip.ZipInputStream
 
 /** What reading a Wallet pass found (#22). */
 sealed interface PassScan {
-    data class Found(val barcode: ScannedBarcode) : PassScan
+    data class Found(val barcode: ScannedBarcode, val details: PassDetails = PassDetails()) : PassScan
 
-    /** A pass, but none of its barcodes is one LoyScan can show. */
-    data object NoBarcode : PassScan
+    /** A pass, but none of its barcodes is one LoyScan can show; its [details] still pre-fill the forms (#22 slice 2). */
+    data class NoBarcode(val details: PassDetails = PassDetails()) : PassScan
 
     /** Not a readable pass file: not a zip, cut off, too big, or without a `pass.json` object at its top level. */
     data object NotAPass : PassScan
@@ -38,6 +38,22 @@ const val MAX_PASS_FILE_BYTES = 10L * 1024 * 1024
 
 /** The most every entry of a pass file may hold together once inflated, so a zip bomb is refused. */
 const val MAX_PASS_INFLATED_BYTES = 10L * 1024 * 1024
+
+/**
+ * What a pass says besides its barcode (#22 slice 2), each `null` when it has none: its issuer's [name]
+ * (`organizationName`) and the card's [label] (`description`), in the phone's language when the pass translates them,
+ * trimmed and cut to [MAX_PASS_NAME_LENGTH] and [MAX_PASS_LABEL_LENGTH]; its [color] (`backgroundColor`), as `#RRGGBB`.
+ */
+data class PassDetails(val name: String? = null, val color: String? = null, val label: String? = null)
+
+/** The longest store name a pass gives (#22): a longer one is cut, as it travels in the routes and the saved state. */
+const val MAX_PASS_NAME_LENGTH = 100
+
+/** The longest card label a pass gives (#22), as [MAX_PASS_NAME_LENGTH]. */
+const val MAX_PASS_LABEL_LENGTH = 500
+
+/** The most one of a pass's `pass.strings` may hold; a bigger one is ignored, and the pass still read. */
+const val MAX_PASS_STRINGS_BYTES = 1024 * 1024
 
 /** The most a pass's `pass.json` may hold. */
 const val MAX_PASS_JSON_BYTES = 1024 * 1024
@@ -68,17 +84,20 @@ private val WALLET_FORMATS = mapOf(
  *
  * @throws IOException when [input] itself fails while being read: the file may be fine, so that isn't "not a pass".
  */
-fun readPass(input: InputStream): PassScan {
+fun readPass(input: InputStream, languages: List<String> = emptyList()): PassScan {
     val counted = Capped(input, MAX_PASS_FILE_BYTES)
     return try {
         var passJson: ByteArray? = null
+        // Each `<folder>.lproj/pass.strings` at the top level, by its folder's language tag (lower case, `-` for `_`).
+        val strings = HashMap<String, ByteArray>()
         var inflated = 0L
         ZipInputStream(counted).use { zip ->
             val buffer = ByteArray(8192)
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val isPassJson = entry.name == "pass.json" && passJson == null
-                val content = if (isPassJson) ByteArrayOutputStream() else null
+                val language = STRINGS_ENTRY.matchEntire(entry.name)?.groupValues?.get(1)?.lowercase()?.replace('_', '-')
+                var content = if (isPassJson || language != null && language !in strings) ByteArrayOutputStream() else null
                 var entrySize = 0L
                 while (true) {
                     val read = zip.read(buffer)
@@ -87,14 +106,18 @@ fun readPass(input: InputStream): PassScan {
                     inflated += read
                     if (inflated > MAX_PASS_INFLATED_BYTES) throw TooBig()
                     if (content != null) {
-                        if (entrySize > MAX_PASS_JSON_BYTES) throw TooBig()
-                        content.write(buffer, 0, read)
+                        if (isPassJson && entrySize > MAX_PASS_JSON_BYTES) throw TooBig()
+                        if (!isPassJson && entrySize > MAX_PASS_STRINGS_BYTES) content = null // ignored, read on
+                        content?.write(buffer, 0, read)
                     }
                 }
-                if (content != null) passJson = content.toByteArray()
+                if (content != null) {
+                    if (isPassJson) passJson = content.toByteArray() else strings[language!!] = content.toByteArray()
+                }
             }
         }
-        passJson?.let { passBarcode(it.decodeToString().removePrefix("\uFEFF")) } ?: PassScan.NotAPass
+        passJson?.let { passScan(it.decodeToString().removePrefix("\uFEFF"), Translations(strings, languages)) }
+            ?: PassScan.NotAPass
     } catch (_: TooBig) {
         PassScan.NotAPass
     } catch (_: ZipException) {
@@ -104,14 +127,59 @@ fun readPass(input: InputStream): PassScan {
     }
 }
 
-private fun passBarcode(passJson: String): PassScan {
+private val STRINGS_ENTRY = Regex("""([^/]+)\.lproj/pass\.strings""", RegexOption.IGNORE_CASE)
+
+private val RGB = Regex("""\s*rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)\s*""")
+
+private fun passScan(passJson: String, translations: Translations): PassScan {
     val pass = try {
         Json.parseToJsonElement(passJson) as? JsonObject
     } catch (_: SerializationException) {
         null
     } ?: return PassScan.NotAPass
+    val details = PassDetails(
+        name = pass.string("organizationName")?.let(translations::text)?.shortened(MAX_PASS_NAME_LENGTH),
+        color = pass.string("backgroundColor")?.let(::hexOfRgb),
+        label = pass.string("description")?.let(translations::text)?.shortened(MAX_PASS_LABEL_LENGTH),
+    )
     val candidates = (pass["barcodes"] as? JsonArray).orEmpty() + listOfNotNull(pass["barcode"])
-    return candidates.firstNotNullOfOrNull(::usableBarcode)?.let(PassScan::Found) ?: PassScan.NoBarcode
+    return candidates.firstNotNullOfOrNull(::usableBarcode)?.let { PassScan.Found(it, details) } ?: PassScan.NoBarcode(details)
+}
+
+/**
+ * A pass's translations for the phone's [languages] (#22 slice 2): a text is a key looked up in the first language that
+ * has it, each language by its full tag (`pt-br`), then by its bare language (`pt`); without one, the text as written.
+ */
+private class Translations(private val files: Map<String, ByteArray>, languages: List<String>) {
+    private val candidates: List<String> = languages
+        .map { it.lowercase().replace('_', '-') }
+        .flatMap { tag -> listOf(tag, tag.substringBefore('-')) }
+        .distinct()
+        .filter { it in files }
+
+    private val parsed = HashMap<String, Map<String, String>>()
+
+    fun text(raw: String): String {
+        val key = raw.trim()
+        return candidates.firstNotNullOfOrNull { language ->
+            parsed.getOrPut(language) { parsePassStrings(files.getValue(language)) }[key]
+        } ?: raw
+    }
+}
+
+/** Trimmed, `null` when blank, and cut to at most [max] UTF-16 units without splitting a character in two. */
+private fun String.shortened(max: Int): String? {
+    val trimmed = trim().ifEmpty { return null }
+    if (trimmed.length <= max) return trimmed
+    val end = if (trimmed[max - 1].isHighSurrogate()) max - 1 else max
+    return trimmed.substring(0, end).trimEnd().ifEmpty { null }
+}
+
+/** `rgb(r, g, b)`, each 0 to 255, as `#RRGGBB`; anything else `null`. */
+private fun hexOfRgb(value: String): String? {
+    val channels = RGB.matchEntire(value)?.groupValues?.drop(1)?.map(String::toInt) ?: return null
+    if (channels.any { it > 255 }) return null
+    return channels.joinToString("", prefix = "#") { "%02X".format(it) }
 }
 
 private fun usableBarcode(element: JsonElement): ScannedBarcode? {

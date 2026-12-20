@@ -1,6 +1,8 @@
 package app.bdaniel.loyscan.data.pass
 
+import android.content.Context
 import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
@@ -8,6 +10,7 @@ import app.bdaniel.loyscan.testing.aPassFile
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
@@ -15,6 +18,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -31,7 +36,7 @@ class ContentPassReaderTest {
     private val uri = Uri.parse("content://downloads/my_downloads/7")
 
     private fun TestScope.reader(open: suspend (Uri) -> InputStream?) =
-        ContentPassReader(open, ioContext = StandardTestDispatcher(testScheduler))
+        ContentPassReader(open, languages = { emptyList() }, ioContext = StandardTestDispatcher(testScheduler))
 
     @Test
     fun aReadablePass_isFound_andItsStreamClosed() = runTest {
@@ -49,6 +54,35 @@ class ContentPassReaderTest {
         assertThat(opened).containsExactly(uri)
         assertThat(closed).isTrue()
     }
+
+    @Test
+    fun theLanguagesPassedIn_pickThePassesTranslation() = runTest { // #22 slice 2
+        val file = passWithTranslations()
+
+        val scan = ContentPassReader({ ByteArrayInputStream(file) }, languages = { listOf("hu-HU") },
+            ioContext = StandardTestDispatcher(testScheduler)).read(uri)
+
+        assertThat((scan as PassScan.Found).details.label).isEqualTo("Kártya")
+    }
+
+    @Test
+    @Config(qualifiers = "hu-rHU")
+    fun theAppsReader_readsInThePhonesLanguages() = runBlocking { // the injected constructor, as Hilt builds it
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        shadowOf(context.contentResolver).registerInputStream(uri, ByteArrayInputStream(passWithTranslations()))
+
+        val scan = ContentPassReader(context).read(uri)
+
+        assertThat((scan as PassScan.Found).details.label).isEqualTo("Kártya")
+    }
+
+    private fun passWithTranslations() = aPassFile(
+        """{"barcode":{"format":"PKBarcodeFormatQR","message":"1"},"description":"DESC"}""",
+        after = listOf(
+            "en.lproj/pass.strings" to """"DESC" = "Card";""".toByteArray(),
+            "hu.lproj/pass.strings" to """"DESC" = "Kártya";""".toByteArray(),
+        ),
+    )
 
     @Test
     fun aFileThatIsNotAPass_isNotAPass() = runTest {

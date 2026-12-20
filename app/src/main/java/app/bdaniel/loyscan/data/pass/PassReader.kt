@@ -2,6 +2,7 @@ package app.bdaniel.loyscan.data.pass
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.os.LocaleListCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -36,12 +37,18 @@ internal val PASS_READ_TIMEOUT = 30.seconds
  */
 class ContentPassReader(
     private val open: suspend (Uri) -> InputStream?,
+    /** The phone's languages, most preferred first, as BCP 47 tags: the pass's texts are read in them (#22 slice 2). */
+    private val languages: () -> List<String>,
     ioContext: CoroutineContext = Dispatchers.IO,
     private val timeout: Duration = PASS_READ_TIMEOUT,
 ) : PassReader {
 
     @Inject
-    constructor(@ApplicationContext context: Context) : this({ uri -> context.contentResolver.openInputStream(uri) })
+    constructor(@ApplicationContext context: Context) : this(
+        open = { uri -> context.contentResolver.openInputStream(uri) },
+        // The phone's own list: LoyScan sets no language of its own, and has only English and Hungarian texts.
+        languages = { LocaleListCompat.getDefault().toLanguageTags().split(',').filter(String::isNotEmpty) },
+    )
 
     private val readScope = CoroutineScope(SupervisorJob() + ioContext)
 
@@ -59,7 +66,7 @@ class ContentPassReader(
     }
 
     private suspend fun readNow(uri: Uri): PassScan = try {
-        open(uri)?.use(::readPass) ?: PassScan.Unreadable
+        open(uri)?.use { readPass(it, languages()) } ?: PassScan.Unreadable
     } catch (e: CancellationException) {
         throw e
     } catch (e: IOException) { // missing, or the provider failed while it was read

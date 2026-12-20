@@ -30,7 +30,7 @@ own, so it doesn't go through `ArchiveManifest`.
 ## Decision
 - A pass's barcode opens the store picker holding it as a scan; nothing is saved without the card form. The issuer's
   name, colour and logo only pre-fill "Other card"'s new-store form, and the pass's `description` is the card's label
-  (later slices).
+  (later slices; slice 2 below).
 - `readPass` in `app/src/main/java/app/bdaniel/loyscan/data/pass/WalletPass.kt` takes the first of `barcodes`, then
   `barcode`, whose `format` is `PKBarcodeFormatQR`, `PDF417`, `Aztec` or `Code128` (LoyScan's `QR_CODE`, `PDF_417`,
   `AZTEC`, `CODE_128`) and whose `message` isn't blank or longer than 4,296 characters (a version 40 QR code's
@@ -60,3 +60,23 @@ own, so it doesn't go through `ArchiveManifest`.
 - A pass whose only barcode is in another format (none exist in PassKit today) says it has no barcode, with "Enter the
   number by hand".
 - Duplicates are possible, as with a repeated scan.
+
+## Slice 2: name, colour and label (amended 2026-12-20)
+The owner settled these in a grilling session on 2026-12-19 and in the slice's plan review.
+- **Localised texts.** `organizationName` and `description` are looked up as keys in the pass's
+  `<lang>.lproj/pass.strings` (`parsePassStrings` in `app/src/main/java/app/bdaniel/loyscan/data/pass/PassStrings.kt`;
+  `Translations` in `WalletPass.kt`). Options: the phone's language list (chosen), LoyScan's own UI language (English or
+  Hungarian only), the first language only. For each language the full tag, then the bare language; the first language
+  whose file has the key wins (chosen over "the first matching file only": a translation shows whenever one exists for
+  any of the phone's languages). Both texts, not only `description`, since Apple treats every pass text as a key; a
+  name left as written would show a key such as `ORG_NAME`. A file over 1 MiB is ignored.
+- **Colour.** `backgroundColor` `rgb(r, g, b)` maps to the custom-store colour nearest in CIE76 ΔE (Lab), chosen over
+  RGB distance: on the dark, muted brand colours passes mostly use, Lab is closer to what the eye sees (`rgb(20, 40,
+  100)` goes to blue, where RGB distance picks grey). Known odd picks: pure blue `rgb(0, 0, 255)` lands on purple and
+  saddle-brown `rgb(139, 69, 19)` on red; the user can pick another colour on the form. Worked out on 2026-12-19
+  outside the app (sRGB to Lab, D65).
+- **Caps by cutting.** The name is cut to 100 UTF-16 units and the label to 500, never splitting a character, rather
+  than dropped as an over-long barcode message is: the user sees and edits them.
+- **Carried on the no-barcode path too** ("Enter the number by hand"), chosen over carrying them only with a barcode.
+- **Not a change for Back.** A form that still holds exactly what the pass gave isn't a change (#209), as a routed scan
+  isn't; chosen over asking "Discard?" on every untouched import.

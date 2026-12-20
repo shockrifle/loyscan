@@ -19,6 +19,19 @@ class WalletPassTest {
 
     private fun found(content: String, format: BarcodeFormat) = PassScan.Found(ScannedBarcode(content, format))
 
+    /** The details of a pass with [fields] (JSON members) beside a Code 128 barcode, read for [languages]. */
+    private fun detailsOf(
+        fields: String,
+        languages: List<String> = emptyList(),
+        strings: List<Pair<String, ByteArray>> = emptyList(),
+    ): PassDetails {
+        val passJson = """{"barcode":{"format":"PKBarcodeFormatCode128","message":"1"},$fields}"""
+        return (readPass(ByteArrayInputStream(aPassFile(passJson, after = strings)), languages) as PassScan.Found).details
+    }
+
+    private fun stringsFile(language: String, vararg entries: Pair<String, String>) =
+        "$language.lproj/pass.strings" to entries.joinToString("\n") { (key, value) -> """"$key" = "$value";""" }.toByteArray()
+
     @Test
     fun theFirstBarcode_isTheScan() {
         val scan = readJson(
@@ -99,10 +112,10 @@ class WalletPassTest {
 
     @Test
     fun aPassWithoutAUsableBarcode_hasNone() {
-        assertThat(readJson("""{"description":"Example pass"}""")).isEqualTo(PassScan.NoBarcode)
+        assertThat(readJson("""{"serialNumber":"Example"}""")).isEqualTo(PassScan.NoBarcode())
         assertThat(readJson("""{"barcodes":[],"barcode":{"format":"PKBarcodeFormatQR","message":""}}"""))
-            .isEqualTo(PassScan.NoBarcode)
-        assertThat(readJson("""{"barcodes":"none","barcode":7}""")).isEqualTo(PassScan.NoBarcode)
+            .isEqualTo(PassScan.NoBarcode())
+        assertThat(readJson("""{"barcodes":"none","barcode":7}""")).isEqualTo(PassScan.NoBarcode())
     }
 
     @Test
@@ -122,6 +135,132 @@ class WalletPassTest {
         val scan = readJson("\uFEFF" + """{"barcodes":[{"format":"PKBarcodeFormatQR","message":"888"}]}""")
 
         assertThat(scan).isEqualTo(found("888", BarcodeFormat.QR_CODE))
+    }
+
+    @Test
+    fun theNameColourAndLabel_areRead_asWritten() { // #22 slice 2
+        val details = detailsOf(""""organizationName":"Example Market","backgroundColor":"rgb(30, 90, 168)","description":"Rewards card"""")
+
+        assertThat(details).isEqualTo(PassDetails(name = "Example Market", color = "#1E5AA8", label = "Rewards card"))
+    }
+
+    @Test
+    fun aPassWithoutThem_hasNoDetails() {
+        assertThat(detailsOf(""""serialNumber":"7"""")).isEqualTo(PassDetails())
+    }
+
+    @Test
+    fun theTexts_areTrimmed_andABlankOneIsAbsent() {
+        val details = detailsOf(""""organizationName":"  Example  ","description":"   """")
+
+        assertThat(details.name).isEqualTo("Example")
+        assertThat(details.label).isNull()
+    }
+
+    @Test
+    fun theName_isCutTo100Characters_andTheLabelTo500() {
+        val details = detailsOf(""""organizationName":"${"n".repeat(101)}","description":"${"d".repeat(501)}"""")
+
+        assertThat(details.name).isEqualTo("n".repeat(100))
+        assertThat(details.label).isEqualTo("d".repeat(500))
+    }
+
+    @Test
+    fun aCut_doesNotSplitACharacterInTwo() { // an emoji is two UTF-16 units
+        val details = detailsOf(""""organizationName":"${"n".repeat(99)}\uD83D\uDE00tail"""")
+
+        assertThat(details.name).isEqualTo("n".repeat(99))
+    }
+
+    @Test
+    fun aRgbBackgroundColour_isItsHex_andAnythingElseIsAbsent() {
+        fun colourOf(value: String?) =
+            detailsOf(value?.let { """"backgroundColor":"$it"""" } ?: """"serialNumber":"7"""").color
+
+        assertThat(colourOf("rgb(30, 90, 168)")).isEqualTo("#1E5AA8")
+        assertThat(colourOf("rgb(198,40,40)")).isEqualTo("#C62828")
+        assertThat(colourOf(" rgb( 0 , 0 , 0 ) ")).isEqualTo("#000000")
+        assertThat(colourOf("rgb(300,0,0)")).isNull()
+        assertThat(colourOf("#1E5AA8")).isNull()
+        assertThat(colourOf("rgba(1,2,3,0.5)")).isNull()
+        assertThat(colourOf("rgb(1,2)")).isNull()
+        assertThat(colourOf(null)).isNull()
+    }
+
+    @Test
+    fun theTexts_areLookedUpInThePhonesLanguage() { // the issue's example
+        val hu = stringsFile("hu", "DESC" to "Törzsvásárlói kártya", "ORG" to "Példa Bolt")
+
+        val inHungarian = detailsOf(""""organizationName":"ORG","description":"DESC"""", listOf("hu-HU"), listOf(hu))
+        val inGerman = detailsOf(""""organizationName":"ORG","description":"DESC"""", listOf("de"), listOf(hu))
+
+        assertThat(inHungarian.label).isEqualTo("Törzsvásárlói kártya")
+        assertThat(inHungarian.name).isEqualTo("Példa Bolt")
+        assertThat(inGerman.label).isEqualTo("DESC")
+        assertThat(inGerman.name).isEqualTo("ORG")
+    }
+
+    @Test
+    fun aKeyNoFileHas_isTheTextAsWritten() {
+        val details = detailsOf(""""description":"Rewards"""", listOf("hu"), listOf(stringsFile("hu", "DESC" to "Kártya")))
+
+        assertThat(details.label).isEqualTo("Rewards")
+    }
+
+    @Test
+    fun aFullTag_winsOverItsBareLanguage() {
+        val strings = listOf(stringsFile("pt", "DESC" to "Cartão (pt)"), stringsFile("pt-BR", "DESC" to "Cartão (BR)"))
+
+        assertThat(detailsOf(""""description":"DESC"""", listOf("pt-BR"), strings).label).isEqualTo("Cartão (BR)")
+        assertThat(detailsOf(""""description":"DESC"""", listOf("pt-PT"), strings).label).isEqualTo("Cartão (pt)")
+    }
+
+    @Test
+    fun thePhonesLanguages_areTriedInOrder_untilAFileHasTheKey() { // the owner's choice: the first file with the key
+        val strings = listOf(stringsFile("de", "OTHER" to "x"), stringsFile("hu", "DESC" to "Kártya"), stringsFile("en", "DESC" to "Card"))
+
+        assertThat(detailsOf(""""description":"DESC"""", listOf("de", "hu", "en"), strings).label).isEqualTo("Kártya")
+        assertThat(detailsOf(""""description":"DESC"""", listOf("en", "hu"), strings).label).isEqualTo("Card")
+    }
+
+    @Test
+    fun aFolderName_matchesIgnoringCase_withAnUnderscoreForTheHyphen() {
+        val strings = listOf(stringsFile("PT_br", "DESC" to "Cartão"))
+
+        assertThat(detailsOf(""""description":"DESC"""", listOf("pt-BR"), strings).label).isEqualTo("Cartão")
+    }
+
+    @Test
+    fun aTranslation_isTrimmedCutAndBlankAbsent_too() {
+        val strings = listOf(stringsFile("hu", "ORG" to "  Bolt  ", "DESC" to "  ", "LONG" to "x".repeat(600)))
+
+        val details = detailsOf(""""organizationName":"ORG","description":"DESC"""", listOf("hu"), strings)
+        val long = detailsOf(""""description":"LONG"""", listOf("hu"), strings)
+
+        assertThat(details.name).isEqualTo("Bolt")
+        assertThat(details.label).isNull()
+        assertThat(long.label).isEqualTo("x".repeat(500))
+    }
+
+    @Test
+    fun aStringsFileOver1MiB_isIgnored_andThePassStillRead() {
+        val big = "hu.lproj/pass.strings" to (""""DESC" = "Kártya";""" + " ".repeat(1_048_576)).toByteArray()
+
+        assertThat(detailsOf(""""description":"DESC"""", listOf("hu"), listOf(big)).label).isEqualTo("DESC")
+    }
+
+    @Test
+    fun aStringsFileInADeeperFolder_isNotThePasses() {
+        val nested = "x/hu.lproj/pass.strings" to """"DESC" = "Kártya";""".toByteArray()
+
+        assertThat(detailsOf(""""description":"DESC"""", listOf("hu"), listOf(nested)).label).isEqualTo("DESC")
+    }
+
+    @Test
+    fun aPassWithoutAUsableBarcode_stillHasItsDetails() {
+        val scan = readJson("""{"organizationName":"Example","backgroundColor":"rgb(198,40,40)","description":"Rewards"}""")
+
+        assertThat(scan).isEqualTo(PassScan.NoBarcode(PassDetails("Example", "#C62828", "Rewards")))
     }
 
     @Test
@@ -169,7 +308,7 @@ class WalletPassTest {
     @Test
     fun aPassJsonOf1MiB_isRead_butOneByteMoreIsNotAPass() {
         fun passJsonOf(size: Int): String {
-            val head = """{"barcode":{"format":"PKBarcodeFormatQR","message":"9"},"description":""""
+            val head = """{"barcode":{"format":"PKBarcodeFormatQR","message":"9"},"serialNumber":""""
             val tail = "\"}"
             return head + "x".repeat(size - head.length - tail.length) + tail
         }

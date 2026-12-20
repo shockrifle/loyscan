@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-20 · A pass's name, colour and label are read, localised through its `pass.strings` to the phone's languages; slice 2's decisions recorded · [[2026-12-19-wallet-pass-import]], [[tdd]] · #22
 - 2026-12-19 · A pass's barcode message over 4,296 characters isn't usable (review of #22) · [[wallet-pass-import]], [[2026-12-19-wallet-pass-import]] · #22
 - 2026-12-19 · A Wallet pass opened with or shared to LoyScan (`VIEW`/`SEND` of `application/vnd.apple.pkpass`) opens the store picker holding its barcode; slice 1 of #22 · [[wallet-pass-import]], [[add-card]], [[android-app]], [[architecture]], [[features/_index|features]], [[index]] · #22
 - 2026-12-19 · The shared picture screen's layout and directions are shared (`SharedFileScreen`, `SharedFileDirections`); a pass has its own route, ViewModel and screen with English and Hungarian texts; `FakePassReader` added to the pass row · [[tdd]] · #22

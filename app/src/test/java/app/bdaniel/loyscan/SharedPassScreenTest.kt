@@ -63,7 +63,7 @@ class SharedPassScreenTest {
 
     @Test
     fun aPassWithoutAUsableBarcode_saysSo_andOffersToEnterTheNumberByHand() {
-        assertProblemSaid(PassScan.NoBarcode, "This pass has no barcode LoyScan can show. You can enter the number from the card by hand.")
+        assertProblemSaid(PassScan.NoBarcode(), "This pass has no barcode LoyScan can show. You can enter the number from the card by hand.")
     }
 
     @Test
@@ -111,7 +111,7 @@ class SharedPassScreenTest {
     @Config(qualifiers = "+hu")
     fun inHungarian_aPassWithoutAUsableBarcode_saysSo() {
         assertSaidInHungarian(
-            PassScan.NoBarcode,
+            PassScan.NoBarcode(),
             "Ebben a Wallet-kártyában nincs olyan vonalkód, amit a LoyScan meg tud jeleníteni. A kártyán lévő számot kézzel is beírhatod.",
         )
     }
