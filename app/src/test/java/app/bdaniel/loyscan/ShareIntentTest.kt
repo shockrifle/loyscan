@@ -166,12 +166,43 @@ class ShareIntentTest {
     }
 
     @Test
-    fun anOctetStreamFile_orAPassBundle_doesNotResolveToLoyScan() { // #22: by type only; bundles are a later slice
-        for (type in listOf("application/octet-stream", "application/vnd.apple.pkpasses")) {
-            assertThat(resolves(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(PASS), type))).isFalse()
-            assertThat(resolves(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, Uri.parse(PASS))))
-                .isFalse()
+    fun anOctetStreamFile_doesNotResolveToLoyScan() { // #22: by type only
+        assertThat(resolves(viewPass(type = "application/octet-stream"))).isFalse()
+        assertThat(resolves(sendPass(type = "application/octet-stream"))).isFalse()
+    }
+
+    @Test
+    fun openingOrSharingAPassBundle_resolvesToTheShareActivity_only() { // #22 slice 4
+        for (intent in listOf(viewPass(type = BUNDLE_TYPE), sendPass(type = BUNDLE_TYPE))) {
+            assertThat(resolves(intent)).isTrue()
+            assertThat(resolves(intent, MainActivity::class.java.name)).isFalse()
+            assertThat(resolves(intent, SHARE_AS_STORE_LOGO)).isFalse()
         }
+    }
+
+    @Test
+    fun anOpenedOrSharedBundle_isItsUri_butNotAtAFileUri_norFromRecents() { // #22 slice 4, as a single pass
+        val file = Uri.parse("file:///data/data/app.bdaniel.loyscan/databases/loyscan.db")
+
+        assertThat(viewPass(type = BUNDLE_TYPE).sharedPass()).isEqualTo(Uri.parse(PASS))
+        assertThat(sendPass(type = BUNDLE_TYPE).sharedPass()).isEqualTo(Uri.parse(PASS))
+        assertThat(Intent(Intent.ACTION_VIEW).setDataAndType(file, BUNDLE_TYPE).sharedPass()).isNull()
+        assertThat(Intent(Intent.ACTION_SEND).setType(BUNDLE_TYPE).putExtra(Intent.EXTRA_STREAM, file).sharedPass()).isNull()
+        assertThat(viewPass(type = BUNDLE_TYPE).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY).sharedPass()).isNull()
+        assertThat(sendPass(type = BUNDLE_TYPE).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY).sharedPass()).isNull()
+        assertThat(sendPass(type = BUNDLE_TYPE).sharedPicture()).isNull()
+    }
+
+    @Test
+    fun aSharedBundleForwardedToALoyScanOfItsOwn_isTheSameBundle_withTheReadGrantPassedOn() { // #22 slice 4, as #83
+        val started = mutableListOf<Intent>()
+
+        sendPass(type = BUNDLE_TYPE).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).forwardToATaskOfItsOwn(context, start = started::add)
+
+        val forwarded = started.single()
+        assertThat(forwarded.component?.className).isEqualTo(ShareActivity::class.java.name)
+        assertThat(forwarded.sharedPass()).isEqualTo(Uri.parse(PASS))
+        assertThat(forwarded.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION).isNotEqualTo(0)
     }
 
     @Test
@@ -220,9 +251,9 @@ class ShareIntentTest {
         assertThat(forwarded.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION).isNotEqualTo(0)
     }
 
-    private fun viewPass() = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(PASS), PASS_TYPE)
+    private fun viewPass(type: String = PASS_TYPE) = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(PASS), type)
 
-    private fun sendPass() = Intent(Intent.ACTION_SEND).setType(PASS_TYPE).putExtra(Intent.EXTRA_STREAM, Uri.parse(PASS))
+    private fun sendPass(type: String = PASS_TYPE) = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, Uri.parse(PASS))
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
 
@@ -241,3 +272,4 @@ class ShareIntentTest {
 private const val PICTURE = "content://media/picker/0/42"
 private const val PASS = "content://downloads/my_downloads/7"
 private const val PASS_TYPE = "application/vnd.apple.pkpass"
+private const val BUNDLE_TYPE = "application/vnd.apple.pkpasses"

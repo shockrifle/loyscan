@@ -30,7 +30,7 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
   network access.
 - `MainActivity` (the launcher's and the widget's) and `ShareActivity`, a subclass of it, both have the default
   `standard` launch mode. `ShareActivity` takes `ACTION_SEND` for `image/*` (Share → LoyScan, and the "Set as store
-  logo" alias of it) and `ACTION_VIEW` and `ACTION_SEND` for `application/vnd.apple.pkpass` (a Wallet pass, not on the
+  logo" alias of it) and `ACTION_VIEW` and `ACTION_SEND` for `application/vnd.apple.pkpass` and `application/vnd.apple.pkpasses` (a Wallet pass or a bundle of them, not on the
   alias; [[wallet-pass-import]], #22), with no task affinity and `documentLaunchMode="always"`, so every share runs in a task the
   launcher and the widget never reach ([[add-card]], [[2026-11-03-share-in-standard-launch-mode]],
   [[2026-11-25-launcher-stacked-on-a-share-task]], #77, #83, #189).

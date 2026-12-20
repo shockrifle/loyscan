@@ -1,30 +1,34 @@
 # Wallet pass import
 
-An Apple Wallet pass (`.pkpass`) opened with LoyScan, or shared to it, starts adding a card. LoyScan says "Reading the
+An Apple Wallet pass (`.pkpass`) opened with LoyScan, or shared to it, starts adding a card; a bundle of passes
+(`.pkpasses`) lists them first (slice 4). LoyScan says "Reading the
 pass…", reads the pass's barcode, and opens the store picker holding it as a scan, as a shared picture does
 ([[add-card]] → Share → LoyScan). The user picks a store, or "Other card", and saves the card on the card form. Issue
-[#22](https://github.com/shockrifle/loyscan/issues/22), built in slices; slice 1 (this page) landed 2026-12-19. The
+[#22](https://github.com/shockrifle/loyscan/issues/22), built in four slices from 2026-12-19 to 2026-12-20. The
 choices and why: [[2026-12-19-wallet-pass-import]].
 
 **Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `app/src/main/AndroidManifest.xml`: two filters on `ShareActivity` (not on the "Set as store logo" alias), `VIEW`
-  and `SEND` of `application/vnd.apple.pkpass`.
+  and `SEND` of `application/vnd.apple.pkpass` and `application/vnd.apple.pkpasses` (a bundle, slice 4).
 - `MainActivity.kt`: `Intent.sharedPass()` and the `sharedPasses` channel (`onCreate`; `onNewIntent` passes a pass on
   to a task of its own with `forwardToATaskOfItsOwn`, as a picture, #83); `AppNavigation` opens it.
-- `data/pass/WalletPass.kt`: `readPassFile` (`readPass` until slice 3), `PassScan`, the caps. `data/pass/PassReader.kt`: `PassReader`,
+- `data/pass/WalletPass.kt`: `readPassFile` (`readPass` until slice 3), `PassScan` (a bundle's `PassScan.Bundle` of
+  `BundledPass`es, slice 4), the caps. `data/pass/PassReader.kt`: `PassReader`,
   `ContentPassReader` (bound in `di/PassReaderModule.kt`).
 - `SharedPassScreen.kt`, `SharedPassViewModel.kt`; route `SharedPass(uri)`, `openSharedPass` and `sharedPassDirections`
   in `Navigation.kt`. The layout is the shared picture's (`SharedFileScreen`); `SharedPassDirections` also hands on the
   pass's `PassDetails`, which the store picker holds as `passName`, `passColor` and `passLabel` (slice 2) and
-  `passLogo` (slice 3); "Other card" hands them on to `CustomStore`, a picked store only the label.
+  `passLogo` (slice 3); "Other card" hands them on to `CustomStore`, a picked store only the label. A bundle's list is
+  on the same screen (`PassBundleList`, in the shared `SharedFileScaffold`), and `toBundledPass` opens the picker for
+  a pass picked from it.
 
 ## Behaviour
 
 - **What reaches LoyScan.** Opening a file of type `application/vnd.apple.pkpass` (`VIEW`; its data, with or without
   a type in the intent) or sharing one (`SEND`; its stream). Only a `content://` URI is taken, and an intent reopened
-  from recents or a recreated activity doesn't start the flow again. `application/octet-stream` and `.pkpasses`
-  bundles don't reach LoyScan. Tests: `ShareIntentTest.openingOrSharingAPass_resolvesToTheShareActivity_only`,
-  `anOctetStreamFile_orAPassBundle_doesNotResolveToLoyScan`, `anOpenedPass_isItsData_withOrWithoutAType`,
+  from recents or a recreated activity doesn't start the flow again. A bundle (`application/vnd.apple.pkpasses`) reaches
+  it the same ways (slice 4, below); `application/octet-stream` doesn't. Tests:
+  `ShareIntentTest.openingOrSharingAPass_resolvesToTheShareActivity_only`, `anOctetStreamFile_doesNotResolveToLoyScan`, `anOpenedPass_isItsData_withOrWithoutAType`,
   `aSharedPass_isItsStream`, `aPassIsNoPicture_andAPictureIsNoPass`, `aPassAtAFileUri_isNoPass`,
   `aPassReopenedFromRecents_isNoPass`, `anOpenedPassForwardedToALoyScanOfItsOwn_isTheSamePass_withTheReadGrantPassedOn`;
   `ShareToLoyScanTest.aPassReachingTheOpenLoyScan_keepsItsForm_andOpensInALoyScanOfItsOwn`,
@@ -114,6 +118,35 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   `aFailedCreate_deletesItsCopy_andKeepsThePassesLogo_forTheNextTry`);
   `ShareToLoyScanTest.aPassesLogo_isTheNewStoresLogo_afterOtherCardAndCreate_andThePassKeepsItsOwn`,
   `aPickedStore_keepsItsOwnLogo_afterAPassWithALogo`.
+- **Bundles** (slice 4, [[2026-12-19-wallet-pass-import]] → Slice 4). The reader tells a bundle from a pass by what
+  it holds, not by its type: a file without a top-level `pass.json` whose top-level `*.pkpass` entries (any letter
+  case) are passes. Each is read by the rules above, one level deep (`BundleEntry`); entries that aren't passes, a
+  bundle inside it and other entries are skipped; its first 20 passes (`MAX_BUNDLED_PASSES`) count. The whole bundle
+  shares the file caps (10 MiB, 10 MiB inflated, every entry drained through the count) and the 30 s, and any failure
+  of its own file makes it "not a pass"; at most 10 MiB of logos (`MAX_BUNDLE_LOGO_BYTES`) are kept while it is read.
+  Each listed pass's logo is stored as a single pass's. A bundle of one is that pass all the way; one of none is "not a
+  pass". Two or more are listed on the pass screen: name over description, one alone, or "Pass N" ("Wallet-kártya N").
+  A tapped one opens the store picker above the list (`toBundledPass`), with its barcode or for a number typed by hand,
+  and its details as a single pass's, so Back returns to the list. The list is kept in the saved state as one string
+  list a field (`bundle.contents`, …), not read again. Tests: `data/pass/WalletPassTest` (`aBundle_isItsPasses_inTheZipsOrder`,
+  `onlyTopLevelPkpassEntriesThatArePasses_areABundlesPasses_inAnyLetterCase`,
+  `aBundle_listsItsFirst20Passes_countingOnlyPasses`, `aBundleOfOnePass_isThatPass_withItsLogos`,
+  `aBundleWithoutAPass_isNotAPass`, `aBundlesLogos_keptPast10MiB_areDropped_andThePassStillListed`,
+  `aBundlesPasses_inflatingPast10MiBTogether_isNotAPass_thoughEachIsUnderItsCaps`,
+  `aBundledEntryWithATailInflatingPast10MiB_isNotAPass`, `aBundleCutOffInsideAPass_isNotAPass`,
+  `aBundleOver10MiB_isNotAPass_evenWhenItsLastPassCrossesTheCap`, …); `data/pass/ContentPassReaderTest`
+  (`eachOfABundlesPasses_getsItsOwnLogo`, `aBundleWhosePassesTakeOver30SecondsTogether_isTimedOut`);
+  `SharedPassViewModelTest` (`afterProcessDeath_aBundlesPassesAreKept_andTheBundleIsNotReadAgain`,
+  `aBundleOf20PassesAtTheirCaps_savesUnder256KiB`); `SharedPassScreenTest`
+  (`aBundle_listsItsPasses_nameOverDescription_oneAlone_orPassN`, `tappingABundledPass_handsItOn_withABarcodeOrWithout`,
+  `inHungarian_aBundlesList_isTranslated`, `atFontScale2_onANarrowScreen_theLongestBundledPassesFit`);
+  `AddCardDirectionsTest.aBundledPass_opensThePickerAboveTheBundlesList_withItsScanOrByHand_andBackReturnsToTheList`;
+  `ShareIntentTest` (`openingOrSharingAPassBundle_resolvesToTheShareActivity_only`,
+  `anOpenedOrSharedBundle_isItsUri_butNotAtAFileUri_norFromRecents`,
+  `aSharedBundleForwardedToALoyScanOfItsOwn_isTheSameBundle_withTheReadGrantPassedOn`); `ShareToLoyScanTest`
+  (`aBundle_listsItsPasses_theTappedOneOpensThePicker_andBackReturnsToTheList_thenTheCards`,
+  `aBundle_afterTheActivityIsRecreated_onItsListOrItsPicker_keepsBoth_andIsNotReadAgain`,
+  `aBundleOfOnePass_opensStraightOnThePicker_andBackReturnsToTheCards`).
 - **Language.** Every text is in English and Hungarian ("Wallet-kártya" for a pass): `SharedPassScreenTest.inHungarian_…`.
 - **Privacy.** The pass is read once from the URI granted with it, held in memory while it is read, and not copied or
   sent; only its barcode, its issuer's name, its colour, its description (with their translations) and its logo are
@@ -123,6 +156,5 @@ choices and why: [[2026-12-19-wallet-pass-import]].
 
 ## Not implemented
 
-- `.pkpasses` bundles: the last slice of #22.
-- Whether real mail, browser and file apps hand passes over with the `application/vnd.apple.pkpass` type hasn't been
-  checked on a phone.
+- Whether real mail, browser and file apps hand passes and bundles over with the `application/vnd.apple.pkpass` and
+  `application/vnd.apple.pkpasses` types hasn't been checked on a phone.

@@ -308,16 +308,20 @@ internal fun Intent.sharedPicture(): Uri? {
 /** A Wallet pass's type (#22), as the manifest's filters name it. */
 internal const val PASS_TYPE = "application/vnd.apple.pkpass"
 
+/** A bundle of Wallet passes' type (#22 slice 4), as the manifest's filters name it. */
+internal const val PASS_BUNDLE_TYPE = "application/vnd.apple.pkpasses"
+
 /**
- * The Wallet pass opened with or shared to LoyScan (#22): a `VIEW`'s data, with or without a type (the manifest's filter
- * has matched it already, and a sender may give the URI alone), or a `SEND`'s stream of [PASS_TYPE]. As for a picture,
- * only a `content://` URI, and not an intent reopened from recents.
+ * The Wallet pass, or bundle of passes, opened with or shared to LoyScan (#22): a `VIEW`'s data, with or without a type
+ * (the manifest's filter has matched it already, and a sender may give the URI alone), or a `SEND`'s stream of
+ * [PASS_TYPE] or [PASS_BUNDLE_TYPE]. As for a picture, only a `content://` URI, and not an intent reopened from recents.
+ * Which of the two it is, the reader tells by what the file holds.
  */
 internal fun Intent.sharedPass(): Uri? {
     if (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     val uri = when {
         action == Intent.ACTION_VIEW -> data
-        action == Intent.ACTION_SEND && type == PASS_TYPE -> IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)
+        action == Intent.ACTION_SEND && (type == PASS_TYPE || type == PASS_BUNDLE_TYPE) -> IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)
         else -> null
     }
     return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }

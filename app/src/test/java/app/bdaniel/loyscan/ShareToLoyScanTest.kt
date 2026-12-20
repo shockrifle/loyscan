@@ -32,7 +32,9 @@ import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
 import app.bdaniel.loyscan.testing.FakePictureReader
 import app.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
+import app.bdaniel.loyscan.testing.aBundle
 import app.bdaniel.loyscan.testing.aPassFile
+import app.bdaniel.loyscan.testing.aPassOf
 import app.bdaniel.loyscan.testing.aStoreEntity
 import app.bdaniel.loyscan.testing.pickStore
 import app.bdaniel.loyscan.domain.cardnumber.CardNumberRule
@@ -284,6 +286,62 @@ class ShareToLoyScanTest {
     }
 
     @Test
+    fun aBundle_listsItsPasses_theTappedOneOpensThePicker_andBackReturnsToTheList_thenTheCards() { // #22 slice 4
+        scenario = ActivityScenario.launch(shareBundle())
+        waitForText("Second Shop")
+        composeRule.onNodeWithText("Gift card").assertExists()
+
+        composeRule.onNodeWithText("Second Shop").performClick()
+        waitForText("Choose store")
+        composeRule.pickStore("Test Store")
+        waitForText("Scanned · ${BarcodeFormat.QR_CODE.displayName}")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForText("Choose store")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForText("First Shop")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("My Cards")
+    }
+
+    @Test
+    fun aBundle_afterTheActivityIsRecreated_onItsListOrItsPicker_keepsBoth_andIsNotReadAgain() { // #22 slice 4
+        scenario = ActivityScenario.launch(shareBundle())
+        waitForText("Second Shop")
+
+        scenario!!.recreate()
+
+        // The resolver's stream is served once: a second read would find an empty file and say it isn't a pass.
+        waitForText("Second Shop")
+        composeRule.onNodeWithText("That file isn't a Wallet pass", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("First Shop").performClick()
+        waitForText("Choose store")
+
+        scenario!!.recreate()
+
+        waitForText("Choose store")
+        composeRule.pickStore("Test Store")
+        waitForText("Scanned · ${BarcodeFormat.CODE_128.displayName}")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForText("Choose store")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForText("Second Shop")
+    }
+
+    @Test
+    fun aBundleOfOnePass_opensStraightOnThePicker_andBackReturnsToTheCards() { // #22 slice 4
+        scenario = ActivityScenario.launch(shareBundle(aBundle("junk.pkpass" to "junk".toByteArray(), "a.pkpass" to aPassOf("12345674"))))
+        waitForText("Choose store")
+        composeRule.pickStore("Test Store")
+        waitForText("Scanned · ${BarcodeFormat.CODE_128.displayName}")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        waitForText("Choose store")
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("My Cards")
+    }
+
+    @Test
     fun aPassReachingTheOpenLoyScan_keepsItsForm_andOpensInALoyScanOfItsOwn() { // #22, as #83
         scenario = ActivityScenario.launch(openPass())
         waitForText("Choose store")
@@ -377,6 +435,21 @@ class ShareToLoyScanTest {
         return Intent(context, ShareActivity::class.java)
             .setAction(Intent.ACTION_VIEW)
             .setDataAndType(Uri.parse(PASS), "application/vnd.apple.pkpass")
+    }
+
+    /** A bundle of passes (#22 slice 4) shared to LoyScan, served by the content resolver: two passes by default. */
+    private fun shareBundle(
+        file: ByteArray = aBundle(
+            "a.pkpass" to aPassOf("12345674", """"organizationName":"First Shop","description":"Gift card""""),
+            "b.pkpass" to aPassFile("""{"barcode":{"format":"PKBarcodeFormatQR","message":"EX-2"},"organizationName":"Second Shop"}"""),
+        ),
+    ): Intent {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(context.contentResolver).registerInputStream(Uri.parse(PASS), ByteArrayInputStream(file))
+        return Intent(context, ShareActivity::class.java)
+            .setAction(Intent.ACTION_SEND)
+            .setType("application/vnd.apple.pkpasses")
+            .putExtra(Intent.EXTRA_STREAM, Uri.parse(PASS))
     }
 
     /**
