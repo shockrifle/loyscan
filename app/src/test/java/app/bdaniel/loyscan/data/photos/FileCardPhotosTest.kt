@@ -36,6 +36,9 @@ import java.util.Base64
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
+import java.io.DataOutputStream
+import java.util.zip.CRC32
+import java.util.zip.DeflaterOutputStream
 import java.util.zip.GZIPOutputStream
 
 /**
@@ -543,6 +546,58 @@ class FileCardPhotosTest {
     }
 
     @Test
+    fun storePassLogo_storesAWideLogoWhole_inTheMiddleOfATransparentSquare() = runTest { // #22 slice 3
+        val picture = aPicture(40, 20, "logo.png", Bitmap.CompressFormat.PNG).readBytes()
+
+        val logo = BitmapFactory.decodeFile(photos.file(photos.storePassLogo(picture)).path)
+
+        // The 40 × 20 picture sits in rows 10 to 29 of a 40 × 40 square; above and below it is clear.
+        assertThat(logo.width to logo.height).isEqualTo(40 to 40)
+        assertThat(Color.alpha(logo.getPixel(20, 5))).isEqualTo(0)
+        assertThat(logo.getPixel(5, 15).nearest()).isEqualTo(Color.RED)
+        assertThat(logo.getPixel(35, 15).nearest()).isEqualTo(Color.GREEN)
+        assertThat(logo.getPixel(5, 25).nearest()).isEqualTo(Color.BLUE)
+        assertThat(logo.getPixel(35, 25).nearest()).isEqualTo(Color.YELLOW)
+        assertThat(Color.alpha(logo.getPixel(20, 35))).isEqualTo(0)
+    }
+
+    @Test
+    fun storePassLogo_padsATallLogo_leftAndRight() = runTest { // #22 slice 3
+        val picture = aPicture(20, 40, "logo.png", Bitmap.CompressFormat.PNG).readBytes()
+
+        val logo = BitmapFactory.decodeFile(photos.file(photos.storePassLogo(picture)).path)
+
+        // The 20 × 40 picture sits in columns 10 to 29.
+        assertThat(logo.width to logo.height).isEqualTo(40 to 40)
+        assertThat(Color.alpha(logo.getPixel(5, 20))).isEqualTo(0)
+        assertThat(logo.getPixel(15, 5).nearest()).isEqualTo(Color.RED)
+        assertThat(logo.getPixel(25, 5).nearest()).isEqualTo(Color.GREEN)
+        assertThat(logo.getPixel(15, 35).nearest()).isEqualTo(Color.BLUE)
+        assertThat(logo.getPixel(25, 35).nearest()).isEqualTo(Color.YELLOW)
+        assertThat(Color.alpha(logo.getPixel(35, 20))).isEqualTo(0)
+    }
+
+    @Test
+    fun storePassLogo_ofALargePicture_decodesItSampledDown_notWhole() = runTest { // #22 slice 3: a pass's file is untrusted
+        // 2048 × 1024 of one-pixel black and white columns. Decoded sampled (every 4th column), it stays black or white;
+        // decoded whole and then scaled to 512, the columns would blend to grey.
+        val picture = aGreyPng(2048, 1024) { x -> if (x % 2 == 0) 0x00 else 0xFF }
+
+        val logo = BitmapFactory.decodeFile(photos.file(photos.storePassLogo(picture)).path)
+
+        assertThat(logo.width to logo.height).isEqualTo(512 to 512)
+        assertThat(Color.red(logo.getPixel(256, 256))).isAnyOf(0x00, 0xFF)
+        assertThat(Color.alpha(logo.getPixel(256, 64))).isEqualTo(0) // above the picture, in rows 128 to 383
+    }
+
+    @Test
+    fun storePassLogo_ofBytesThatAreNotAPicture_throws_andLeavesNoFile() = runTest { // #22 slice 3
+        assertThrows(IOException::class.java) { runBlocking { photos.storePassLogo(byteArrayOf(1, 2, 3)) } }
+
+        assertThat(directory.listFiles().orEmpty()).isEmpty()
+    }
+
+    @Test
     fun cropLogo_dropsThePicturesMetadata() = runTest { // #151, as for photos (#88)
         val picked = aPicture(40, 20).withExif(ExifInterface.TAG_GPS_LATITUDE to "47/1,30/1,0/1", ExifInterface.TAG_MAKE to "Maker")
 
@@ -921,6 +976,36 @@ class FileCardPhotosTest {
         return temporaryFolder.newFile(name).apply {
             outputStream().use { bitmap.compress(format, 100, it) }
         }
+    }
+
+    /**
+     * A [width]×[height] greyscale PNG written out by hand (8 bits, every row the same, [grey] of each column), so the
+     * test knows each pixel's value exactly.
+     */
+    private fun aGreyPng(width: Int, height: Int, grey: (x: Int) -> Int): ByteArray {
+        fun chunk(out: DataOutputStream, type: String, data: ByteArray) {
+            val crc = CRC32().apply { update(type.toByteArray()); update(data) }
+            out.writeInt(data.size)
+            out.write(type.toByteArray())
+            out.write(data)
+            out.writeInt(crc.value.toInt())
+        }
+        val header = ByteArrayOutputStream().also { bytes ->
+            DataOutputStream(bytes).apply { writeInt(width); writeInt(height); write(byteArrayOf(8, 0, 0, 0, 0)) }
+        }.toByteArray()
+        val rows = ByteArrayOutputStream().also { bytes ->
+            DeflaterOutputStream(bytes).use { deflated ->
+                val row = ByteArray(width + 1) { if (it == 0) 0 else grey(it - 1).toByte() } // filter "none", then the pixels
+                repeat(height) { deflated.write(row) }
+            }
+        }.toByteArray()
+        return ByteArrayOutputStream().also { bytes ->
+            val out = DataOutputStream(bytes)
+            out.write(byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 13, 10, 26, 10))
+            chunk(out, "IHDR", header)
+            chunk(out, "IDAT", rows)
+            chunk(out, "IEND", ByteArray(0))
+        }.toByteArray()
     }
 
     /** An SVG file holding [text], as a picker or a share hands one over. */

@@ -122,6 +122,18 @@ class FakeCardPhotos(vararg stored: String) : CardPhotos {
         }
     }
 
+    /** The pass logos stored so far, in order (#22 slice 3); one is named `pass-logo-1`, `pass-logo-2`… */
+    val passLogos = mutableListOf<ByteArray>()
+
+    /** Pass logos [storePassLogo] refuses, as bytes that aren't a picture: compared by content. */
+    val undecodable = mutableListOf<ByteArray>()
+
+    override suspend fun storePassLogo(picture: ByteArray): String {
+        if (undecodable.any { it.contentEquals(picture) }) throw java.io.IOException("Not a picture")
+        passLogos += picture
+        return "pass-logo-${passLogos.size}".also { stored += it }
+    }
+
     override suspend fun delete(names: Collection<String>) {
         stored -= names.toSet()
     }

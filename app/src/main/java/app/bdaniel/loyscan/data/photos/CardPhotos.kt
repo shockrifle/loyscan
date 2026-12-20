@@ -85,6 +85,14 @@ interface CardPhotos {
      */
     suspend fun storeLogo(picture: LogoPicture): String
 
+    /**
+     * Stores [picture], a Wallet pass's logo file (#22 slice 3), as a logo: whole in the middle of a transparent square,
+     * as a wide logo framed zoomed out in the logo crop, a PNG at most [MAX_LOGO_SIDE] a side, decoded sampled down, upright
+     * and without its metadata. Returns its name, in the photos' directory; no store names it until one is created from
+     * it, so the sweep takes it after a day otherwise. Throws if it isn't a picture; nothing is left behind then.
+     */
+    suspend fun storePassLogo(picture: ByteArray): String
+
     /** Deletes these photos. A name without a file, or one that isn't a photo's name, is skipped. */
     suspend fun delete(names: Collection<String>)
 
@@ -234,6 +242,12 @@ class FileCardPhotos(
     /** Stores the staged picture as a logo ([encodeStoreLogo]), as [crop] stores a photo: the staged file goes either way. */
     override suspend fun cropLogo(name: String, crop: PhotoCrop): String = encodeStaged(name) { staged, file ->
         encodeStoreLogo(staged, file, crop)
+    }
+
+    /** Copied in as a pick is (checked to be a picture), then encoded square ([encodeSquareLogo]); the copy goes either way. */
+    override suspend fun storePassLogo(picture: ByteArray): String {
+        val staged = copyIn("a pass's logo", open = { picture.inputStream() })
+        return encodeStaged(staged) { source, file -> encodeSquareLogo(source, file) }
     }
 
     /**
