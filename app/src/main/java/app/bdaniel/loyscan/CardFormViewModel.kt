@@ -183,7 +183,7 @@ class CardFormViewModel @Inject constructor(
      * The label field's text (#60): Compose state, so a keystroke reaches the field at once. [onLabelChange] writes it
      * and the saved key; an edit form seeds it once from the card, below.
      */
-    var label: String by mutableStateOf(savedStateHandle.get<String>(LABEL) ?: "")
+    var label: String by mutableStateOf(savedStateHandle.get<String>(LABEL) ?: route.passLabel.orEmpty())
         private set
 
     /** The note field's text (#60), as [label]. */
@@ -619,7 +619,9 @@ class CardFormViewModel @Inject constructor(
         progress: Progress,
     ): CardFormState {
         val editing = route.cardId != null
-        val label = inputs.text.label ?: original?.label.orEmpty()
+        // A new card opens with a Wallet pass's label (#22 slice 2), from the route.
+        val openingLabel = original?.label ?: route.passLabel.takeIf { !editing }
+        val label = inputs.text.label ?: openingLabel.orEmpty()
         val note = inputs.text.note ?: original?.note.orEmpty()
         val changedNumber = inputs.text.typedNumber
         val chosenFormat = inputs.text.chosenFormat
@@ -670,7 +672,7 @@ class CardFormViewModel @Inject constructor(
         val changed = store.id != (original?.store?.id ?: route.storeId) ||
             draft.number != opening.number || draft.scannedFormat != opening.scannedFormat ||
             draft.barcodeFormat != opening.barcodeFormat ||
-            label.trim() != original?.label.orEmpty().trim() || note.trim() != original?.note.orEmpty().trim() ||
+            label.trim() != openingLabel.orEmpty().trim() || note.trim() != original?.note.orEmpty().trim() ||
             frontPhoto != original?.frontPhotoPath || backPhoto != original?.backPhotoPath ||
             showPhotoOnList != (original?.frontPhotoPath != null && original.showPhotoOnList) ||
             showPhotoOnWidget != (original?.frontPhotoPath != null && original.showPhotoOnWidget)

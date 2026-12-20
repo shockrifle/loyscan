@@ -14,7 +14,8 @@ survive rotation and process death.
 
 1. **Save a snapshot of the opening values** in the `SavedStateHandle` when the form first loads, and compare with it.
 2. **Derive the opening values** from what the form already has: the route (a new card's store, scan or shared
-   barcode; a new store's defaults) or the repository (the edited card or store).
+   barcode; a new store's defaults) or the repository (the edited card or store). Amended 2026-12-20 (#22): a Wallet
+   pass's name, colour and label come in the route too, so they are opening values ([[wallet-pass-import]]).
 3. **Count any input that was touched** (the inputs are `null` until changed), without comparing values.
 
 ## Decision

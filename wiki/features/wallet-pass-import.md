@@ -50,13 +50,42 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   read. Tests: `SharedPassScreenTest`, `AddCardDirectionsTest.enterByHandOnAPass_replacesItWithThePickerForANumberTypedByHand`,
   `ShareToLoyScanTest.aFileThatIsNotAPass_saysSo_andTheNumberCanBeTypedForAPickedStore`, `data/pass/WalletPassTest`
   (the `…_isNotAPass` tests, `aReadFailingMidway_isAnIOException_notANotAPass`), `data/pass/ContentPassReaderTest`.
+- **Name, colour and label** (slice 2, 2026-12-20; [[2026-12-19-wallet-pass-import]] → Slice 2). `readPass` also returns
+  `PassDetails`: `organizationName` and `description`, each looked up as a key in the pass's
+  `<lang>.lproj/pass.strings` (`parsePassStrings`, UTF-8 or UTF-16) for the phone's languages (`LocaleListCompat`, not
+  LoyScan's own; per language the full tag, then the bare language; the first language whose file has the key), else
+  as written; trimmed, blank as none, cut to 100 and 500 UTF-16 units without splitting a character; and
+  `backgroundColor` `rgb(r, g, b)` as `#RRGGBB`. They travel with the barcode, and with "Enter the number by hand" after
+  a pass without one (not after a file that gave no pass): `StorePicker.passName`/`passColor`/`passLabel`, then
+  `CustomStore`'s same three, and `CardForm.passLabel` (not `label`, which is the form's own saved-state key). "Other
+  card" opens the new-store form with the name and the custom-store colour nearest the pass's in Lab
+  (`CustomStoreViewModel.nearestColor`, over `lab` in `ui/LogoTreatments.kt`); a picked or suggested store keeps its
+  own. The card form opens with the label whichever way the store was reached. Untouched, these are the forms' opening
+  values, so Back doesn't ask ([[2026-11-26-unsaved-changes-on-back]]). Tests: `data/pass/PassStringsTest`;
+  `data/pass/WalletPassTest` (`theNameColourAndLabel_areRead_asWritten`, `theTexts_areLookedUpInThePhonesLanguage`,
+  `thePhonesLanguages_areTriedInOrder_untilAFileHasTheKey`, `aFullTag_winsOverItsBareLanguage`,
+  `theName_isCutTo100Characters_andTheLabelTo500`, `aCut_doesNotSplitACharacterInTwo`,
+  `aRgbBackgroundColour_isItsHex_andAnythingElseIsAbsent`, `aPassWithoutAUsableBarcode_stillHasItsDetails`, …);
+  `data/pass/ContentPassReaderTest.theAppsReader_readsInThePhonesLanguages`;
+  `SharedPassScreenTest.enterByHand_afterAPassWithoutABarcode_handsOnItsDetails`,
+  `enterByHand_afterAFileThatIsNotAPass_handsOnNoDetails`;
+  `SharedPassViewModelTest.afterProcessDeath_aPassesDetailsAreKept_withItsBarcode_orWithoutOne`;
+  `AddCardDirectionsTest.aPassScan_withDetails_givesThePickerTheirNameColourAndLabel`,
+  `pickingAStore_forAPass_givesTheCardFormItsLabel_withTheScanOrByHand`,
+  `otherCard_forAPass_givesTheNewStoreFormItsNameColourAndLabel_withTheScanOrByHand`,
+  `createOrUseStore_onAPassesNewStoreForm_givesTheCardFormItsLabel`;
+  `CustomStoreViewModelTest.nearestColor_isTheCustomStoreColourNearestInLab`,
+  `aPassesNameAndColour_openTheNewStoreForm_fromItsFirstState`, `createUntouched_savesThePassesNameAndNearestColour`,
+  `anUntouchedPassNameAndColour_areNoChange_butAnEditIs`; `CardFormViewModelTest.aPassesLabel_isTheNewCardsLabel_andIsSaved`,
+  `anUntouchedPassLabel_isNoChange_butAnEditIs`;
+  `ShareToLoyScanTest.aPassesNameColourAndLabel_preFillOtherCard_andTheCardIsSavedWithTheLabel`.
 - **Language.** Every text is in English and Hungarian ("Wallet-kártya" for a pass): `SharedPassScreenTest.inHungarian_…`.
 - **Privacy.** The pass is read once from the URI granted with it, held in memory while it is read, and not copied,
-  stored or sent; nothing but its barcode is used.
+  stored or sent; only its barcode, its issuer's name, its colour and its description (with their translations) are
+  used, and only on the forms the user saves.
 
 ## Not implemented
 
-- The issuer's name and colour on "Other card"'s new-store form, the pass's `description` as the card's label, its
-  logo, and `.pkpasses` bundles: later slices of #22.
+- The pass's logo and `.pkpasses` bundles: later slices of #22.
 - Whether real mail, browser and file apps hand passes over with the `application/vnd.apple.pkpass` type hasn't been
   checked on a phone.

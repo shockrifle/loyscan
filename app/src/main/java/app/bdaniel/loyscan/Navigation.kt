@@ -133,7 +133,7 @@ fun NavController.storePickerDirections(picker: NavBackStackEntry) = StorePicker
                 // A picture shared as a store logo (#151): the store's logo screen crops it, and Back returns to the list.
                 navigate(StoreLogo(storeId, picture = route.logoPicture)) { popUpTo<StorePicker> { inclusive = true } }
             } else {
-                navigate(addCardStep(storeId, route.scannedContent, route.scannedFormat, route.manualEntry))
+                navigate(addCardStep(storeId, route.scannedContent, route.scannedFormat, route.manualEntry, route.passLabel))
             }
         }
     },
@@ -143,7 +143,12 @@ fun NavController.storePickerDirections(picker: NavBackStackEntry) = StorePicker
             if (route.scannedContent == null && !route.manualEntry) {
                 navigate(Scanner(storeId = null))
             } else {
-                navigate(CustomStore(scannedContent = route.scannedContent, scannedFormat = route.scannedFormat, manualEntry = route.manualEntry))
+                navigate(
+                    CustomStore(
+                        scannedContent = route.scannedContent, scannedFormat = route.scannedFormat, manualEntry = route.manualEntry,
+                        passName = route.passName, passColor = route.passColor, passLabel = route.passLabel,
+                    )
+                )
             }
         }
     },
@@ -183,6 +188,12 @@ data class CustomStore(
     val scannedContent: String? = null,
     val scannedFormat: BarcodeFormat? = null,
     val manualEntry: Boolean = false,
+    /** A Wallet pass's issuer, the new store's opening name (#22 slice 2). */
+    val passName: String? = null,
+    /** A Wallet pass's colour as `#RRGGBB`; the new store opens with the custom-store colour nearest it (#22). */
+    val passColor: String? = null,
+    /** A Wallet pass's label, for the card form after this one (#22 slice 2). */
+    val passLabel: String? = null,
 )
 
 @Immutable
@@ -208,7 +219,8 @@ fun NavController.customStoreDirections(form: NavBackStackEntry): CustomStoreDir
     val toCardForm: (String, List<String>) -> Unit = { storeId, passedOver ->
         whileCurrent(form) {
             val route = form.toRoute<CustomStore>()
-            navigate(CardForm(storeId, scannedContent = route.scannedContent, scannedFormat = route.scannedFormat, passedOver = passedOver)) {
+            val form = CardForm(storeId, scannedContent = route.scannedContent, scannedFormat = route.scannedFormat, passedOver = passedOver, passLabel = route.passLabel)
+            navigate(form) {
                 popUpTo<CustomStore> { inclusive = true }
             }
         }
@@ -271,6 +283,11 @@ data class CardForm(
     val cardId: String? = null,
     /** Stores the new-store form suggested for the scan and the user passed over (#188); this form doesn't suggest them. */
     val passedOver: List<String> = emptyList(),
+    /**
+     * A new card's opening label: a Wallet pass's (#22 slice 2). Not named `label`: a route's arguments share the
+     * saved state with the form's own keys, and the form's typed label is `label`.
+     */
+    val passLabel: String? = null,
 )
 
 @Immutable
@@ -300,12 +317,18 @@ fun NavController.cardFormDirections(form: NavBackStackEntry) = CardFormDirectio
 
 /**
  * After the store: its scanner, or the card form with a shared picture's barcode ([scannedContent], [scannedFormat])
- * or, with [manualEntry], for a number typed by hand (#77).
+ * or, with [manualEntry], for a number typed by hand (#77); a Wallet pass's [passLabel] goes with it (#22).
  */
-private fun addCardStep(storeId: String, scannedContent: String?, scannedFormat: BarcodeFormat?, manualEntry: Boolean): Any =
+private fun addCardStep(
+    storeId: String,
+    scannedContent: String?,
+    scannedFormat: BarcodeFormat?,
+    manualEntry: Boolean,
+    passLabel: String?,
+): Any =
     when {
-        scannedContent != null -> CardForm(storeId, scannedContent = scannedContent, scannedFormat = scannedFormat)
-        manualEntry -> CardForm(storeId)
+        scannedContent != null -> CardForm(storeId, scannedContent = scannedContent, scannedFormat = scannedFormat, passLabel = passLabel)
+        manualEntry -> CardForm(storeId, passLabel = passLabel)
         else -> Scanner(storeId)
     }
 

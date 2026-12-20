@@ -819,6 +819,85 @@ class CustomStoreViewModelTest {
     )
 
     @Test
+    fun nearestColor_isTheCustomStoreColourNearestInLab() { // #22 slice 2; expected values worked out outside the app
+        fun nearest(hex: String?) = CustomStoreViewModel.nearestColor(hex)
+
+        assertThat(nearest("#1E5AA8")).isEqualTo("#1E5AA8") // a swatch itself
+        assertThat(nearest("#C62828")).isEqualTo("#C62828")
+        assertThat(nearest("#142864")).isEqualTo("#1E5AA8") // navy: blue in Lab, grey by RGB distance
+        assertThat(nearest("#003366")).isEqualTo("#1E5AA8") // teal by RGB distance
+        assertThat(nearest("#0000FF")).isEqualTo("#6A1B9A") // pure blue lands on purple, a known odd pick
+        assertThat(nearest("#8B4513")).isEqualTo("#C62828") // saddle-brown on red, likewise
+        assertThat(nearest(null)).isEqualTo("#1E5AA8")
+        assertThat(nearest("rgb(1,2,3)")).isEqualTo("#1E5AA8")
+    }
+
+    @Test
+    fun aPassesNameAndColour_openTheNewStoreForm_fromItsFirstState() = runTest { // #22 slice 2
+        val form = viewModel(SavedStateHandle(route = passRoute()))
+
+        assertThat(form.name).isEqualTo("Example Market")
+        form.state.test {
+            val first = awaitItem()
+            assertThat(first.name).isEqualTo("Example Market")
+            assertThat(first.color).isEqualTo("#C62828")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun createUntouched_savesThePassesNameAndNearestColour() = runTest { // #22 slice 2
+        val form = viewModel(SavedStateHandle(route = passRoute()))
+
+        form.state.test {
+            skipItems(1)
+            form.save()
+
+            val created = expectMostRecentItem().createdStoreId
+            val saved = stores.stores.value.single { it.id == created }
+            assertThat(saved.name).isEqualTo("Example Market")
+            assertThat(saved.color).isEqualTo("#C62828")
+        }
+    }
+
+    @Test
+    fun aNameOrColourTheUserGives_winsOverThePasses_andOutlastsProcessDeath() = runTest { // #22 slice 2
+        val handle = SavedStateHandle(route = passRoute())
+        val form = viewModel(handle)
+        form.onNameChange("My Market")
+        form.onColorChange(CustomStoreViewModel.COLORS[2].hex)
+
+        val restored = viewModel(SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) }))
+
+        restored.state.test {
+            val state = expectMostRecentItem()
+            assertThat(state.name).isEqualTo("My Market")
+            assertThat(state.color).isEqualTo(CustomStoreViewModel.COLORS[2].hex)
+        }
+    }
+
+    @Test
+    fun anUntouchedPassNameAndColour_areNoChange_butAnEditIs() = runTest { // #22 slice 2, #209
+        val form = viewModel(SavedStateHandle(route = passRoute()))
+
+        form.state.test {
+            assertThat(expectMostRecentItem().hasChanges).isFalse()
+            form.onColorChange(CustomStoreViewModel.COLORS[0].hex)
+            assertThat(expectMostRecentItem().hasChanges).isTrue()
+            form.onColorChange("#C62828")
+            form.onNameChange(" Example Market ")
+            assertThat(expectMostRecentItem().hasChanges).isFalse()
+            form.onNameChange("Example")
+            assertThat(expectMostRecentItem().hasChanges).isTrue()
+        }
+    }
+
+    private fun passRoute() = CustomStore(
+        scannedContent = "123", scannedFormat = BarcodeFormat.CODE_128,
+        passName = "Example Market", passColor = "#8B4513", passLabel = "Rewards",
+    )
+
+    @Test
     fun anUntouchedForm_hasNoChanges_creatingOrEditing() = runTest { // #209
         stores.stores.value += custom
 

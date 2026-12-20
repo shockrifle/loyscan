@@ -772,6 +772,72 @@ class AddCardDirectionsTest {
     }
 
     @Test
+    fun pickingAStore_forAPass_givesTheCardFormItsLabel_withTheScanOrByHand() { // #22 slice 2
+        openThePickerForAPass(PASS_DETAILS)
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toStore("some-store") }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>())
+                .isEqualTo(CardForm("some-store", scannedContent = "123", scannedFormat = BarcodeFormat.CODE_128, passLabel = "Rewards"))
+        }
+
+        openThePickerForAPass(PASS_DETAILS, byHand = true)
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toStore("some-store") }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>()).isEqualTo(CardForm("some-store", passLabel = "Rewards"))
+        }
+    }
+
+    @Test
+    fun otherCard_forAPass_givesTheNewStoreFormItsNameColourAndLabel_withTheScanOrByHand() { // #22 slice 2
+        openThePickerForAPass(PASS_DETAILS)
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toCustomStore() }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<CustomStore>()).isEqualTo(
+                CustomStore(
+                    scannedContent = "123", scannedFormat = BarcodeFormat.CODE_128,
+                    passName = "Example Market", passColor = "#142864", passLabel = "Rewards",
+                )
+            )
+        }
+
+        openThePickerForAPass(PASS_DETAILS, byHand = true)
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toCustomStore() }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<CustomStore>()).isEqualTo(
+                CustomStore(manualEntry = true, passName = "Example Market", passColor = "#142864", passLabel = "Rewards")
+            )
+        }
+    }
+
+    @Test
+    fun createOrUseStore_onAPassesNewStoreForm_givesTheCardFormItsLabel() { // #22 slice 2
+        for (leave in listOf<CustomStoreDirections.() -> Unit>({ onCreated("new-store", emptyList()) }, { useStore("ruled", emptyList()) })) {
+            openThePickerForAPass(PASS_DETAILS)
+            composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toCustomStore() }
+
+            composeRule.runOnIdle { navController.customStoreDirections(navController.currentBackStackEntry!!).leave() }
+
+            composeRule.runOnIdle {
+                assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>().passLabel).isEqualTo("Rewards")
+                assertThat(navController.previousBackStackEntry?.destination?.hasRoute(StorePicker::class)).isTrue()
+            }
+        }
+    }
+
+    /** The store picker after a pass with [details], holding its Code 128 "123" or, [byHand], for typing the number. */
+    private fun openThePickerForAPass(details: PassDetails, byHand: Boolean = false) {
+        composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
+        composeRule.runOnIdle {
+            val pass = navController.sharedPassDirections(navController.currentBackStackEntry!!)
+            if (byHand) pass.toManualEntry(details) else pass.onScanned(ScannedBarcode("123", BarcodeFormat.CODE_128), details)
+        }
+    }
+
+    @Test
     fun pickingAStore_forANumberTypedByHand_opensAnEmptyForm_overThePicker() { // #77
         composeRule.runOnIdle { navController.openSharedPicture(SHARED_URI) }
         composeRule.runOnIdle { navController.sharedPictureDirections(navController.currentBackStackEntry!!).toManualEntry() }
