@@ -71,7 +71,8 @@ fun CardTileFace(
         modifier = Modifier
             .fillMaxWidth()
             .background(cardColor)
-            .blendingEdge(cardColor, CardShape, MaterialTheme.colorScheme) // a white tile on a light theme (#340)
+            // A white tile on a light theme (#340); not over a photo, which covers the colour (review of #340).
+            .then(if (shownPhoto == null) Modifier.blendingEdge(cardColor, CardShape, MaterialTheme.colorScheme) else Modifier)
             .aspectRatio(CARD_ASPECT_RATIO)
             .then(modifier),
     ) {

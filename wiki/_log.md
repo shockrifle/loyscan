@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-20 · Review of #340: no outline over a tile's photo; the widget left unoutlined is recorded as a known gap · [[design-system]] · #340
 - 2026-12-20 · A pass's neutral background gives white from L* 90 and black up to L* 20, the default between; Slice 2's colour rule amended · [[wallet-pass-import]], [[2026-12-19-wallet-pass-import]] · #340
 - 2026-12-20 · A store colour under 1.5:1 against the screen's surface gets a thin outline on tiles, badges, the store dot, the previews and the swatches · [[design-system]], [[card-list]], [[add-card]], [[edit-store]] · #340
 - 2026-12-20 · White and black are custom-store colours, after the eight; the logo row lists each colour once; text on every store colour pinned at 4.5:1 · [[edit-store]], [[store-logo]], [[add-card]], [[2026-10-22-custom-stores]] · #340

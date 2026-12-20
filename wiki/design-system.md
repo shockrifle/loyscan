@@ -45,8 +45,11 @@ before; with dynamic colour the check runs on the phone's own surface. `outline`
 itself about 1.6:1 on the light surface and could vanish on a dynamic scheme (owner's choice, 2026-12-20). Chosen over
 outlining every colour and over no edge. Where: the My cards tile and the logo preview (`CardTileFace`), the store
 picker's badge (`StoreBadge`), the card form's store dot (`StoreDot`), the Remove background preview, and the colour
-swatches (`ColourSwatch`, ahead of `alwaysOutlined`'s `outlineVariant` ring). Not the card screen's band, which spans
-the top of the screen, nor the widget's tiles, on the widget's own background. Tests, pixels at `xxhdpi` so 1dp is
+swatches (`ColourSwatch`, ahead of `alwaysOutlined`'s `outlineVariant` ring). Not over a tile's photo, which covers the
+colour (`CardListScreenTest.aWhiteStoresTile_showingItsPhoto_hasNoOutline`, review of #340). Not the card screen's band,
+which spans the top of the screen, nor the widget's tiles: the owner's choice when scoping #340. The widget's background
+(`GlanceTheme.colors.widgetBackground`) is the theme's surface too, so a white tile on a light widget blends in; a known
+gap (found in review). Tests, pixels at `xxhdpi` so 1dp is
 3px: `CardListScreenTest.onALightTheme_aWhiteTileIsOutlined_aBlueOneIsNot`, `onADarkTheme_aBlackTileIsOutlined_aWhiteOneIsNot`,
 `StorePickerScreenTest.onALightTheme_aWhiteBadgeIsOutlined`, `onADarkTheme_aBlackBadgeIsOutlined`, `onALightTheme_aBlueBadgeIsNotOutlined`,
 `CustomStoreScreenTest.onALightTheme_theWhiteSwatchIsOutlined_theRedOneIsNot`, `onADarkTheme_theBlackSwatchIsOutlined_theWhiteOneIsNot`,
