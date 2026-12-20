@@ -7,7 +7,7 @@ import app.bdaniel.loyscan.domain.LoyaltyCard
 import app.bdaniel.loyscan.domain.cardFullName
 import app.bdaniel.loyscan.domain.sortedBy
 import app.bdaniel.loyscan.ui.contrastingTextColor
-import app.bdaniel.loyscan.ui.toBrandColorOrNull
+import app.bdaniel.loyscan.ui.toTileColor
 
 /**
  * One card as the home-screen widget shows it (#11): the brand [color] tile with the store's [initials] (#108) and the
@@ -47,9 +47,7 @@ fun List<LoyaltyCard>.toWidgetTiles(sort: CardSort): List<WidgetTile> =
 fun WidgetTile.description(): String = cardFullName(storeName, label)
 
 /** The tile's background: its brand colour, or a neutral grey when the brand colour is empty or malformed. */
-fun WidgetTile.backgroundColor(): Color = color.toBrandColorOrNull() ?: WIDGET_TILE_FALLBACK
+fun WidgetTile.backgroundColor(): Color = color.toTileColor()
 
 /** Black or white, whichever reads on [backgroundColor]. */
 fun WidgetTile.textColor(): Color = backgroundColor().contrastingTextColor()
-
-private val WIDGET_TILE_FALLBACK = Color(0xFF5A5A66)

@@ -45,8 +45,9 @@ The app lock leaves the widget as it is: it still shows the cards' names on the 
   store name, the same rule as My cards since #183 (until #181 an unlabelled card's widget tile showed the store name).
   `storeName` is only for TalkBack: `WidgetTile.description()` is "store, label", or the store alone, as the list's tile
   joins them, and the tile carries it as its `semantics { contentDescription }`.
-  `WidgetTile.backgroundColor()` / `.textColor()` reuse [[card-detail]]'s `toBrandColorOrNull()` and
-  `contrastingTextColor()`, falling back to a neutral grey for an empty or malformed brand colour.
+  `WidgetTile.backgroundColor()` / `.textColor()` reuse [[card-detail]]'s brand colour helpers (`ui/BrandColor.kt`):
+  `toTileColor()`, a neutral grey for an empty or malformed brand colour, which a launcher shortcut's icon shares (#23),
+  and `contrastingTextColor()`.
 - `widget/CardWidgetContent` — the Glance composable (since #108, [[design-system]]): a `LazyVerticalGrid` of
   tiles, one column below 240dp of widget width and two from 240dp, on `appWidgetBackground()`. A tile is
   square up to 120dp of width, then 120dp tall, then at the card's ratio from about 190dp (#216, #236): at the card's
