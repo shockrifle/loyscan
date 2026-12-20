@@ -91,7 +91,7 @@ Catalogue stores have no Edit button and can't be renamed, recoloured or deleted
   `CardListScreenTest.onAWhiteOrBlackTile_theInitialsMeetFourAndAHalfToOne`, `StorePickerScreenTest.onAWhiteBadge_…`/`onABlackBadge_…`,
   `DetailScreenTest.onAWhiteBand_…`/`onABlackBand_…`, `onWhite_theStatusBarIconsAreDark`, `onBlack_theStatusBarIconsAreLight`
   (pixels through `testing/Contrast.kt`), `CardWidgetTilesTest.textColor_contrastsWithTheBackground`.
-- **Colour swatches** (#246): each is a 40dp circle centred in a 48dp touch target (the minimum interactive size),
+- **Colour swatches** (#246): a swatch whose colour blends into the form (white on a light theme, black on a dark one) has a thin outline ([[design-system]], #340); each is a 40dp circle centred in a 48dp touch target (the minimum interactive size),
   read out by its colour's name as a choice; `ColourSwatch` in `app/src/main/java/app/bdaniel/loyscan/ui/ColourSwatch.kt`,
   shared with the logo screen ([[store-logo]]). The targets are 4dp apart, so the circles stay 12dp apart
   (`CustomStoreScreenTest.everyColourSwatch_isAtLeast48dpSquare`). The target isn't clipped to a circle, since a clip

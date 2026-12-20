@@ -81,11 +81,13 @@ fun BackgroundRemovalScreen(
             Text(stringResource(R.string.remove_background), style = MaterialTheme.typography.titleLarge)
             // The preview takes the room the controls leave, as the crop's picture does, so Apply is always on screen.
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val color = brandColor.toBrandColorOrNull() ?: MaterialTheme.colorScheme.surfaceVariant
                 Box(
                     modifier = Modifier
                         .aspectRatio(1f, matchHeightConstraintsFirst = true)
                         .clip(CardShape)
-                        .background(brandColor.toBrandColorOrNull() ?: MaterialTheme.colorScheme.surfaceVariant)
+                        .background(color)
+                        .blendingEdge(color, CardShape, MaterialTheme.colorScheme) // a white store on a light theme (#340)
                         .testTag(BACKGROUND_PREVIEW_TAG),
                     contentAlignment = Alignment.Center,
                 ) {

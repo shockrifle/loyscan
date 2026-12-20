@@ -1,5 +1,9 @@
 package app.bdaniel.loyscan
 
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import app.bdaniel.loyscan.testing.contrastRatio
 import app.bdaniel.loyscan.testing.mostContrastingPixel
 import androidx.compose.ui.test.captureToImage
@@ -323,6 +327,34 @@ class StorePickerScreenTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
     fun onABlackBadge_theInitialsMeetFourAndAHalfToOne() = assertInitialsReadOnABadge("#000000", Color.Black) // #340
 
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun onALightTheme_aWhiteBadgeIsOutlined() { // #340
+        assertThat(badgeEdge("#FFFFFF", lightColorScheme())).isEqualTo(lightColorScheme().outline)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun onALightTheme_aBlueBadgeIsNotOutlined() { // #340
+        assertThat(badgeEdge("#1E5AA8", lightColorScheme())).isEqualTo(Color(0xFF1E5AA8))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun onADarkTheme_aBlackBadgeIsOutlined() { // #340
+        assertThat(badgeEdge("#000000", darkColorScheme())).isEqualTo(darkColorScheme().outline)
+    }
+
+    /** A pixel inside the badge's circle at its left, halfway down: in the outline, 1dp wide, if it has one. */
+    private fun badgeEdge(hex: String, colors: ColorScheme): Color {
+        setScreen(aStore(id = "first", name = "First Store", color = hex, isCustom = true), colors = colors)
+        return composeRule.onNodeWithTag(STORE_BADGE_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+            .let { it[1, it.height / 2] }
+    }
+
     private fun assertInitialsReadOnABadge(hex: String, colour: Color) {
         setScreen(aStore(id = "first", name = "First Store", color = hex, isCustom = true))
 
@@ -452,7 +484,13 @@ class StorePickerScreenTest {
         composeRule.waitUntil(WAIT_TIMEOUT_MS) { ShadowLooper.idleMainLooper(); (loader.memoryCache?.size ?: 0) > 0 }
     }
 
-    private fun setScreen(vararg stores: Store, route: StorePicker = StorePicker(), country: String? = "HU", fontScale: Float = 1f) {
+    private fun setScreen(
+        vararg stores: Store,
+        route: StorePicker = StorePicker(),
+        country: String? = "HU",
+        fontScale: Float = 1f,
+        colors: ColorScheme = lightColorScheme(), // the default theme's, which the other tests are drawn in
+    ) {
         val viewModel = StorePickerViewModel(FakeStoreRepository(stores.toList()), route) { country }
         val directions = StorePickerDirections(
             toStore = { picked += it },
@@ -461,6 +499,6 @@ class StorePickerScreenTest {
             toBack = { backs++ },
             toStoreLogo = { logos += it },
         )
-        composeRule.setContent { WithFontScale(fontScale) { StorePickerScreen(directions = directions, viewModel = viewModel) } }
+        composeRule.setContent { MaterialTheme(colorScheme = colors) { WithFontScale(fontScale) { StorePickerScreen(directions = directions, viewModel = viewModel) } } }
     }
 }
