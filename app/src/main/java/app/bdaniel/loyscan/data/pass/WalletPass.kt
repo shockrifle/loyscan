@@ -44,7 +44,13 @@ const val MAX_PASS_INFLATED_BYTES = 10L * 1024 * 1024
  * (`organizationName`) and the card's [label] (`description`), in the phone's language when the pass translates them,
  * trimmed and cut to [MAX_PASS_NAME_LENGTH] and [MAX_PASS_LABEL_LENGTH]; its [color] (`backgroundColor`), as `#RRGGBB`.
  */
-data class PassDetails(val name: String? = null, val color: String? = null, val label: String? = null)
+data class PassDetails(val name: String? = null, val color: String? = null, val label: String? = null, val logo: String? = null)
+
+/** What [readPassFile] found: the [scan], and the pass's logo files, the largest scale first (#22 slice 3). */
+class PassFile(val scan: PassScan, val logos: List<ByteArray>)
+
+/** The most one of a pass's logo files may hold (#22 slice 3); a bigger one is ignored, and the pass still read. */
+const val MAX_PASS_LOGO_BYTES = 1024 * 1024
 
 /** The longest store name a pass gives (#22): a longer one is cut, as it travels in the routes and the saved state. */
 const val MAX_PASS_NAME_LENGTH = 100
@@ -84,10 +90,18 @@ private val WALLET_FORMATS = mapOf(
  *
  * @throws IOException when [input] itself fails while being read: the file may be fine, so that isn't "not a pass".
  */
-fun readPass(input: InputStream, languages: List<String> = emptyList()): PassScan {
+fun readPass(input: InputStream, languages: List<String> = emptyList()): PassScan = readPassFile(input, languages).scan
+
+/**
+ * As [readPass], and the pass's logo files too (#22 slice 3): the top-level `logo@3x.png`, `logo@2x.png` and `logo.png`,
+ * in that order, each as it is in the zip; one over [MAX_PASS_LOGO_BYTES] is left out. None for a file that isn't a pass.
+ * Whether one is a picture isn't checked here.
+ */
+fun readPassFile(input: InputStream, languages: List<String> = emptyList()): PassFile {
     val counted = Capped(input, MAX_PASS_FILE_BYTES)
     return try {
         var passJson: ByteArray? = null
+        val logos = HashMap<String, ByteArray>()
         // Each `<folder>.lproj/pass.strings` at the top level, by its folder's language tag (lower case, `-` for `_`).
         val strings = HashMap<String, ByteArray>()
         var inflated = 0L
@@ -97,7 +111,9 @@ fun readPass(input: InputStream, languages: List<String> = emptyList()): PassSca
                 val entry = zip.nextEntry ?: break
                 val isPassJson = entry.name == "pass.json" && passJson == null
                 val language = STRINGS_ENTRY.matchEntire(entry.name)?.groupValues?.get(1)?.lowercase()?.replace('_', '-')
-                var content = if (isPassJson || language != null && language !in strings) ByteArrayOutputStream() else null
+                val isLogo = entry.name in LOGO_ENTRIES && entry.name !in logos
+                val cap = if (isLogo) MAX_PASS_LOGO_BYTES else MAX_PASS_STRINGS_BYTES
+                var content = if (isPassJson || isLogo || language != null && language !in strings) ByteArrayOutputStream() else null
                 var entrySize = 0L
                 while (true) {
                     val read = zip.read(buffer)
@@ -107,25 +123,34 @@ fun readPass(input: InputStream, languages: List<String> = emptyList()): PassSca
                     if (inflated > MAX_PASS_INFLATED_BYTES) throw TooBig()
                     if (content != null) {
                         if (isPassJson && entrySize > MAX_PASS_JSON_BYTES) throw TooBig()
-                        if (!isPassJson && entrySize > MAX_PASS_STRINGS_BYTES) content = null // ignored, read on
+                        if (!isPassJson && entrySize > cap) content = null // ignored, read on
                         content?.write(buffer, 0, read)
                     }
                 }
                 if (content != null) {
-                    if (isPassJson) passJson = content.toByteArray() else strings[language!!] = content.toByteArray()
+                    when {
+                        isPassJson -> passJson = content.toByteArray()
+                        isLogo -> logos[entry.name] = content.toByteArray()
+                        else -> strings[language!!] = content.toByteArray()
+                    }
                 }
             }
         }
-        passJson?.let { passScan(it.decodeToString().removePrefix("\uFEFF"), Translations(strings, languages)) }
-            ?: PassScan.NotAPass
+        passJson?.let { PassFile(passScan(it.decodeToString().removePrefix("\uFEFF"), Translations(strings, languages)), LOGO_ENTRIES.mapNotNull(logos::get)) }
+            ?: NOT_A_PASS
     } catch (_: TooBig) {
-        PassScan.NotAPass
+        NOT_A_PASS
     } catch (_: ZipException) {
-        PassScan.NotAPass
+        NOT_A_PASS
     } catch (_: EOFException) {
-        PassScan.NotAPass
+        NOT_A_PASS
     }
 }
+
+private val NOT_A_PASS = PassFile(PassScan.NotAPass, emptyList())
+
+/** A pass's logo files, the largest scale first (Apple's PassKit reference: a pass's images). */
+private val LOGO_ENTRIES = listOf("logo@3x.png", "logo@2x.png", "logo.png")
 
 private val STRINGS_ENTRY = Regex("""([^/]+)\.lproj/pass\.strings""", RegexOption.IGNORE_CASE)
 

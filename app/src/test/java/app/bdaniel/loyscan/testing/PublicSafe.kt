@@ -6,7 +6,8 @@ package app.bdaniel.loyscan.testing
 /**
  * The local paths naming a user and the email addresses in [text], each as "line N: …". A path's user segment must
  * start with a letter to count, so placeholders (`…`, `<name>`, `$USER`) pass. Allowed addresses: `example.*`
- * domains, GitHub's noreply addresses and the `git@github.com` remote.
+ * domains, GitHub's noreply addresses and the `git@github.com` remote. A picture's scale suffix (`logo@2x.png`, a
+ * Wallet pass's file, #22) isn't an address.
  */
 fun publicSafeProblems(text: String): List<String> =
     text.lines().withIndex().flatMap { (index, line) ->
@@ -36,9 +37,11 @@ private val USER_PATHS = listOf(
     Regex("""(?<![\w.~:-])(?:(?:/mnt)?/[a-z]/[Uu]sers|/Users|/home)/$USER"""),
 )
 private val EMAIL = Regex("""(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?![\w-])""")
+private val SCALED_PICTURE = Regex("""\d+x\.(?:png|jpe?g|gif|webp)""")
 private val LICENCE_NAME = Regex("""LICENSE-[\w-]*\w""")
 
 private fun String.isAllowedEmail(): Boolean {
     val domain = substringAfter('@')
-    return domain.startsWith("example.") || domain == "users.noreply.github.com" || this == "git@github.com"
+    return domain.startsWith("example.") || domain == "users.noreply.github.com" || this == "git@github.com" ||
+        SCALED_PICTURE.matches(domain)
 }

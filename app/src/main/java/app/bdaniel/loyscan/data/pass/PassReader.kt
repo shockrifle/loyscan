@@ -3,6 +3,7 @@ package app.bdaniel.loyscan.data.pass
 import android.content.Context
 import android.net.Uri
 import androidx.core.os.LocaleListCompat
+import app.bdaniel.loyscan.data.photos.CardPhotos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -28,8 +29,9 @@ fun interface PassReader {
 internal val PASS_READ_TIMEOUT = 30.seconds
 
 /**
- * Opens the pass behind a `content://` URI and reads it with [readPass], off the main thread. The file is only held
- * while it is read: never copied, stored or sent anywhere.
+ * Opens the pass behind a `content://` URI and reads it with [readPassFile], off the main thread. The file is only held
+ * while it is read: never copied or sent anywhere. Only its logo is kept, stored by [storeLogo] as a logo file named in
+ * the details (#22 slice 3): the first of its logo files that is a picture.
  *
  * Opening can wait on the network (a file in a cloud drive), and a provider's blocking read can't be interrupted, so
  * the read runs outside the caller's job and the caller stops waiting for it after [timeout]; a read still running
@@ -39,15 +41,17 @@ class ContentPassReader(
     private val open: suspend (Uri) -> InputStream?,
     /** The phone's languages, most preferred first, as BCP 47 tags: the pass's texts are read in them (#22 slice 2). */
     private val languages: () -> List<String>,
+    private val storeLogo: suspend (ByteArray) -> String,
     ioContext: CoroutineContext = Dispatchers.IO,
     private val timeout: Duration = PASS_READ_TIMEOUT,
 ) : PassReader {
 
     @Inject
-    constructor(@ApplicationContext context: Context) : this(
+    constructor(@ApplicationContext context: Context, photos: CardPhotos) : this(
         open = { uri -> context.contentResolver.openInputStream(uri) },
         // The phone's own list: LoyScan sets no language of its own, and has only English and Hungarian texts.
         languages = { LocaleListCompat.getDefault().toLanguageTags().split(',').filter(String::isNotEmpty) },
+        storeLogo = photos::storePassLogo,
     )
 
     private val readScope = CoroutineScope(SupervisorJob() + ioContext)
@@ -66,7 +70,7 @@ class ContentPassReader(
     }
 
     private suspend fun readNow(uri: Uri): PassScan = try {
-        open(uri)?.use { readPass(it, languages()) } ?: PassScan.Unreadable
+        open(uri)?.use { readPassFile(it, languages()) }?.withLogo() ?: PassScan.Unreadable
     } catch (e: CancellationException) {
         throw e
     } catch (e: IOException) { // missing, or the provider failed while it was read
@@ -75,5 +79,31 @@ class ContentPassReader(
     } catch (e: RuntimeException) { // the grant is gone (SecurityException), or the provider failed some other way
         Timber.w(e, "Couldn't open the pass")
         PassScan.Unreadable
+    }
+
+    /** The scan with the first of the pass's logos that [storeLogo] stores (#22 slice 3); none for a file that gave no pass. */
+    private suspend fun PassFile.withLogo(): PassScan {
+        val details = when (scan) {
+            is PassScan.Found -> scan.details
+            is PassScan.NoBarcode -> scan.details
+            else -> return scan
+        }
+        val logo = logos.firstNotNullOfOrNull { picture ->
+            try {
+                storeLogo(picture)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) { // not a picture: the next one, or none
+                Timber.w(e, "Couldn't store the pass's logo")
+                null
+            } catch (e: OutOfMemoryError) {
+                Timber.w(e, "Couldn't store the pass's logo")
+                null
+            }
+        } ?: return scan
+        return when (scan) {
+            is PassScan.Found -> scan.copy(details = details.copy(logo = logo))
+            else -> PassScan.NoBarcode(details.copy(logo = logo))
+        }
     }
 }
