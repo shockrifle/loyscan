@@ -43,7 +43,7 @@ don't show (a note, a number) does nothing. A sync, on the computation dispatche
 
 What was last published is kept in the `@Singleton`, so it survives the activity stopping, not the process: after a
 restart the first sync publishes again. A publish Android refuses (`false`, its rate limit) isn't recorded, so the next
-change tries it again. A failure is logged, not thrown, and the cards are still followed. The publisher builds each
+change shown on a shortcut, or the next start, tries it again. A failure is logged, not thrown, and the cards are still followed. The publisher builds each
 shortcut on its own: one Android refuses to build (an empty label) is left out, not the rest.
 
 The seam is `shortcuts/CardShortcutPublisher` (`maxCount`, `pinned`, `setDynamic`, `update`, `enable`, `disable`),

@@ -68,7 +68,6 @@ inferred whys as inferred.
 - [[2026-12-19-text-field-state-in-the-viewmodel]] — a text field's text is a `MutableState` in its ViewModel, written through to its `SavedStateHandle` key, whose flow drives the rest; not `saveable`, `snapshotFlow` or `TextFieldState` (#60: the searches, the store name, the card's label, note and number)
 - [[2026-12-18-app-id-from-our-own-domain]] — the app ID, namespace and packages are `app.bdaniel.loyscan`, from the project's own domain, before the first Play upload makes the ID permanent; `OldAppIdTest` keeps the old one out (#323)
 - [[2026-12-19-wallet-pass-import]] — a Wallet pass's barcode opens the store picker as a scan, as a shared picture does; any pass type, the first known barcode, `messageEncoding` ignored; no signature check, 10 MiB / 1 MiB caps; `.pkpass` and `.pkpasses` bundles (told by content, read once, 20 passes) (#22)
-
 - [[2026-12-20-launcher-shortcuts]] — launcher shortcuts for the 3 most-used cards (used at least once, ties by name), label else store, brand colour and initials; followed while a LoyScan activity is started; a trampoline hands the tap on as a widget tap; kept while locked, no setting (#23)
 
 ## Superseded

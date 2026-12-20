@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-20 · Review of #23: a refused shortcut publish is retried on the next start too; a stray blank line in the decisions list removed · [[launcher-shortcuts]], [[decisions/_index]] · #23
 - 2026-12-20 · Launcher shortcuts for the 3 most-used cards: ranking, text, icon, the updater followed while a LoyScan activity is started, pinned ones updated, disabled and enabled, a trampoline for the tap; #23 done · [[launcher-shortcuts]], [[2026-12-20-launcher-shortcuts]], [[features/_index|features]], [[decisions/_index]], [[index]], [[app-lock]], [[card-widget]], [[android-app]], [[tdd]], [[architecture]], [[glossary]]; the decisions count in [[index]] corrected from 61 to 64 · #23
 - 2026-12-20 · New test layer: launcher shortcuts on Robolectric's `ShortcutManager`, and `RecordingShortcutManager` for the pinned state Robolectric doesn't model · [[tdd]] · #23
 - 2026-12-20 · The widget tile's grey fallback moved to `toTileColor()` in `ui/BrandColor.kt`, shared with the launcher shortcuts' icon · [[card-widget]] · #23
