@@ -37,7 +37,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   ([[store-logo]]), drawn the way the user chose for the store (#240; test:
   `StorePickerScreenTest.aLogoInSingleColour_isDrawnInItsColour_inTheBadge`, `aRecolouredLogo_isDrawnInItsColour_inTheBadge`, `anOutlinedLogo_isDrawnInARing_inTheBadge`), else its initials, as the My cards tile shows a store; the owner's choice on 2026-11-24, in place
   of the colour dot. A logo that can't be loaded or whose file is missing shows the initials (the image loader's error,
-  not `CardPhotos.withoutMissing`); while it loads, only the colour. Every row has the badge, so names line up. The
+  not `CardPhotos.withoutMissing`); while it loads, only the colour. Every row has the badge, so names line up. A badge whose colour blends into the screen (white on a light theme) has a thin outline ([[design-system]], #340). The
   initials are kept out of the row's merged semantics (`clearAndSetSemantics`), so TalkBack still reads the row as
   the store's name. The rows are shared with the card form's "Change store" dialog ([[edit-card]]), which shows the
   badges too. A custom store's row has an Edit button

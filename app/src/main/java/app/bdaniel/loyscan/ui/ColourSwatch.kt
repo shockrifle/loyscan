@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * A colour to choose, read out by [name] as one choice of a group: a [SWATCH_SIZE] circle centred in a touch target
- * of the minimum interactive size, 48dp (#246). The chosen one has a bold ring; [alwaysOutlined] gives the others a
- * thin one too, so a white swatch shows on a light screen.
+ * of the minimum interactive size, 48dp (#246). The chosen one has a bold ring; one that blends into the screen has a
+ * thin one in the outline colour ([blendingEdge], #340); [alwaysOutlined] gives the others a thin one too.
  */
 @Composable
 fun ColourSwatch(
@@ -47,13 +47,16 @@ fun ColourSwatch(
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
+        val colour = hex.toBrandColorOrNull() ?: MaterialTheme.colorScheme.surfaceVariant
         val circle = Modifier
             .size(SWATCH_SIZE)
             .clip(CircleShape)
-            .background(hex.toBrandColorOrNull() ?: MaterialTheme.colorScheme.surfaceVariant)
+            .background(colour)
         Box(
             when {
                 selected -> circle.border(SWATCH_SELECTED_BORDER, MaterialTheme.colorScheme.onSurface, CircleShape)
+                // White on a light theme, black on a dark one, as wherever a store's colour is drawn (#340).
+                colour.blendsInto(MaterialTheme.colorScheme.surface) -> circle.blendingEdge(colour, CircleShape, MaterialTheme.colorScheme)
                 alwaysOutlined -> circle.border(SWATCH_BORDER, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                 else -> circle
             },

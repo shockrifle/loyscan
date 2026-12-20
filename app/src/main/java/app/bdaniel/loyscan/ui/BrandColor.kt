@@ -24,3 +24,15 @@ fun Color.contrastingTextColor(): Color {
     val withWhite = 1.05f / (luminance + 0.05f)
     return if (withBlack > withWhite) Color.Black else Color.White
 }
+
+/**
+ * Whether this colour blends into a [surface] behind it, by a WCAG contrast under [BLENDS_UNDER]: white on a light
+ * theme, black on a dark one. Such a colour gets an outline where it is drawn ([blendingEdge], #340).
+ */
+fun Color.blendsInto(surface: Color): Boolean {
+    val (darker, lighter) = listOf(luminance(), surface.luminance()).sorted()
+    return (lighter + 0.05f) / (darker + 0.05f) < BLENDS_UNDER
+}
+
+/** The contrast under which a colour blends into what is behind it; none of the eight hues does on M3's default themes. */
+private const val BLENDS_UNDER = 1.5f

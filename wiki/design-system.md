@@ -34,6 +34,25 @@ fails on a non-zero `.dp` literal or a `RoundedCornerShape` outside `ui/theme/` 
 `ui/CardPhoto.kt`), so the card looks the same at every size. The widget's tiles keep the ratio but take their
 corners from the widget's background (#182, below).
 
+## A colour that blends into the screen
+
+A store colour drawn as a shape on the screen's surface gets a 1dp outline in the theme's `outline` colour when its WCAG
+contrast with `colorScheme.surface` is under 1.5:1 (`Color.blendsInto` in `app/src/main/java/app/bdaniel/loyscan/ui/BrandColor.kt`,
+`Modifier.blendingEdge` and `BLENDING_EDGE_WIDTH` in `app/src/main/java/app/bdaniel/loyscan/ui/BlendingEdge.kt`, #340): white on a light
+theme, black on a dark one. On Material 3's default themes none of the eight hues falls under it (the lowest, purple on
+the dark surface, is 1.98:1; `BrandColorTest.onTheDefaultThemes_onlyWhiteOnLightAndBlackOnDark_blend`), so they look as
+before; with dynamic colour the check runs on the phone's own surface. `outline` rather than `outlineVariant`, which is
+itself about 1.6:1 on the light surface and could vanish on a dynamic scheme (owner's choice, 2026-12-20). Chosen over
+outlining every colour and over no edge. Where: the My cards tile and the logo preview (`CardTileFace`), the store
+picker's badge (`StoreBadge`), the card form's store dot (`StoreDot`), the Remove background preview, and the colour
+swatches (`ColourSwatch`, ahead of `alwaysOutlined`'s `outlineVariant` ring). Not the card screen's band, which spans
+the top of the screen, nor the widget's tiles, on the widget's own background. Tests, pixels at `xxhdpi` so 1dp is
+3px: `CardListScreenTest.onALightTheme_aWhiteTileIsOutlined_aBlueOneIsNot`, `onADarkTheme_aBlackTileIsOutlined_aWhiteOneIsNot`,
+`StorePickerScreenTest.onALightTheme_aWhiteBadgeIsOutlined`, `onADarkTheme_aBlackBadgeIsOutlined`, `onALightTheme_aBlueBadgeIsNotOutlined`,
+`CustomStoreScreenTest.onALightTheme_theWhiteSwatchIsOutlined_theRedOneIsNot`, `onADarkTheme_theBlackSwatchIsOutlined_theWhiteOneIsNot`,
+`onALightTheme_aWhiteStoresLogoPreviewIsOutlined`, `onALightTheme_theRemoveBackgroundPreview_onWhite_isOutlined`,
+`CardFormScreenTest.onALightTheme_aWhiteStoresDotIsOutlined`, `BrandColorTest.aColour_blendsIntoASurface_underOneAndAHalfToOne`.
+
 ## Card cut-outs
 
 The scanner's viewfinder and the crop frame are a card cut-out (`ui/CardCutOut.kt`): `scrimAround` dims a node's

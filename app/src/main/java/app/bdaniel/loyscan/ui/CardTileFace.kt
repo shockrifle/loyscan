@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import coil.compose.AsyncImage
 import app.bdaniel.loyscan.domain.LogoTreatment
+import app.bdaniel.loyscan.ui.theme.CardShape
 import app.bdaniel.loyscan.ui.theme.Spacing
 
 /** A tile's front photo (#10). */
@@ -70,6 +71,7 @@ fun CardTileFace(
         modifier = Modifier
             .fillMaxWidth()
             .background(cardColor)
+            .blendingEdge(cardColor, CardShape, MaterialTheme.colorScheme) // a white tile on a light theme (#340)
             .aspectRatio(CARD_ASPECT_RATIO)
             .then(modifier),
     ) {

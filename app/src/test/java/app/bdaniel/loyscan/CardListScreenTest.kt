@@ -1,5 +1,9 @@
 package app.bdaniel.loyscan
 
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import app.bdaniel.loyscan.testing.contrastRatio
 import app.bdaniel.loyscan.testing.mostContrastingPixel
 import com.google.common.truth.Truth.assertWithMessage
@@ -444,6 +448,38 @@ class CardListScreenTest {
         // Left of the initials and above the label, clear of the rounded corner.
         assertThat(tile[tile.width / 8, tile.height / 3]).isEqualTo(Color(0xFFAA0000))
     }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun onALightTheme_aWhiteTileIsOutlined_aBlueOneIsNot() { // #340: white would vanish into the screen
+        setScreen(
+            aLoyaltyCard(id = "white", store = aStore(id = "w", name = "White Store", color = "#FFFFFF")),
+            aLoyaltyCard(id = "blue", store = aStore(id = "b", name = "Blue Store", color = "#1E5AA8")),
+        )
+
+        assertThat(tileEdge("White Store")).isEqualTo(lightColorScheme().outline)
+        assertThat(tileEdge("Blue Store")).isEqualTo(Color(0xFF1E5AA8))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun onADarkTheme_aBlackTileIsOutlined_aWhiteOneIsNot() { // #340
+        setScreen(
+            aLoyaltyCard(id = "black", store = aStore(id = "b", name = "Black Store", color = "#000000")),
+            aLoyaltyCard(id = "white", store = aStore(id = "w", name = "White Store", color = "#FFFFFF")),
+            colors = darkColorScheme(),
+        )
+
+        assertThat(tileEdge("Black Store")).isEqualTo(darkColorScheme().outline)
+        assertThat(tileEdge("White Store")).isEqualTo(Color.White)
+    }
+
+    /** A pixel inside the tile's left edge, halfway down: in the outline, 1dp wide, if it has one. */
+    private fun tileEdge(store: String): Color =
+        composeRule.onNode(hasTestTag(CARD_TILE_TAG) and hasContentDescription(store), useUnmergedTree = true)
+            .captureToImage().toPixelMap().let { it[1, it.height / 2] }
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
@@ -1264,12 +1300,15 @@ class CardListScreenTest {
         photos: FakeCardPhotos = FakeCardPhotos(),
         viewModel: CardListViewModel = CardListViewModel(FakeLoyaltyCardRepository(cards.toList()), preferences, SavedStateHandle(), photos),
         fontScale: Float = 1f,
+        colors: ColorScheme = lightColorScheme(), // the default theme's, which the other tests are drawn in
     ) {
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                SharedTransitionLayout {
-                    AnimatedVisibility(visible = true) {
-                        CardListScreen(animatedVisibilityScope = this, directions = directions, viewModel = viewModel)
+                MaterialTheme(colorScheme = colors) {
+                    SharedTransitionLayout {
+                        AnimatedVisibility(visible = true) {
+                            CardListScreen(animatedVisibilityScope = this, directions = directions, viewModel = viewModel)
+                        }
                     }
                 }
             }

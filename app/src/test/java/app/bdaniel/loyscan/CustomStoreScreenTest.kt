@@ -1,5 +1,9 @@
 package app.bdaniel.loyscan
 
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.navigation.testing.invoke
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.performTouchInput
@@ -192,6 +196,56 @@ class CustomStoreScreenTest {
 
         composeRule.onNodeWithContentDescription("Fehér").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Fekete").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun onALightTheme_theWhiteSwatchIsOutlined_theRedOneIsNot() { // #340: white would vanish into the form
+        setScreen()
+
+        assertThat(swatchEdge("White")).isEqualTo(lightColorScheme().outline)
+        assertThat(swatchEdge("Red")).isEqualTo(Color(0xFFC62828))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun onADarkTheme_theBlackSwatchIsOutlined_theWhiteOneIsNot() { // #340
+        setScreen(colors = darkColorScheme())
+
+        assertThat(swatchEdge("Black")).isEqualTo(darkColorScheme().outline)
+        assertThat(swatchEdge("White")).isEqualTo(Color.White)
+    }
+
+    /** A pixel inside the swatch's 40dp circle at its left, halfway down, 4dp in from its 48dp target: in its outline. */
+    private fun swatchEdge(name: String): Color =
+        composeRule.onNodeWithContentDescription(name).performScrollTo().captureToImage().toPixelMap()
+            .let { it[4 * 3 + 1, it.height / 2] }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun onALightTheme_aWhiteStoresLogoPreviewIsOutlined() { // #340
+        stores.stores.value = listOf(aStore(id = "custom", name = "My Shop", color = "#FFFFFF", isCustom = true))
+        setScreen(CustomStore("custom"))
+
+        val preview = composeRule.onNodeWithTag(STORE_LOGO_PREVIEW_TAG).performScrollTo().captureToImage().toPixelMap()
+        assertThat(preview[1, preview.height / 2]).isEqualTo(lightColorScheme().outline)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun onALightTheme_theRemoveBackgroundPreview_onWhite_isOutlined() { // #340
+        setScreen(CustomStore(manualEntry = true))
+        holdALogoOnWhite()
+        composeRule.onNodeWithContentDescription("White").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Remove background").performScrollTo().performClick()
+
+        val preview = composeRule.onNodeWithTag(BACKGROUND_PREVIEW_TAG).captureToImage().toPixelMap()
+        assertThat(preview[1, preview.height / 2]).isEqualTo(lightColorScheme().outline)
     }
 
     @Test
@@ -1048,7 +1102,11 @@ class CustomStoreScreenTest {
         composeRule.waitUntil(WAIT_TIMEOUT_MS) { ShadowLooper.idleMainLooper(); (loader.memoryCache?.size ?: 0) > 0 }
     }
 
-    private fun setScreen(route: CustomStore = CustomStore(), fontScale: Float = 1f): CustomStoreViewModel {
+    private fun setScreen(
+        route: CustomStore = CustomStore(),
+        fontScale: Float = 1f,
+        colors: ColorScheme = lightColorScheme(), // the default theme's, which the other tests are drawn in
+    ): CustomStoreViewModel {
         val viewModel = CustomStoreViewModel(SavedStateHandle(route = route), stores, cards, photos, Clock.fixed(SOME_INSTANT, ZoneOffset.UTC), Dispatchers.Unconfined)
         val directions = CustomStoreDirections(
             onCreated = { id, passedOver -> scanned += id; passedOverOnCreate += passedOver },
@@ -1058,13 +1116,15 @@ class CustomStoreScreenTest {
         )
         composeRule.setContent {
             back.capture()
-            WithFontScale(fontScale) {
-                CustomStoreScreen(
-                    directions = directions,
-                    viewModel = viewModel,
-                    picker = { onPicked -> PicturePicker { onPicked(picked) } },
-                    logoSearch = LogoSearch { searches += it },
-                )
+            MaterialTheme(colorScheme = colors) {
+                WithFontScale(fontScale) {
+                    CustomStoreScreen(
+                        directions = directions,
+                        viewModel = viewModel,
+                        picker = { onPicked -> PicturePicker { onPicked(picked) } },
+                        logoSearch = LogoSearch { searches += it },
+                    )
+                }
             }
         }
         return viewModel

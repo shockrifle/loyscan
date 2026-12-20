@@ -1,5 +1,8 @@
 package app.bdaniel.loyscan
 
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.platform.LocalView
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -690,6 +693,17 @@ class CardFormScreenTest {
         assertThat(frame.width / frame.height).isWithin(0.02f).of(85.60f / 53.98f)
         assertThat(photo.top).isLessThan(frame.top - 1f)
         assertThat(photo.bottom).isGreaterThan(frame.bottom + 1f)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    @Config(qualifiers = "+xxhdpi") // 1dp is 3px, so the outline is pixels wide, not blended
+    fun onALightTheme_aWhiteStoresDotIsOutlined() { // #340: white would vanish into the form
+        stores.stores.value += aStore(id = "white", name = "White Store", color = "#FFFFFF", isCustom = true)
+        setScreen(CardForm("white"))
+
+        val dot = composeRule.onNodeWithTag(STORE_DOT_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+        assertThat(dot[1, dot.height / 2]).isEqualTo(lightColorScheme().outline)
     }
 
     @Test

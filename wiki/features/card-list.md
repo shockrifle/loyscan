@@ -37,7 +37,8 @@ tiles, one per row in `loyalty_cards`, live-updating from Room. Sort, search and
   `aSearchThatMatchesNothing_isNotTheEmptyState`.
 - Two columns of card-ratio tiles in `CardShape`, 16dp from the screen's edges with 12dp gaps ([[design-system]], #108;
   `CardListScreenTest.tiles_areInset16dpFromTheScreenEdges_with12dpGaps`); a photo tile and a plain one are the same size
-  (`aPhotoTile_andAPlainTile_haveTheSameSize`).
+  (`aPhotoTile_andAPlainTile_haveTheSameSize`). A tile whose colour blends into the screen (white on a light theme, black
+  on a dark one) has a thin outline ([[design-system]] → "A colour that blends into the screen", #340).
 - On a phone the list is held in portrait, where a tile always fits the grid; screens 600dp or wider rotate
   ([[2026-10-28-portrait-on-phones]], #63).
 - Grid items are keyed by card id, so a re-sort moves tiles rather than rebinding them. A use counted on a card left
