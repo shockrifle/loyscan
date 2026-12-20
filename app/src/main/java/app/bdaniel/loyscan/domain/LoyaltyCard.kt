@@ -88,3 +88,9 @@ data class LoyaltyCard(
         )
     }
 }
+
+/**
+ * A card named in full: "store, label", or the store alone when the card has no label. What TalkBack reads for a widget
+ * tile (#181) and a launcher shortcut's long label (#23).
+ */
+fun cardFullName(storeName: String, label: String?): String = listOfNotNull(storeName, label).joinToString(", ")
