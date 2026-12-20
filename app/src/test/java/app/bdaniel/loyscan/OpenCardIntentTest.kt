@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import app.bdaniel.loyscan.shortcuts.OpenCardShortcutActivity
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -56,5 +57,20 @@ class OpenCardIntentTest {
         val intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN_CARD_ID, "card-7")
 
         assertThat(intent.openCard()).isEqualTo(OpenCard("card-7", ""))
+    }
+
+    @Test
+    fun aShortcutIntent_hasAnActionOfItsOwn_andCarriesTheCardAndItsColour() { // #23: a shortcut's intent needs an action
+        val intent = cardShortcutIntent(context, cardId = "card-7", color = "#112233")
+
+        assertThat(intent.action).isEqualTo(ACTION_OPEN_CARD)
+        assertThat(intent.openCard()).isEqualTo(OpenCard("card-7", "#112233"))
+    }
+
+    @Test
+    fun aShortcutIntent_targetsTheTrampoline_notLoyScanItself() { // #23: a launcher clears the task it starts
+        val intent = cardShortcutIntent(context, "card-7", "#112233")
+
+        assertThat(intent.component?.className).isEqualTo(OpenCardShortcutActivity::class.java.name)
     }
 }

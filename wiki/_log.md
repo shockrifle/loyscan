@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-20 · New test layer: launcher shortcuts on Robolectric's `ShortcutManager`, and `RecordingShortcutManager` for the pinned state Robolectric doesn't model · [[tdd]] · #23
 - 2026-12-20 · The widget tile's grey fallback moved to `toTileColor()` in `ui/BrandColor.kt`, shared with the launcher shortcuts' icon · [[card-widget]] · #23
 - 2026-12-20 · Review of #22 slice 4: a pass read inside a bundle passes the bundle's own failure on, so a last entry crossing the cap can't leave a shorter list · [[wallet-pass-import]], [[2026-12-19-wallet-pass-import]] · #22
 - 2026-12-20 · Wallet pass bundles (`.pkpasses`): told by content, read once (20 passes, the single pass's caps over the whole bundle, 10 MiB of logos), listed with "Pass N", a tapped one opens the picker above the list; slice 4 of #22 done · [[wallet-pass-import]], [[2026-12-19-wallet-pass-import]], [[decisions/_index]], [[features/_index]], [[glossary]], [[android-app]], [[add-card]], [[tdd]] · #22

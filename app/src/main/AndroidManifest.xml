@@ -45,6 +45,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- A launcher shortcut's start (#23): a launcher starts a shortcut in a cleared task, so it lands here, in a task
+             with no affinity, never LoyScan's, and hands the card on to MainActivity as a widget tap does. Not exported: a
+             launcher starts a shortcut as the app that published it. No history, not in recents, nothing drawn. -->
+        <activity
+            android:name=".shortcuts.OpenCardShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <!-- Share -> LoyScan: one picture, read for a card's barcode (#77). The same app as MainActivity, in a task with no
              affinity: the launcher and a widget tap (MainActivity's own) never reach a share left open, so they neither
              stack on its flow nor replace it. Every share is a task of its own, whatever flags its sender sets, so it never
