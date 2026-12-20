@@ -107,6 +107,8 @@ data class StorePicker(
     val passColor: String? = null,
     /** A Wallet pass's label for the card, whatever store is picked (#22 slice 2). */
     val passLabel: String? = null,
+    /** A Wallet pass's logo, a stored logo file, for "Other card"'s new store only (#22 slice 3). */
+    val passLogo: String? = null,
 )
 
 @Immutable
@@ -146,7 +148,7 @@ fun NavController.storePickerDirections(picker: NavBackStackEntry) = StorePicker
                 navigate(
                     CustomStore(
                         scannedContent = route.scannedContent, scannedFormat = route.scannedFormat, manualEntry = route.manualEntry,
-                        passName = route.passName, passColor = route.passColor, passLabel = route.passLabel,
+                        passName = route.passName, passColor = route.passColor, passLabel = route.passLabel, passLogo = route.passLogo,
                     )
                 )
             }
@@ -194,6 +196,11 @@ data class CustomStore(
     val passColor: String? = null,
     /** A Wallet pass's label, for the card form after this one (#22 slice 2). */
     val passLabel: String? = null,
+    /**
+     * A Wallet pass's logo, a stored logo file the new store opens with (#22 slice 3). The form doesn't own it: leaving
+     * deletes nothing, so "Other card" again has it, and Create gives the store a copy. The sweep deletes it a day later.
+     */
+    val passLogo: String? = null,
 )
 
 @Immutable
@@ -416,7 +423,8 @@ data class SharedPassDirections(
  * or for a number typed by hand, and the pass's details for the forms after it (#22 slice 2).
  */
 fun NavController.sharedPassDirections(shared: NavBackStackEntry): SharedPassDirections {
-    fun StorePicker.with(details: PassDetails) = copy(passName = details.name, passColor = details.color, passLabel = details.label)
+    fun StorePicker.with(details: PassDetails) =
+        copy(passName = details.name, passColor = details.color, passLabel = details.label, passLogo = details.logo)
     return SharedPassDirections(
         onScanned = { barcode, details ->
             whileCurrent(shared) {

@@ -15,7 +15,8 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   `ContentPassReader` (bound in `di/PassReaderModule.kt`).
 - `SharedPassScreen.kt`, `SharedPassViewModel.kt`; route `SharedPass(uri)`, `openSharedPass` and `sharedPassDirections`
   in `Navigation.kt`. The layout is the shared picture's (`SharedFileScreen`); `SharedPassDirections` also hands on the
-  pass's `PassDetails`, which the store picker holds as `passName`, `passColor` and `passLabel` (slice 2).
+  pass's `PassDetails`, which the store picker holds as `passName`, `passColor` and `passLabel` (slice 2) and
+  `passLogo` (slice 3); "Other card" hands them on to `CustomStore`, a picked store only the label.
 
 ## Behaviour
 
@@ -73,9 +74,9 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   `SharedPassScreenTest.enterByHand_afterAPassWithoutABarcode_handsOnItsDetails`,
   `enterByHand_afterAFileThatIsNotAPass_handsOnNoDetails`;
   `SharedPassViewModelTest.afterProcessDeath_aPassesDetailsAreKept_withItsBarcode_orWithoutOne`;
-  `AddCardDirectionsTest.aPassScan_withDetails_givesThePickerTheirNameColourAndLabel`,
+  `AddCardDirectionsTest.aPassScan_withDetails_givesThePickerTheirNameColourLabelAndLogo`,
   `pickingAStore_forAPass_givesTheCardFormItsLabel_withTheScanOrByHand`,
-  `otherCard_forAPass_givesTheNewStoreFormItsNameColourAndLabel_withTheScanOrByHand`,
+  `otherCard_forAPass_givesTheNewStoreFormItsNameColourLabelAndLogo_withTheScanOrByHand`,
   `createOrUseStore_onAPassesNewStoreForm_givesTheCardFormItsLabel`;
   `CustomStoreViewModelTest.nearestColor_isTheCustomStoreColourNearestInLab`,
   `aPassesNameAndColour_openTheNewStoreForm_fromItsFirstState`, `createUntouched_savesThePassesNameAndNearestColour`,
