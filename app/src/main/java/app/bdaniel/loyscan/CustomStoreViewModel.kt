@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.toArgb
 import app.bdaniel.loyscan.data.photos.PhotoCrop
 import app.bdaniel.loyscan.data.photos.LogoPicture
+import app.bdaniel.loyscan.ui.lab
 import app.bdaniel.loyscan.ui.preselectedTreatment
 import app.bdaniel.loyscan.ui.toBrandColorOrNull
 import androidx.compose.runtime.getValue
@@ -154,6 +155,12 @@ class CustomStoreViewModel @Inject constructor(
 
     private val route = savedStateHandle.toRoute<CustomStore>()
 
+    /**
+     * A new store's opening name and colour: a Wallet pass's, its colour the custom-store colour nearest it (#22), else
+     * the defaults. From the route, so they outlast process death with nothing saved for them.
+     */
+    private val opening = Inputs(name = route.passName.orEmpty(), color = nearestColor(route.passColor))
+
     /** The route holds it, so it survives process death. */
     private val scan: ScanLine? = when {
         route.storeId != null -> null
@@ -195,7 +202,7 @@ class CustomStoreViewModel @Inject constructor(
      * the saved state; an edit form seeds it once from the store as loaded, only while the saved key is `null`, and never
      * writes the store's name into the key. Declared before that seeding, which can run inline while this is built.
      */
-    var name: String by mutableStateOf(savedStateHandle.get<String>(NAME) ?: "")
+    var name: String by mutableStateOf(savedStateHandle.get<String>(NAME) ?: route.passName.orEmpty())
         private set
 
     init {
@@ -328,7 +335,14 @@ class CustomStoreViewModel @Inject constructor(
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = CustomStoreState(editing = route.storeId != null, ready = route.storeId == null, storeId = route.storeId, scan = scan)
+            initialValue = CustomStoreState(
+                name = if (route.storeId == null) opening.name else "",
+                color = opening.color,
+                editing = route.storeId != null,
+                ready = route.storeId == null,
+                storeId = route.storeId,
+                scan = scan,
+            )
         )
 
     fun onNameChange(name: String) {
@@ -606,12 +620,12 @@ class CustomStoreViewModel @Inject constructor(
         if (deletion.value == Deletion.FAILED) deletion.value = Deletion.NONE
     }
 
-    /** The fields as shown: what was changed, else the edited store's, else a new store's defaults. */
+    /** The fields as shown: what was changed, else the edited store's, else a new store's opening values. */
     private fun inputs(edited: Edited, name: String?, color: String?): Inputs {
         val store = (edited as? Edited.Found)?.store
         return Inputs(
-            name = name ?: store?.name.orEmpty(),
-            color = color ?: store?.color ?: COLORS.first().hex,
+            name = name ?: store?.name ?: opening.name,
+            color = color ?: store?.color ?: opening.color,
         )
     }
 
@@ -650,6 +664,22 @@ class CustomStoreViewModel @Inject constructor(
     data class Swatch(@StringRes val name: Int, val hex: String)
 
     companion object {
+        /**
+         * The custom-store colour nearest [hex] (`#RRGGBB`, a Wallet pass's, #22 slice 2) by CIE76 ΔE in Lab, which
+         * sends a dark navy to blue where RGB distance picks grey; the first colour for `null` or anything else.
+         * Known odd picks: pure blue lands on purple, saddle-brown on red ([wiki: 2026-12-19-wallet-pass-import]).
+         */
+        fun nearestColor(hex: String?): String {
+            val pixel = hex?.takeIf { HEX_COLOR.matches(it) }?.substring(1)?.toInt(16) ?: return COLORS.first().hex
+            val target = lab(pixel)
+            return COLORS.minBy { swatch ->
+                val lab = lab(swatch.hex.substring(1).toInt(16))
+                (0..2).sumOf { (lab[it] - target[it]).let { d -> d * d } }
+            }.hex
+        }
+
+        private val HEX_COLOR = Regex("#[0-9A-Fa-f]{6}")
+
         val COLORS: List<Swatch> = listOf(
             Swatch(R.string.colour_blue, "#1E5AA8"),
             Swatch(R.string.colour_red, "#C62828"),

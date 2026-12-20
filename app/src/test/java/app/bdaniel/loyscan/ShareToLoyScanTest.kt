@@ -24,6 +24,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.bdaniel.loyscan.data.local.db.AppDatabase
+import app.bdaniel.loyscan.data.repository.LoyaltyCardRepository
 import app.bdaniel.loyscan.data.repository.StoreRepository
 import app.bdaniel.loyscan.di.CardPhotosModule
 import app.bdaniel.loyscan.domain.BarcodeFormat
@@ -78,6 +79,9 @@ class ShareToLoyScanTest {
 
     @Inject
     lateinit var stores: StoreRepository
+
+    @Inject
+    lateinit var cards: LoyaltyCardRepository
 
     private var scenario: ActivityScenario<ShareActivity>? = null
 
@@ -294,6 +298,28 @@ class ShareToLoyScanTest {
         assertThat(forwarded.component?.className).isEqualTo(ShareActivity::class.java.name)
         assertThat(forwarded.sharedPass()).isEqualTo(Uri.parse(PASS))
         assertThat(forwarded.flags and SHARE_IN_A_TASK_OF_ITS_OWN).isEqualTo(SHARE_IN_A_TASK_OF_ITS_OWN)
+    }
+
+    @Test
+    fun aPassesNameColourAndLabel_preFillOtherCard_andTheCardIsSavedWithTheLabel() { // #22 slice 2
+        val pass = aPassFile(
+            """{"barcode":{"format":"PKBarcodeFormatQR","message":"EX-1"},"organizationName":"Example Market",
+               "backgroundColor":"rgb(20, 40, 100)","description":"Rewards"}"""
+        )
+        scenario = ActivityScenario.launch(openPass(pass))
+        waitForText("Choose store")
+
+        composeRule.onNodeWithText("Other card").performClick()
+        waitForText("Example Market")
+        composeRule.onNodeWithText("Create").performScrollTo().performClick()
+        waitForText("Rewards")
+        composeRule.onNodeWithText("Save").performClick()
+
+        waitForText("Add another") // the saved card's screen
+        val card = runBlocking { cards.getAllWithStore().first() }.single()
+        assertThat(card.label).isEqualTo("Rewards")
+        assertThat(card.store.name).isEqualTo("Example Market")
+        assertThat(card.store.color).isEqualTo("#1E5AA8") // rgb(20, 40, 100) is nearest blue in Lab
     }
 
     /** A Wallet pass opened with LoyScan (#22), its [file] served by the content resolver: a pass whose Code 128 reads 12345674 by default. */

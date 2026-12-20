@@ -60,7 +60,8 @@ Catalogue stores have no Edit button and can't be renamed, recoloured or deleted
   returns to the form with its unsaved edits, and a logo set there shows at once. Save leaves the logo as it is
   (`updateCustom` doesn't write it; `RoomStoreRepositoryTest.update_keepsACustomStoresLogo`). The new-store form has a slot of its own, which holds the logo until Create (#188, [[store-logo]]), with Remove background and its Undo (#252).
 - **Back with changes asks first** (#209), on the new-store form too: a name (trimmed) or colour that differs
-  from the store as stored, or from a new store's defaults, makes Back (system, gesture or the arrow) ask "Save
+  from the store as stored, or from a new store's opening values (the defaults, or a Wallet pass's name and nearest
+  colour, [[wallet-pass-import]]), makes Back (system, gesture or the arrow) ask "Save
   changes?" (editing) or "Discard this store?" (creating), with **Discard** and **Save**, which is the form's Save or
   Create; with no name, **Discard** and **Keep editing**. An edited store's logo isn't part of it: the logo screen
   saves on crop and leaves without asking (`StoreLogoScreenTest.back_goesBack`). A new store's held logo is (#188):

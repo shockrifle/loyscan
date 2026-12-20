@@ -2126,6 +2126,48 @@ class CardFormViewModelTest {
     }
 
     @Test
+    fun aPassesLabel_isTheNewCardsLabel_andIsSaved() = runTest { // #22 slice 2
+        val viewModel = viewModel(CardForm("ruled", scannedContent = "12345674", scannedFormat = BarcodeFormat.QR_CODE, passLabel = "Rewards"))
+
+        viewModel.state.test {
+            assertThat(awaitLoaded().label).isEqualTo("Rewards")
+            assertThat(viewModel.label).isEqualTo("Rewards")
+            viewModel.save()
+
+            assertThat(cards.cards.value.single().label).isEqualTo("Rewards")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aPassesLabel_isKept_whenTheStoreIsSwitched_andAfterProcessDeath() = runTest { // #22 slice 2
+        val handle = SavedStateHandle(route = CardForm("ruled", scannedContent = "12345674", scannedFormat = BarcodeFormat.QR_CODE, passLabel = "Rewards"))
+        val viewModel = viewModel(handle)
+
+        viewModel.state.test {
+            awaitLoaded()
+            viewModel.switchStore("plain")
+            assertThat(expectMostRecentItem().label).isEqualTo("Rewards")
+        }
+        val restored = viewModel(handle.snapshot())
+
+        restored.state.test { assertThat(awaitLoaded().label).isEqualTo("Rewards") }
+    }
+
+    @Test
+    fun anUntouchedPassLabel_isNoChange_butAnEditIs() = runTest { // #22 slice 2, #209
+        val viewModel = viewModel(CardForm("ruled", passLabel = "Rewards"))
+
+        viewModel.state.test {
+            assertThat(awaitLoaded().hasChanges).isFalse()
+            viewModel.onLabelChange("Rewards plus")
+            assertThat(expectMostRecentItem().hasChanges).isTrue()
+            viewModel.onLabelChange(" Rewards ")
+            assertThat(expectMostRecentItem().hasChanges).isFalse()
+        }
+    }
+
+    @Test
     fun anUntouchedForm_hasNoChanges() = runTest { // #209
         cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, number = "12345674", frontPhotoPath = "front"))
         photos.stored += "front"
