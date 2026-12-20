@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A made-up card's tile in the widget picker's preview (#155): its brand colour, its corners nested in the
+     background's (widgetTileCornerRadius, 8dp). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_preview_tile_1" />
+    <corners android:radius="8dp" />
+</shape>

@@ -6,6 +6,11 @@
     <string name="app_name_debug" translatable="false">LoyScan Debug</string>
     <string name="app_name_smoke" translatable="false">LoyScan Smoke</string>
     <string name="widget_description">Your loyalty cards, a tap away</string>
+    <!-- The widget picker's preview (#155): two made-up cards, no real store's. -->
+    <string name="widget_preview_initials_1" translatable="false">GM</string>
+    <string name="widget_preview_label_1">Groceries</string>
+    <string name="widget_preview_initials_2" translatable="false">BN</string>
+    <string name="widget_preview_label_2">Books</string>
 
     <!-- Shared -->
     <string name="close">Close</string>

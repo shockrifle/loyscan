@@ -88,11 +88,15 @@ class RenderedWidget(private val host: FrameLayout, val density: Float) {
 
     /** Draws the widget into `app/build/outputs/widget-renders/[name].png`, for a person to look at. */
     fun savePng(name: String) {
-        val bitmap = Bitmap.createBitmap(host.width, host.height, Bitmap.Config.ARGB_8888)
-        host.draw(Canvas(bitmap))
         val file = File("build/outputs/widget-renders/$name.png").apply { parentFile?.mkdirs() }
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        file.outputStream().use { draw().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    /** The colour drawn at ([x], [y]) dp (#155: the preview's background against the widget's). */
+    fun pixelAt(x: Float, y: Float): Int = draw().getPixel((x * density).toInt(), (y * density).toInt())
+
+    private fun draw(): Bitmap =
+        Bitmap.createBitmap(host.width, host.height, Bitmap.Config.ARGB_8888).also { host.draw(Canvas(it)) }
 
     private fun collectTiles(view: View, into: MutableList<TileBounds>, left: Int = 0, top: Int = 0) {
         if (view.visibility != View.VISIBLE) return
