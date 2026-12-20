@@ -4,6 +4,7 @@ import app.bdaniel.loyscan.domain.LogoTreatment
 import androidx.compose.ui.graphics.Color
 import app.bdaniel.loyscan.domain.CardSort
 import app.bdaniel.loyscan.domain.LoyaltyCard
+import app.bdaniel.loyscan.domain.cardFullName
 import app.bdaniel.loyscan.domain.sortedBy
 import app.bdaniel.loyscan.ui.contrastingTextColor
 import app.bdaniel.loyscan.ui.toBrandColorOrNull
@@ -43,7 +44,7 @@ fun List<LoyaltyCard>.toWidgetTiles(sort: CardSort): List<WidgetTile> =
     }
 
 /** What TalkBack reads for the tile: "store, label", or the store alone, as the My cards tile (#181). */
-fun WidgetTile.description(): String = listOfNotNull(storeName, label).joinToString(", ")
+fun WidgetTile.description(): String = cardFullName(storeName, label)
 
 /** The tile's background: its brand colour, or a neutral grey when the brand colour is empty or malformed. */
 fun WidgetTile.backgroundColor(): Color = color.toBrandColorOrNull() ?: WIDGET_TILE_FALLBACK
