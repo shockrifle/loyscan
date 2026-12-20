@@ -31,7 +31,7 @@ internal val PASS_READ_TIMEOUT = 30.seconds
 /**
  * Opens the pass behind a `content://` URI and reads it with [readPassFile], off the main thread. The file is only held
  * while it is read: never copied or sent anywhere. Only its logo is kept, stored by [storeLogo] as a logo file named in
- * the details (#22 slice 3): the first of its logo files that is a picture.
+ * the details (#22 slice 3): the first of its logo files that is a picture; for a bundle, each of its passes' (#22 slice 4).
  *
  * Opening can wait on the network (a file in a cloud drive), and a provider's blocking read can't be interrupted, so
  * the read runs outside the caller's job and the caller stops waiting for it after [timeout]; a read still running
@@ -81,29 +81,33 @@ class ContentPassReader(
         PassScan.Unreadable
     }
 
-    /** The scan with the first of the pass's logos that [storeLogo] stores (#22 slice 3); none for a file that gave no pass. */
-    private suspend fun PassFile.withLogo(): PassScan {
-        val details = when (scan) {
-            is PassScan.Found -> scan.details
-            is PassScan.NoBarcode -> scan.details
-            else -> return scan
-        }
-        val logo = logos.firstNotNullOfOrNull { picture ->
-            try {
-                storeLogo(picture)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) { // not a picture: the next one, or none
-                Timber.w(e, "Couldn't store the pass's logo")
-                null
-            } catch (e: OutOfMemoryError) {
-                Timber.w(e, "Couldn't store the pass's logo")
-                null
-            }
-        } ?: return scan
-        return when (scan) {
-            is PassScan.Found -> scan.copy(details = details.copy(logo = logo))
-            else -> PassScan.NoBarcode(details.copy(logo = logo))
+    /**
+     * The scan with the first of the pass's logos that [storeLogo] stores (#22 slice 3); none for a file that gave no
+     * pass. A bundle's passes each get theirs (#22 slice 4).
+     */
+    private suspend fun PassFile.withLogo(): PassScan = when (scan) {
+        is PassScan.Found -> storedLogo(logos)?.let { scan.copy(details = scan.details.copy(logo = it)) } ?: scan
+        is PassScan.NoBarcode -> storedLogo(logos)?.let { scan.copy(details = scan.details.copy(logo = it)) } ?: scan
+        is PassScan.Bundle -> PassScan.Bundle(
+            scan.passes.zip(bundledLogos) { pass, logos ->
+                storedLogo(logos)?.let { pass.copy(details = pass.details.copy(logo = it)) } ?: pass
+            },
+        )
+        else -> scan
+    }
+
+    /** The name of the first of [logos] that [storeLogo] stores, or `null` when none is a picture. */
+    private suspend fun storedLogo(logos: List<ByteArray>): String? = logos.firstNotNullOfOrNull { picture ->
+        try {
+            storeLogo(picture)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) { // not a picture: the next one, or none
+            Timber.w(e, "Couldn't store the pass's logo")
+            null
+        } catch (e: OutOfMemoryError) {
+            Timber.w(e, "Couldn't store the pass's logo")
+            null
         }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.testing.invoke
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.bdaniel.loyscan.data.pass.BundledPass
 import app.bdaniel.loyscan.data.pass.PassDetails
 import app.bdaniel.loyscan.data.pass.PassScan
 import app.bdaniel.loyscan.domain.BarcodeFormat
@@ -36,10 +37,12 @@ class SharedPassScreenTest {
     private val scannedDetails = mutableListOf<PassDetails>()
     private val manualEntryDetails = mutableListOf<PassDetails>()
     private val manualEntries get() = manualEntryDetails.size
+    private val bundledPicked = mutableListOf<BundledPass>()
     private var backs = 0
     private val directions = SharedPassDirections(
         onScanned = { barcode, details -> scanned += barcode; scannedDetails += details },
         toManualEntry = { manualEntryDetails += it },
+        toBundledPass = { bundledPicked += it },
         toBack = { backs++ },
     )
 
@@ -186,6 +189,72 @@ class SharedPassScreenTest {
         composeRule.assertTextFitsAndDoesNotOverlap()
     }
 
+    // A bundle of passes (#22 slice 4).
+
+    @Test
+    fun aBundle_listsItsPasses_nameOverDescription_oneAlone_orPassN() {
+        reader.result = BUNDLE
+        setScreen()
+
+        composeRule.onNodeWithText("Example Market").assertIsDisplayed()
+        composeRule.onNodeWithText("Rewards").assertIsDisplayed()
+        composeRule.onNodeWithText("Only a name").assertIsDisplayed()
+        composeRule.onNodeWithText("Only a description").assertIsDisplayed()
+        composeRule.onNodeWithText("Pass 4").assertIsDisplayed()
+        composeRule.onNodeWithText("Reading the pass…").assertDoesNotExist()
+        composeRule.runOnIdle {
+            assertThat(scanned).isEmpty()
+            assertThat(manualEntries).isEqualTo(0)
+        }
+    }
+
+    @Test
+    fun tappingABundledPass_handsItOn_withABarcodeOrWithout() {
+        reader.result = BUNDLE
+        setScreen()
+
+        composeRule.onNodeWithText("Only a description").performClick()
+        composeRule.onNodeWithText("Example Market").performClick()
+
+        composeRule.runOnIdle { assertThat(bundledPicked).containsExactly(BUNDLE.passes[2], BUNDLE.passes[0]).inOrder() }
+    }
+
+    @Test
+    fun back_fromABundlesList_goesBack() {
+        reader.result = BUNDLE
+        setScreen()
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        composeRule.runOnIdle { assertThat(backs).isEqualTo(1) }
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_aBundlesList_isTranslated() {
+        reader.result = BUNDLE
+        setScreen()
+        val shown = ShownTexts(composeRule)
+
+        shown.collect()
+
+        shown.assertEveryTextIsTranslated("Example Market", "Rewards", "Only a name", "Only a description")
+        shown.assertSeen("Kártya hozzáadása", "Wallet-kártya 4")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h470dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun atFontScale2_onANarrowScreen_theLongestBundledPassesFit() {
+        val name = "Example Market With A Very Long Name ".repeat(3).trim()
+        val label = "A description long enough to need more lines than a row gives it ".repeat(4).trim()
+        reader.result = PassScan.Bundle(List(2) { BundledPass(null, PassDetails(name = name, label = label)) })
+        val viewModel = SharedPassViewModel(SavedStateHandle(route = SharedPass(PASS_URI)), reader)
+        composeRule.setContent { WithFontScale(2f) { SharedPassScreen(directions = directions, viewModel = viewModel) } }
+
+        composeRule.assertTextFitsAndDoesNotOverlap(fitsByDesign = setOf(name, label))
+    }
+
     private fun assertProblemSaid(problem: PassScan, text: String) {
         reader.result = problem
         setScreen()
@@ -218,3 +287,11 @@ class SharedPassScreenTest {
 
 private const val PASS_URI = "content://downloads/my_downloads/7"
 private val EXAMPLE_DETAILS = PassDetails(name = "Example Market", color = "#142864", label = "Rewards")
+private val BUNDLE = PassScan.Bundle(
+    listOf(
+        BundledPass(ScannedBarcode("1", BarcodeFormat.QR_CODE), EXAMPLE_DETAILS),
+        BundledPass(ScannedBarcode("2", BarcodeFormat.QR_CODE), PassDetails(name = "Only a name")),
+        BundledPass(null, PassDetails(label = "Only a description")),
+        BundledPass(ScannedBarcode("4", BarcodeFormat.CODE_128), PassDetails()),
+    ),
+)

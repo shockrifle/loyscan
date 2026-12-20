@@ -3,6 +3,7 @@ package app.bdaniel.loyscan
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -60,7 +61,6 @@ fun SharedPictureScreen(
  * A file shared to LoyScan while it is read ([reading], with a spinner), or the [problem] that kept it from giving a
  * barcode, with "Enter the number by hand": a picture (#77) or a Wallet pass (#22).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SharedFileScreen(
     @StringRes reading: Int,
@@ -68,19 +68,7 @@ internal fun SharedFileScreen(
     onManualEntry: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.add_card)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-            )
-        },
-        containerColor = Color.Transparent,
-    ) { innerPadding ->
+    SharedFileScaffold(onBack) { innerPadding ->
         Column(
             Modifier.padding(innerPadding).fillMaxSize().padding(Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterVertically),
@@ -97,4 +85,24 @@ internal fun SharedFileScreen(
             }
         }
     }
+}
+
+/** The frame of a file shared to LoyScan ([SharedFileScreen], a pass bundle's list, #22 slice 4): "Add card", and Back. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SharedFileScaffold(onBack: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.add_card)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                },
+            )
+        },
+        containerColor = Color.Transparent,
+        content = content,
+    )
 }
