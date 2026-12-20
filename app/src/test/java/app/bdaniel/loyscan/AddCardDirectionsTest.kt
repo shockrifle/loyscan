@@ -713,7 +713,7 @@ class AddCardDirectionsTest {
     }
 
     @Test
-    fun aPassScan_withDetails_givesThePickerTheirNameColourAndLabel() { // #22 slice 2
+    fun aPassScan_withDetails_givesThePickerTheirNameColourLabelAndLogo() { // #22 slices 2 and 3
         composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
 
         composeRule.runOnIdle {
@@ -725,7 +725,7 @@ class AddCardDirectionsTest {
             assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>()).isEqualTo(
                 StorePicker(
                     scannedContent = "123", scannedFormat = BarcodeFormat.CODE_128,
-                    passName = "Example Market", passColor = "#142864", passLabel = "Rewards",
+                    passName = "Example Market", passColor = "#142864", passLabel = "Rewards", passLogo = "pass-logo-1",
                 )
             )
         }
@@ -738,7 +738,7 @@ class AddCardDirectionsTest {
 
         composeRule.runOnIdle {
             assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>()).isEqualTo(
-                StorePicker(manualEntry = true, passName = "Example Market", passColor = "#142864", passLabel = "Rewards")
+                StorePicker(manualEntry = true, passName = "Example Market", passColor = "#142864", passLabel = "Rewards", passLogo = "pass-logo-1")
             )
         }
     }
@@ -790,7 +790,7 @@ class AddCardDirectionsTest {
     }
 
     @Test
-    fun otherCard_forAPass_givesTheNewStoreFormItsNameColourAndLabel_withTheScanOrByHand() { // #22 slice 2
+    fun otherCard_forAPass_givesTheNewStoreFormItsNameColourLabelAndLogo_withTheScanOrByHand() { // #22 slices 2 and 3
         openThePickerForAPass(PASS_DETAILS)
         composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toCustomStore() }
 
@@ -798,7 +798,7 @@ class AddCardDirectionsTest {
             assertThat(navController.currentBackStackEntry!!.toRoute<CustomStore>()).isEqualTo(
                 CustomStore(
                     scannedContent = "123", scannedFormat = BarcodeFormat.CODE_128,
-                    passName = "Example Market", passColor = "#142864", passLabel = "Rewards",
+                    passName = "Example Market", passColor = "#142864", passLabel = "Rewards", passLogo = "pass-logo-1",
                 )
             )
         }
@@ -808,7 +808,7 @@ class AddCardDirectionsTest {
 
         composeRule.runOnIdle {
             assertThat(navController.currentBackStackEntry!!.toRoute<CustomStore>()).isEqualTo(
-                CustomStore(manualEntry = true, passName = "Example Market", passColor = "#142864", passLabel = "Rewards")
+                CustomStore(manualEntry = true, passName = "Example Market", passColor = "#142864", passLabel = "Rewards", passLogo = "pass-logo-1")
             )
         }
     }
@@ -972,4 +972,4 @@ class AddCardDirectionsTest {
 
 private const val SHARED_URI = "content://media/picker/0/42"
 private const val PASS_URI = "content://downloads/my_downloads/7"
-private val PASS_DETAILS = PassDetails(name = "Example Market", color = "#142864", label = "Rewards")
+private val PASS_DETAILS = PassDetails(name = "Example Market", color = "#142864", label = "Rewards", logo = "pass-logo-1")
