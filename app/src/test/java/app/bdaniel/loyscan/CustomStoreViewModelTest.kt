@@ -836,12 +836,27 @@ class CustomStoreViewModelTest {
     }
 
     @Test
-    fun aNeutralPassColour_givesTheDefaultColour() { // review of #22 slice 2: white went to teal, black to brown
-        // Lab chroma worked out outside the app: white, black and greys 0, an off-white 2.5, the grey swatch 9.9.
-        for (neutral in listOf("#FFFFFF", "#000000", "#808080", "#F5F5F0", "#2B2B2B")) {
-            assertWithMessage(neutral).that(CustomStoreViewModel.nearestColor(neutral)).isEqualTo("#1E5AA8")
+    fun aNeutralPassColour_isWhiteOrBlackByItsLightness_orTheDefaultBetween() { // #340; L* worked out outside the app
+        fun nearest(hex: String) = CustomStoreViewModel.nearestColor(hex)
+
+        // White at L* 90 and up, black at 20 and under; chroma under 5 is neutral, as before (an off-white is 2.5).
+        for (white in listOf("#FFFFFF", "#F5F5F0", "#E3E3E3")) assertWithMessage(white).that(nearest(white)).isEqualTo("#FFFFFF") // L* 100, 96.5, 90.2
+        for (black in listOf("#000000", "#1C1C1E", "#2B2B2B", "#303030")) assertWithMessage(black).that(nearest(black)).isEqualTo("#000000") // L* 0, 11, 17.5, 19.9
+        for (grey in listOf("#E2E2E2", "#808080", "#313131")) assertWithMessage(grey).that(nearest(grey)).isEqualTo("#1E5AA8") // L* 89.9, 53.6, 20.3
+        assertThat(nearest("#455A64")).isEqualTo("#455A64") // the grey swatch is no neutral (chroma 9.9)
+    }
+
+    @Test
+    fun createUntouched_forAWhitePass_savesAWhiteStore() = runTest { // #340
+        val form = viewModel(SavedStateHandle(route = passRoute().copy(passColor = "#FFFFFF")))
+
+        form.state.test {
+            skipItems(1)
+            form.save()
+
+            val created = expectMostRecentItem().createdStoreId
+            assertThat(stores.stores.value.single { it.id == created }.color).isEqualTo("#FFFFFF")
         }
-        assertThat(CustomStoreViewModel.nearestColor("#455A64")).isEqualTo("#455A64") // the grey swatch is no neutral
     }
 
     @Test
