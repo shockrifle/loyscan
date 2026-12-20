@@ -89,3 +89,28 @@ The owner settled these in a grilling session on 2026-12-19 and in the slice's p
 - **Carried on the no-barcode path too** ("Enter the number by hand"), chosen over carrying them only with a barcode.
 - **Not a change for Back.** A form that still holds exactly what the pass gave isn't a change (#209), as a routed scan
   isn't; chosen over asking "Discard?" on every untouched import.
+
+## Slice 3: the logo (amended 2026-12-20)
+The owner settled these in a grilling session on 2026-12-20; the plan review added the copy on Create and the tests of
+each path that deletes a held logo.
+- **Which logo.** The first of the top-level `logo@3x.png`, `logo@2x.png` and `logo.png` that decodes as a picture
+  (`readPassFile` in `app/src/main/java/app/bdaniel/loyscan/data/pass/WalletPass.kt`, `ContentPassReader.withLogo`).
+  Options: in that order (chosen: the largest scale first, and a broken one doesn't cost the logo); by decoded pixel
+  size (a bounds decode of each). Logos in `<lang>.lproj/` are ignored (chosen over looking them up as slice 2 looks up
+  texts: most passes have only the top-level ones). Each file over 1 MiB (`MAX_PASS_LOGO_BYTES`) is skipped for the
+  next, as a big `pass.strings` is ignored: a stated cap, since a real logo is a few kilobytes and Apple's largest
+  (`@3x`, 480 × 150) is far under it.
+- **Shape.** Stored whole in the middle of a transparent square (`encodeSquareLogo` in
+  `app/src/main/java/app/bdaniel/loyscan/data/photos/CardPhotoEncoding.kt`), as a wide logo framed zoomed out in the
+  logo crop, at most 512 px a side and decoded sampled down. Options: padded (chosen); the form opens its square crop on
+  it (one more step on every import). Store logos are square: the picker's round badge assumes it.
+- **Where it waits.** A temporary logo file in the photos' directory, stored when the pass is read, named in the pass's
+  details and the routes. Options: that, left to the sweep (chosen); the same, deleted as soon as the picker is left
+  without Create (needs the picker and the form to track who owns it); read from the pass again on "Other card" (the
+  read grant can be gone after process death or recents, and it needs a second 30 s path). The form holds it as its
+  logo but doesn't own it (`CustomStoreViewModel.discardOwned`): nothing the form does deletes it, so "Other card"
+  again finds it, and Create gives the store a copy (`CardPhotos.stagePhoto`), so two stores from one pass don't share a
+  file that deleting one would take. One no store names is deleted by `CardPhotoSweepCallback` after a day. This
+  changes the feature's Privacy line: the logo is the one part of a pass that is kept.
+- **Back.** The pass's logo, untouched, isn't a change, as its name and colour aren't
+  ([[2026-11-26-unsaved-changes-on-back]], amended); removing, replacing or cutting it is.

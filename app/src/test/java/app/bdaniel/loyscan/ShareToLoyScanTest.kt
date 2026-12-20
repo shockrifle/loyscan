@@ -12,6 +12,7 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -322,6 +323,51 @@ class ShareToLoyScanTest {
         assertThat(card.store.color).isEqualTo("#1E5AA8") // rgb(20, 40, 100) is nearest blue in Lab
     }
 
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // the pass's logo is really decoded and stored
+    fun aPassesLogo_isTheNewStoresLogo_afterOtherCardAndCreate_andThePassKeepsItsOwn() { // #22 slice 3
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val logo = File(context.cacheDir, "logo.png").writeOnePixelPng().readBytes()
+        val pass = aPassFile(
+            """{"barcode":{"format":"PKBarcodeFormatQR","message":"EX-1"},"organizationName":"Example Market"}""",
+            after = listOf("logo.png" to logo),
+        )
+        scenario = ActivityScenario.launch(openPass(pass))
+        waitForText("Choose store")
+
+        composeRule.onNodeWithText("Other card").performClick()
+        // The form holds the pass's logo. Its buttons show once its file is found, above Create, so wait for them first.
+        waitForText("Remove logo")
+        composeRule.onNodeWithText("Create").performScrollTo().performClick()
+        waitForTheCardForm() // the new-store form shows the scan too
+        composeRule.onNodeWithText("Save").performClick()
+
+        waitForText("Add another") // the saved card's screen
+        val store = runBlocking { cards.getAllWithStore().first() }.single().store
+        assertThat(store.logo).isNotNull()
+        // The store's copy and the pass's own, which the sweep deletes a day later.
+        assertThat(photoDirectory().list().orEmpty().toList()).hasSize(2)
+        assertThat(File(photoDirectory(), store.logo!!).exists()).isTrue()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aPickedStore_keepsItsOwnLogo_afterAPassWithALogo() { // #22 slice 3: only "Other card" gets it
+        runBlocking { db.storeDao().insert(aStoreEntity(id = "own", name = "Own Logo Store", logo = "own-logo")) }
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val logo = File(context.cacheDir, "logo.png").writeOnePixelPng().readBytes()
+        val pass = aPassFile("""{"barcode":{"format":"PKBarcodeFormatQR","message":"EX-1"}}""", after = listOf("logo.png" to logo))
+        scenario = ActivityScenario.launch(openPass(pass))
+        waitForText("Choose store")
+
+        composeRule.pickStore("Own Logo Store")
+        waitForTheCardForm()
+        composeRule.onNodeWithText("Save").performClick()
+
+        waitForText("Add another")
+        assertThat(runBlocking { cards.getAllWithStore().first() }.single().store.logo).isEqualTo("own-logo")
+    }
+
     /** A Wallet pass opened with LoyScan (#22), its [file] served by the content resolver: a pass whose Code 128 reads 12345674 by default. */
     private fun openPass(
         file: ByteArray = aPassFile("""{"barcodes":[{"format":"PKBarcodeFormatCode128","message":"12345674"}]}"""),
@@ -351,6 +397,10 @@ class ShareToLoyScanTest {
         .setAction(Intent.ACTION_SEND)
         .setType("image/png")
         .putExtra(Intent.EXTRA_STREAM, Uri.parse(PICTURE))
+
+    private fun waitForTheCardForm() = composeRule.waitUntil(WAIT_TIMEOUT_MS) {
+        composeRule.onAllNodesWithTag(CARD_LABEL_TAG).fetchSemanticsNodes().isNotEmpty()
+    }
 
     private fun waitForText(text: String, substring: Boolean = false) = composeRule.waitUntil(WAIT_TIMEOUT_MS) {
         composeRule.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()

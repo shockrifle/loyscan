@@ -65,7 +65,8 @@ Catalogue stores have no Edit button and can't be renamed, recoloured or deleted
   changes?" (editing) or "Discard this store?" (creating), with **Discard** and **Save**, which is the form's Save or
   Create; with no name, **Discard** and **Keep editing**. An edited store's logo isn't part of it: the logo screen
   saves on crop and leaves without asking (`StoreLogoScreenTest.back_goesBack`). A new store's held logo is (#188):
-  **Discard** deletes it ([[store-logo]]). Not once a save or delete has started (below). Why:
+  **Discard** deletes it ([[store-logo]]); a Wallet pass's own logo, untouched, isn't, and Discard keeps its file
+  ([[wallet-pass-import]], #22 slice 3). Not once a save or delete has started (below). Why:
   [[2026-11-26-unsaved-changes-on-back]]. Tests: `CustomStoreViewModelTest.anUntouchedForm_hasNoChanges_creatingOrEditing`,
   `theNameOrColour_isAChange_whenItDiffersFromTheStoreOrTheDefaults`, `aValueChangedAndChangedBack_orOnlyPaddedWithSpaces_isNoChange`,
   `aChange_isStillAChange_afterProcessDeath`, `onceSavingHasStarted_orTheStoreIsDeleting_theFormHasNoChangesToAskAbout`;

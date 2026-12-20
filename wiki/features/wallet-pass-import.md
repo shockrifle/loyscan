@@ -98,6 +98,22 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   `storePassLogo_padsATallLogo_leftAndRight`, `storePassLogo_ofALargePicture_decodesItSampledDown_notWhole`,
   `storePassLogo_ofBytesThatAreNotAPicture_throws_andLeavesNoFile`);
   `SharedPassViewModelTest.afterProcessDeath_aPassesDetailsAreKept_withItsBarcode_orWithoutOne`.
+  "Other card" opens the new-store form holding it as its logo (`CustomStore.passLogo`, put in the form's held logo once,
+  `PASS_LOGO_HELD`), so Remove logo, a picked picture and Remove background with Undo work on it as on any held logo;
+  untouched, it is no change for Back. The form doesn't own the file (`CustomStoreViewModel.discardOwned`): Discard,
+  "Use <store>", a replacement or a second cut leave it, so "Other card" again from the same pass still has it, and
+  Create gives the store a copy (`CardPhotos.stagePhoto`; a failed Create deletes the copy). A picked store keeps its own
+  logo. Tests: `AddCardDirectionsTest.otherCard_forAPass_givesTheNewStoreFormItsNameColourLabelAndLogo_withTheScanOrByHand`;
+  `CustomStoreViewModelTest` (`aPassesLogo_opensTheNewStoreForm_inItsLogoSlot`,
+  `createUntouched_savesACopyOfThePassesLogo_withItsTreatment`, `aPickedLogo_replacesThePassesLogo_withoutDeletingIt`,
+  `removeLogo_dropsThePassesLogo_withoutDeletingIt_evenAfterProcessDeath`,
+  `anUntouchedPassLogo_isNoChange_butRemovingOrCuttingItIs`,
+  `aCutOfThePassesLogo_thenCreateDiscardOrASecondCut_keepsThePassesLogoFile`,
+  `discard_keepsThePassesLogo_andASecondNewStoreFormFromThePassStillHasIt`,
+  `aSweptPassLogo_opensTheFormWithNoLogo_andCreateSavesNone`,
+  `aFailedCreate_deletesItsCopy_andKeepsThePassesLogo_forTheNextTry`);
+  `ShareToLoyScanTest.aPassesLogo_isTheNewStoresLogo_afterOtherCardAndCreate_andThePassKeepsItsOwn`,
+  `aPickedStore_keepsItsOwnLogo_afterAPassWithALogo`.
 - **Language.** Every text is in English and Hungarian ("Wallet-kártya" for a pass): `SharedPassScreenTest.inHungarian_…`.
 - **Privacy.** The pass is read once from the URI granted with it, held in memory while it is read, and not copied or
   sent; only its barcode, its issuer's name, its colour, its description (with their translations) and its logo are
@@ -107,6 +123,6 @@ choices and why: [[2026-12-19-wallet-pass-import]].
 
 ## Not implemented
 
-- The pass's logo and `.pkpasses` bundles: later slices of #22.
+- `.pkpasses` bundles: the last slice of #22.
 - Whether real mail, browser and file apps hand passes over with the `application/vnd.apple.pkpass` type hasn't been
   checked on a phone.

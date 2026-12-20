@@ -221,6 +221,15 @@ class CustomStoreViewModel @Inject constructor(
     private val cardCount = route.storeId?.let(cardRepository::countForStore) ?: flowOf(0)
     private val deletion = MutableStateFlow(Deletion.NONE)
 
+    init {
+        // A Wallet pass's logo is the new store's opening logo (#22 slice 3): held as a picked one is, once, so a removal or
+        // a replacement outlasts process death. The form doesn't own it ([discardOwned]); Create gives the store a copy.
+        if (route.storeId == null && route.passLogo != null && savedStateHandle.get<Boolean>(PASS_LOGO_HELD) != true) {
+            savedStateHandle[NEW_LOGO] = route.passLogo
+            savedStateHandle[PASS_LOGO_HELD] = true
+        }
+    }
+
     // The new store's logo (#188): the staged picture under the crop, and the cropped logo held until Create. Both are
     // files in the photos' directory named in the saved state, so they outlast process death; the sweep takes them if
     // the form never comes back.
@@ -285,7 +294,7 @@ class CustomStoreViewModel @Inject constructor(
     private val logo: Flow<LogoInputs> =
         combine(cropping, newLogo, held, logoProgress, handedLogo) { cropping, newLogo, held, progress, handed ->
             // `held` lags `newLogo` by a file check; until then the logo isn't shown yet.
-            LogoInputs(cropping, held?.takeIf { it.name == newLogo }, progress, handed = handed != null)
+            LogoInputs(cropping, newLogo, held?.takeIf { it.name == newLogo }, progress, handed = handed != null)
         }
 
     val state: StateFlow<CustomStoreState> =
@@ -315,9 +324,9 @@ class CustomStoreViewModel @Inject constructor(
                 } else {
                     (edited as? Edited.Found)?.store?.logoTreatment ?: LogoTreatment.AS_IS
                 },
-                // A held logo is a change (#188): Back asks before Discard deletes it.
+                // A held logo is a change (#188): Back asks before Discard deletes it. A pass's own, untouched, isn't (#22).
                 hasChanges = (edited is Edited.New || edited is Edited.Found) &&
-                    (inputs.differFrom(inputs(edited, null, null)) || (edited is Edited.New && logo.held != null)) &&
+                    (inputs.differFrom(inputs(edited, null, null)) || (edited is Edited.New && logo.differsFrom(route.passLogo))) &&
                     !progress.saving && progress.createdStoreId == null && !progress.saved && deletion == Deletion.NONE,
                 scan = scan,
                 scanSuggestions = scanSuggestions,
@@ -384,12 +393,13 @@ class CustomStoreViewModel @Inject constructor(
         val logo = if (edited is Edited.New) savedStateHandle.get<String>(NEW_LOGO) else null
         if (logo != null) savedStateHandle[HANDED_LOGO] = logo
         viewModelScope.launch {
+            var copy: String? = null // of a pass's logo (#22), deleted if the save fails
             progress.value = try {
                 withContext(NonCancellable) { // a save still running when the form closes is finished (#65)
                     if (edited is Edited.Found) {
                         storeRepository.update(store)
                     } else {
-                        storeRepository.add(withLogo(store, logo))
+                        storeRepository.add(withLogo(store, logo) { copy = it })
                         endUndo() // the store has the cut: the original before it goes (#252)
                     }
                 }
@@ -398,6 +408,7 @@ class CustomStoreViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) { // as a failed card save (#49): the form stays open
                 Timber.e(e, "Couldn't save the store")
+                copy?.let { photos.discard(listOf(it)) }
                 savedStateHandle[HANDED_LOGO] = null // still the form's: Create can try again, Discard deletes it
                 Progress(saveFailed = true)
             }
@@ -445,7 +456,7 @@ class CustomStoreViewModel @Inject constructor(
                     } else {
                         val replaced = savedStateHandle.get<String>(NEW_LOGO)
                         savedStateHandle[NEW_LOGO] = logo
-                        replaced?.let { photos.discard(listOf(it)) }
+                        replaced?.let { discardOwned(listOf(it)) }
                         endUndo() // a new logo: the one before a cut is no longer the one to go back to (#252)
                     }
                 }
@@ -471,7 +482,7 @@ class CustomStoreViewModel @Inject constructor(
         if (!canChangeLogo()) return
         val held = savedStateHandle.get<String>(NEW_LOGO) ?: return
         savedStateHandle[NEW_LOGO] = null
-        photos.discard(listOf(held))
+        discardOwned(listOf(held))
         endUndo() // the original before a cut goes too (#252)
     }
 
@@ -492,7 +503,7 @@ class CustomStoreViewModel @Inject constructor(
         savedStateHandle[NEW_LOGO] = null
         savedStateHandle[CROP_LOGO] = null
         savedStateHandle[UNDO_LOGO] = null
-        if (files.isNotEmpty()) photos.discard(files)
+        discardOwned(files)
     }
 
     // Reads the inputs, not `state`, so a guard holds whatever the screen observes.
@@ -574,22 +585,33 @@ class CustomStoreViewModel @Inject constructor(
         val cut = savedStateHandle.get<String>(NEW_LOGO)
         savedStateHandle[NEW_LOGO] = original
         savedStateHandle[UNDO_LOGO] = null
-        cut?.let { photos.discard(listOf(it)) }
+        cut?.let { discardOwned(listOf(it)) }
     }
 
     /** Ends Undo (#252): the original kept for it is deleted. */
     private fun endUndo() {
-        savedStateHandle.get<String>(UNDO_LOGO)?.let { photos.discard(listOf(it)) }
+        savedStateHandle.get<String>(UNDO_LOGO)?.let { discardOwned(listOf(it)) }
         savedStateHandle[UNDO_LOGO] = null
     }
 
     /**
-     * [store] with the new store's [logo] (#188), drawn as the contrast check chooses for the colour it is saved with
-     * (#240). A logo whose file is gone (swept while the form was away) is none.
+     * Deletes the form's own [names] in the background. Not a Wallet pass's logo (#22 slice 3): the form holds it without
+     * owning it, so "Other card" again from the same pass still has it; the sweep deletes it once no store names it.
      */
-    private suspend fun withLogo(store: Store, logo: String?): Store {
+    private fun discardOwned(names: Collection<String>) {
+        val owned = names.filter { it != route.passLogo }
+        if (owned.isNotEmpty()) photos.discard(owned)
+    }
+
+    /**
+     * [store] with the new store's [logo] (#188), drawn as the contrast check chooses for the colour it is saved with
+     * (#240). A logo whose file is gone (swept while the form was away) is none. A Wallet pass's logo isn't the form's
+     * (#22 slice 3): the store gets a copy, handed to [onCopied], so "Other card" from the same pass still has it.
+     */
+    private suspend fun withLogo(store: Store, logo: String?, onCopied: (String) -> Unit): Store {
         val kept = logo?.takeIf { photos.exists(it) } ?: return store
-        return store.copy(logo = kept, logoTreatment = treatmentFor(photos.logoPixels(kept), store.color))
+        val own = if (kept == route.passLogo) photos.stagePhoto(kept).also(onCopied) else kept
+        return store.copy(logo = own, logoTreatment = treatmentFor(photos.logoPixels(own), store.color))
     }
 
     /** As the logo screen checks a new logo (#240): As is when its pixels can't be read or [color] isn't one. */
@@ -652,7 +674,20 @@ class CustomStoreViewModel @Inject constructor(
 
     private data class LogoProgress(val working: Boolean = false, val failed: Boolean = false)
 
-    private data class LogoInputs(val cropping: String?, val held: HeldLogo?, val progress: LogoProgress, val handed: Boolean)
+    /** [named] is the held logo's name as saved, [held] the logo once its file is found. */
+    private data class LogoInputs(
+        val cropping: String?,
+        val named: String?,
+        val held: HeldLogo?,
+        val progress: LogoProgress,
+        val handed: Boolean,
+    ) {
+        /**
+         * The held logo differs from the one the form opened with (#188, #209): any logo, or for a pass's form (#22
+         * slice 3) anything but the pass's own. A held logo whose file is gone is none.
+         */
+        fun differsFrom(opening: String?): Boolean = named != opening && (named == null || held != null)
+    }
 
     private data class Progress(
         val saving: Boolean = false,
@@ -725,5 +760,6 @@ class CustomStoreViewModel @Inject constructor(
         private const val HANDED_LOGO = "handedLogo"
         private const val CUT_TOLERANCE = "cutTolerance"
         private const val UNDO_LOGO = "undoLogo"
+        private const val PASS_LOGO_HELD = "passLogoHeld"
     }
 }

@@ -1704,6 +1704,152 @@ class CustomStoreViewModelTest {
         assertThat(photos.stored).containsExactly("logo-1")
     }
 
+    // A Wallet pass's logo (#22 slice 3): `pass-logo-1`, a stored logo the form holds but doesn't own, read as LOGO_ON_WHITE.
+
+    @Test
+    fun aPassesLogo_opensTheNewStoreForm_inItsLogoSlot() = runTest {
+        val form = passLogoForm().also { subscribe(it) }
+
+        assertThat(form.state.value.logo).isEqualTo(PASS_LOGO)
+        assertThat(form.state.value.canRemoveBackground).isTrue()
+        assertThat(form.state.value.hasChanges).isFalse()
+    }
+
+    @Test
+    fun createUntouched_savesACopyOfThePassesLogo_withItsTreatment() = runTest {
+        // Light grey #C0C0C0 on the pass's orange #EF6C00 (a store colour, so its own nearest) has 1.69:1: it blends in,
+        // and is drawn in black, which contrasts more with orange (6.82:1) than white (3.08:1), as in
+        // theLogo_isCheckedAgainstTheColour_asTheFormShowsIt_andAsCreateSavesIt.
+        val form = passLogoForm(passColor = "#EF6C00", pixels = IntArray(4) { 0xFFC0C0C0.toInt() }).also { subscribe(it) }
+
+        form.save()
+
+        val saved = stores.stores.value.single { it.id == form.state.value.createdStoreId }
+        assertThat(saved.logo).isEqualTo("staged-1") // the fake's name for a copy
+        assertThat(saved.logoTreatment).isEqualTo(LogoTreatment(style = LogoStyle.SINGLE_COLOUR, tint = "#000000"))
+        assertThat(photos.stagedPhotos).containsExactly(PASS_LOGO)
+        assertThat(photos.stored).containsExactly(PASS_LOGO, "staged-1")
+    }
+
+    @Test
+    fun aPickedLogo_replacesThePassesLogo_withoutDeletingIt() = runTest {
+        val form = passLogoForm().also { subscribe(it) }
+
+        form.onLogoPicked(picked)
+        form.confirmLogoCrop(square)
+
+        assertThat(form.state.value.logo).isEqualTo("logo-1")
+        assertThat(form.state.value.hasChanges).isTrue()
+        assertThat(photos.stored).containsExactly(PASS_LOGO, "logo-1")
+    }
+
+    @Test
+    fun removeLogo_dropsThePassesLogo_withoutDeletingIt_evenAfterProcessDeath() = runTest {
+        val handle = SavedStateHandle(route = passRoute().copy(passLogo = PASS_LOGO)).also { holdThePassesLogo() }
+        val form = viewModel(handle).also { subscribe(it) }
+
+        form.removeLogo()
+
+        assertThat(form.state.value.logo).isNull()
+        assertThat(form.state.value.hasChanges).isTrue()
+        assertThat(photos.stored).containsExactly(PASS_LOGO)
+        val restored = viewModel(snapshotOf(handle)).also { subscribe(it) }
+        assertThat(restored.state.value.logo).isNull()
+        restored.save()
+        assertThat(stores.stores.value.single { it.id == restored.state.value.createdStoreId }.logo).isNull()
+    }
+
+    @Test
+    fun anUntouchedPassLogo_isNoChange_butRemovingOrCuttingItIs() = runTest { // #209; a picked one: aPickedLogo_…
+        val form = passLogoForm().also { subscribe(it) }
+        assertThat(form.state.value.hasChanges).isFalse()
+
+        form.openRemoveBackground()
+        form.applyRemoveBackground()
+        assertThat(form.state.value.logo).isEqualTo("cut-1")
+        assertThat(form.state.value.hasChanges).isTrue()
+
+        form.undoRemoveBackground()
+        assertThat(form.state.value.logo).isEqualTo(PASS_LOGO)
+        assertThat(form.state.value.hasChanges).isFalse()
+        assertThat(photos.stored).containsExactly(PASS_LOGO)
+
+        form.removeLogo()
+        assertThat(form.state.value.hasChanges).isTrue()
+    }
+
+    @Test
+    fun aCutOfThePassesLogo_thenCreateDiscardOrASecondCut_keepsThePassesLogoFile() = runTest {
+        for (then in listOf("create", "discard", "second cut")) {
+            photos.stored.clear()
+            photos.storedLogos.clear()
+            val form = passLogoForm().also { subscribe(it) }
+            form.openRemoveBackground()
+            form.applyRemoveBackground()
+
+            when (then) {
+                "create" -> form.save()
+                "discard" -> form.discard()
+                else -> { form.openRemoveBackground(); form.applyRemoveBackground() }
+            }
+
+            assertWithMessage(then).that(photos.stored).contains(PASS_LOGO)
+            if (then == "create") {
+                assertThat(stores.stores.value.single { it.id == form.state.value.createdStoreId }.logo).isEqualTo("cut-1")
+            }
+        }
+    }
+
+    @Test
+    fun discard_keepsThePassesLogo_andASecondNewStoreFormFromThePassStillHasIt() = runTest { // Back, Discard, Use <store>
+        val first = passLogoForm().also { subscribe(it) }
+
+        first.discard()
+
+        assertThat(photos.stored).containsExactly(PASS_LOGO)
+        val second = viewModel(SavedStateHandle(route = passRoute().copy(passLogo = PASS_LOGO))).also { subscribe(it) }
+        assertThat(second.state.value.logo).isEqualTo(PASS_LOGO)
+    }
+
+    @Test
+    fun aSweptPassLogo_opensTheFormWithNoLogo_andCreateSavesNone() = runTest { // the sweep took it after a day
+        val form = viewModel(SavedStateHandle(route = passRoute().copy(passLogo = PASS_LOGO))).also { subscribe(it) }
+
+        assertThat(form.state.value.logo).isNull()
+        assertThat(form.state.value.hasChanges).isFalse()
+        form.save()
+        assertThat(stores.stores.value.single { it.id == form.state.value.createdStoreId }.logo).isNull()
+    }
+
+    @Test
+    fun aFailedCreate_deletesItsCopy_andKeepsThePassesLogo_forTheNextTry() = runTest {
+        val form = passLogoForm().also { subscribe(it) }
+        stores.addFailure = IllegalStateException("insert failed")
+
+        form.save()
+
+        assertThat(form.state.value.saveFailed).isTrue()
+        assertThat(form.state.value.logo).isEqualTo(PASS_LOGO)
+        assertThat(photos.stored).containsExactly(PASS_LOGO)
+        stores.addFailure = null
+        form.save()
+        assertThat(stores.stores.value.single { it.id == form.state.value.createdStoreId }.logo).isEqualTo("staged-2")
+        assertThat(photos.stored).containsExactly(PASS_LOGO, "staged-2")
+    }
+
+    /** A new-store form after a pass whose logo is [PASS_LOGO], read as [pixels]. */
+    private fun passLogoForm(passColor: String = "#8B4513", pixels: IntArray? = null): CustomStoreViewModel {
+        holdThePassesLogo(pixels)
+        return viewModel(SavedStateHandle(route = passRoute().copy(passColor = passColor, passLogo = PASS_LOGO)))
+    }
+
+    /** The pass's logo as the reader stored it: a file, read as LOGO_ON_WHITE, or with [pixels] for the contrast check. */
+    private fun holdThePassesLogo(pixels: IntArray? = null) {
+        photos.stored += PASS_LOGO
+        photos.logos[PASS_LOGO] = LOGO_ON_WHITE
+        photos.logoPixels[PASS_LOGO] = pixels ?: LOGO_ON_WHITE.pixels
+    }
+
     /** Keeps [viewModel]'s state collected, so `state.value` follows it as the screen would see it. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun TestScope.subscribe(viewModel: CustomStoreViewModel) {
@@ -1730,6 +1876,7 @@ class CustomStoreViewModelTest {
 
     private companion object {
         const val BRAND = 0xFF336699.toInt()
+        const val PASS_LOGO = "pass-logo-1"
         const val WHITE = 0xFFFFFFFF.toInt()
         const val NEAR_WHITE = 0xFFF5F5F5.toInt()
 
