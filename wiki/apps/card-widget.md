@@ -187,7 +187,8 @@ the 180dp layout's; the colours are the same resources.
 width, and the drawn background to the widget's, light and dark; for the picture, its background to the widget's
 before Android 12, light and dark. The face (text sizes, padding, corners) is only copied:
 a change to the widget's tile face must be made in the preview by hand. **Not checked on a device yet:** how a
-launcher's picker scales and crops the preview; a `needs-field-check` follow-up of #155.
+launcher's picker scales and crops the preview, which [#347](https://github.com/shockrifle/loyscan/issues/347)
+holds.
 
 ## Opening a card — an intent extra, not a URI deep link
 

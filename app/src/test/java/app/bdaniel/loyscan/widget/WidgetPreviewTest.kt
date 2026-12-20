@@ -109,9 +109,11 @@ class WidgetPreviewTest {
         val names = catalogue.flatMap { listOf(it.name) + it.aliases }
         val initials = names.map(::storeInitials).toSet()
 
-        for (qualifiers in listOf("+en", "+hu")) {
+        for ((qualifiers, groceries) in listOf("+en" to "Groceries", "+hu" to "Élelmiszer")) {
             RuntimeEnvironment.setQualifiers(qualifiers)
             val preview = showPreview()
+            // The pass shows that language: else it would check English twice.
+            assertThat(preview.view<TextView>(R.id.widget_preview_label_1).text.toString()).isEqualTo(groceries)
             for (id in listOf(R.id.widget_preview_initials_1, R.id.widget_preview_initials_2)) {
                 val shown = preview.view<TextView>(id).text.toString()
                 assertWithMessage("$qualifiers: initials $shown").that(shown).isNotIn(initials)
