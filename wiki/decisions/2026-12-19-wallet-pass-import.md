@@ -78,7 +78,12 @@ The owner settled these in a grilling session on 2026-12-19 and in the slice's p
   outside the app (sRGB to Lab, D65). **Neutrals** (Lab chroma under 5: white, black, greys; the grey swatch is 9.9)
   give the default blue: Lab sent white to teal and black to brown, and many passes are white or black (found in review,
   2026-12-20). The owner's choice was to add black and white to the custom-store colours, a change of its own; until
-  then the default.
+  then the default. *Amended 2026-12-20 (#340):* white and black are custom-store colours now. A neutral at L* 90 or
+  above gives white, at L* 20 or under black, and a grey between keeps the default. Options: exact `#FFFFFF` and
+  `#000000` only (off-white and near-black passes, which are common, would still get blue), splitting the neutrals
+  by lightness (chosen, the owner's choice), every neutral to the nearer of white and black (no grey keeps the
+  default). White and black stay out of the hue search: in it, a dark navy (`#001030`) would go to black and a pale
+  yellow (`#FFF5CC`) to white (found in plan review).
 - **Caps by cutting.** The name is cut to 100 UTF-16 units and the label to 500, never splitting a character, rather
   than dropped as an over-long barcode message is: the user sees and edits them.
 - **Carried on the no-barcode path too** ("Enter the number by hand"), chosen over carrying them only with a barcode.

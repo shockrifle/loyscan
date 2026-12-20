@@ -667,16 +667,22 @@ class CustomStoreViewModel @Inject constructor(
     companion object {
         /**
          * The custom-store colour other than white and black nearest [hex] (`#RRGGBB`, a Wallet pass's, #22 slice 2) by CIE76 ΔE in Lab, which
-         * sends a dark navy to blue where RGB distance picks grey; the first colour for a neutral colour (white, black, a grey),
-         * for `null` or anything else.
+         * sends a dark navy to blue where RGB distance picks grey. A neutral colour is white from L* 90, black up to L* 20,
+         * and the first colour between (a grey), as for `null` or anything else (#340).
          * Known odd picks: pure blue lands on purple, saddle-brown on red ([wiki: 2026-12-19-wallet-pass-import]).
          */
         fun nearestColor(hex: String?): String {
             val pixel = hex?.takeIf { HEX_COLOR.matches(it) }?.substring(1)?.toInt(16) ?: return COLORS.first().hex
             val target = lab(pixel)
-            // White, black and greys say nothing about a brand, and have no near swatch: Lab sent white to teal and
-            // black to brown. They get the default until the colours include black and white (review of #22).
-            if (hypot(target[1], target[2]) < NEUTRAL_CHROMA) return COLORS.first().hex
+            // A neutral has no near hue: Lab sent white to teal and black to brown (review of #22). A light one is white,
+            // a dark one black; a grey between says nothing about a brand, and gets the default (#340).
+            if (hypot(target[1], target[2]) < NEUTRAL_CHROMA) {
+                return when {
+                    target[0] >= WHITE_LIGHTNESS -> WHITE.hex
+                    target[0] <= BLACK_LIGHTNESS -> BLACK.hex
+                    else -> COLORS.first().hex
+                }
+            }
             // White and black aren't brand hues: in the search they'd take dark navies and pale yellows (#340).
             return (COLORS - WHITE - BLACK).minBy { swatch ->
                 val lab = lab(swatch.hex.substring(1).toInt(16))
@@ -688,6 +694,12 @@ class CustomStoreViewModel @Inject constructor(
 
         /** Lab chroma under which a colour is neutral: greys are near 0, an off-white 2.5; the grey swatch is 9.9. */
         private const val NEUTRAL_CHROMA = 5.0
+
+        /** L* from which a neutral is white: an off-white `#F5F5F0` is 96.5, `#E3E3E3` 90.2 (#340). */
+        private const val WHITE_LIGHTNESS = 90.0
+
+        /** L* up to which a neutral is black: `#1C1C1E` is 11, `#303030` 19.9 (#340). */
+        private const val BLACK_LIGHTNESS = 20.0
 
         /** White and black (#340): store colours after the eight, and the logo screen's first two ([LOGO_COLOURS]). */
         val WHITE = Swatch(R.string.colour_white, "#FFFFFF")

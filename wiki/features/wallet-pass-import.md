@@ -58,9 +58,11 @@ choices and why: [[2026-12-19-wallet-pass-import]].
   `backgroundColor` `rgb(r, g, b)` as `#RRGGBB`. They travel with the barcode, and with "Enter the number by hand" after
   a pass without one (not after a file that gave no pass): `StorePicker.passName`/`passColor`/`passLabel`, then
   `CustomStore`'s same three, and `CardForm.passLabel` (not `label`, which is the form's own saved-state key). "Other
-  card" opens the new-store form with the name and the custom-store colour nearest the pass's in Lab
-  (`CustomStoreViewModel.nearestColor`, over `lab` in `ui/LogoTreatments.kt`), or the default for a neutral colour
-  (white, black, grey; `aNeutralPassColour_givesTheDefaultColour`); a picked or suggested store keeps its
+  card" opens the new-store form with the name and the custom-store hue nearest the pass's in Lab
+  (`CustomStoreViewModel.nearestColor`, over `lab` in `ui/LogoTreatments.kt`; white and black aren't in that search,
+  `nearestColor_isTheCustomStoreColourNearestInLab`). A neutral colour (Lab chroma under 5) is white from L* 90, black
+  up to L* 20, and the default blue between (#340: `aNeutralPassColour_isWhiteOrBlackByItsLightness_orTheDefaultBetween`,
+  `createUntouched_forAWhitePass_savesAWhiteStore`); a picked or suggested store keeps its
   own. The card form opens with the label whichever way the store was reached. Untouched, these are the forms' opening
   values, so Back doesn't ask ([[2026-11-26-unsaved-changes-on-back]]). Tests: `data/pass/PassStringsTest`;
   `data/pass/WalletPassTest` (`theNameColourAndLabel_areRead_asWritten`, `theTexts_areLookedUpInThePhonesLanguage`,
