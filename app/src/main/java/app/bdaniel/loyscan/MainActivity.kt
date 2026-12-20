@@ -35,6 +35,7 @@ import app.bdaniel.loyscan.lock.AppLockGate
 import app.bdaniel.loyscan.lock.AppLockViewModel
 import app.bdaniel.loyscan.lock.Authenticator
 import app.bdaniel.loyscan.lock.LocalAuthenticator
+import app.bdaniel.loyscan.shortcuts.OpenCardShortcutActivity
 import app.bdaniel.loyscan.ui.ScreenOrientation
 import app.bdaniel.loyscan.ui.theme.LoyScanTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -274,6 +275,20 @@ internal const val EXTRA_OPEN_CARD_COLOR = "app.bdaniel.loyscan.extra.OPEN_CARD_
 internal fun openCardIntent(context: Context, cardId: String, color: String): Intent =
     Intent(context, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        .putExtra(EXTRA_OPEN_CARD_ID, cardId)
+        .putExtra(EXTRA_OPEN_CARD_COLOR, color)
+
+/** The action of a launcher shortcut's intent (#23): Android refuses a shortcut whose intent has none. */
+internal const val ACTION_OPEN_CARD = "app.bdaniel.loyscan.action.OPEN_CARD"
+
+/**
+ * The intent a launcher shortcut fires to open the card [cardId] (its store [color]) (#23). A launcher starts a shortcut
+ * in a cleared task, which would close a running LoyScan, so it goes to [OpenCardShortcutActivity], which hands the card
+ * on to this activity as a widget tap does ([openCardIntent]).
+ */
+internal fun cardShortcutIntent(context: Context, cardId: String, color: String): Intent =
+    Intent(context, OpenCardShortcutActivity::class.java)
+        .setAction(ACTION_OPEN_CARD)
         .putExtra(EXTRA_OPEN_CARD_ID, cardId)
         .putExtra(EXTRA_OPEN_CARD_COLOR, color)
 
