@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-20 · "Other card" after a pass opens with its logo, held but not owned (Create saves a copy, the sweep takes the rest), untouched no change for Back; slice 3 of #22 done · [[wallet-pass-import]], [[2026-12-19-wallet-pass-import]], [[2026-11-26-unsaved-changes-on-back]], [[edit-store]] · #22
 - 2026-12-20 · A pass's logo travels with its details to the store picker and on to "Other card" (`passLogo`), not to a picked store · [[wallet-pass-import]] · #22
 - 2026-12-20 · A pass's logo is read (top-level @3x, @2x, plain; 1 MiB each) and the first picture stored as a temporary square logo named in its details; the Privacy line says so; `PublicSafeRepoTest` no longer reads `logo@2x.png` as an email address · [[wallet-pass-import]], [[tdd]], [[2026-11-23-public-repository]] · #22
 - 2026-12-20 · A pass's logo picture is stored whole on a transparent square; the fake's `storePassLogo` and the sampled-decode check recorded · [[tdd]] · #22

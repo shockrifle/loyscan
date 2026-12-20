@@ -26,7 +26,10 @@ photo on …" switches (they are saved with the card). `CustomStoreState.hasChan
 (trimmed), colour and format; an edited store's logo isn't part of it, since the logo screen saves on crop. *Amended
 2026-11-30 (#188):* a logo held by the new-store form is a change, and Discard deletes it
 (`CustomStoreViewModel.discard`), as the card form's Discard deletes its picked photos; so on that form a logo alone
-makes Back ask first, a step the issue's "Back deletes the temporary logo" doesn't name ([[store-logo]]). Both are `false` until
+makes Back ask first, a step the issue's "Back deletes the temporary logo" doesn't name ([[store-logo]]). *Amended
+2026-12-20 (#22 slice 3):* the logo a Wallet pass gave, untouched, is the form's opening logo and no change, as the pass's
+name and colour aren't; removing, replacing or cutting it is. Discard doesn't delete it: the form doesn't own it
+([[2026-12-19-wallet-pass-import]] → Slice 3). Both are `false` until
 the form has loaded and once saving (or deleting a store) has started: Back then leaves and the write still ends, as
 before ([[2026-10-28-save-navigates-after-back]], #64, #65). The dialog's Save is the form's own; on the new-store form
 it is Create, but reads "Save" as the issue names it.
