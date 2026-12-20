@@ -127,7 +127,7 @@ The owner settled the first four points in a grilling session on 2026-12-20; the
   30 s read; each pass keeps its own caps inside it; at most 20 passes (`MAX_BUNDLED_PASSES`). Options: 20 (chosen) or
   50 (closer to the 30 s on a slow phone, each logo stored as it is read). The 20 count passes, not entries, so junk
   entries can't push passes out. Any failure of the bundle's own file while one of its passes is read (cut off, past a
-  cap) is the bundle's (`BundleFailure`), not that pass's: a bundle cut short isn't a shorter list. Each entry is read to
+  cap) is the bundle's (`BundleFailure`), not that pass's, and a pass read inside the bundle passes it on (review: a last entry read whole could swallow it): a bundle cut short isn't a shorter list. Each entry is read to
   its end through the count, past the end of the pass's own zip, so a tail can't inflate uncounted. At most 10 MiB of
   logos (`MAX_BUNDLE_LOGO_BYTES`) are kept while it is read (20 passes × 3 logos × 1 MiB would be 60 MiB); a pass past
   it is listed without one (plan review).

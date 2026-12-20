@@ -544,6 +544,18 @@ class WalletPassTest {
     }
 
     @Test
+    fun aBundleWhoseLastEntryEndsJustPastTheInflateCap_isNotAPass() { // review of #22 slice 4: not a shorter list
+        fun stored(filler: Int) = aPassOf("1", files = listOf("strip.png" to ByteArray(filler)), stored = true)
+        // A pass's file is its filler plus a fixed overhead: grow it to 10 MiB less 10 bytes, under its own caps. The
+        // 20-byte entry after it, read whole in one read, ends 10 bytes past the bundle's cap: nothing is left to drain.
+        val sized = stored(1_048_576)
+        val first = stored(1_048_576 + (10 * 1_048_576 - 10 - sized.size))
+        assertThat(first.size).isEqualTo(10 * 1_048_576 - 10)
+
+        assertThat(read(aBundle("a.pkpass" to first, "b.pkpass" to ByteArray(20)))).isEqualTo(PassScan.NotAPass)
+    }
+
+    @Test
     fun aBundledEntryWithATailInflatingPast10MiB_isNotAPass() { // bytes after the pass's own zip ends
         val file = aBundle("a.pkpass" to aPassOf("1") + ByteArray(11 * 1_048_576), "b.pkpass" to aPassOf("2"))
 

@@ -190,6 +190,8 @@ private fun readPassFile(input: InputStream, languages: List<String>, inBundle: 
                 else -> PassFile(PassScan.Bundle(bundled.map { it.scan.bundled() }), emptyList(), bundled.map { it.logos })
             }
     } catch (failure: BundleFailure) { // the bundle's own file failed while one of its passes was read
+        // Not this pass's failure: a pass read inside the bundle passes it on, so the bundle ends with it (review).
+        if (inBundle) throw failure
         when (val cause = failure.cause) {
             is TooBig, is ZipException, is EOFException -> NOT_A_PASS
             else -> throw cause
@@ -309,7 +311,7 @@ private class BundleEntry(private val zip: ZipInputStream, private val counted: 
     /** Reads the rest of the entry, past the end of the pass's own zip, so all of it is counted. */
     fun drain() {
         val buffer = ByteArray(8192)
-        while (read(buffer, 0, buffer.size) >= 0) Unit
+        while (read(buffer, 0, buffer.size) >= 0) continue
     }
 
     override fun close() = Unit
