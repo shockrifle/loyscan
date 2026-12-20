@@ -193,6 +193,21 @@ class CardShortcutUpdaterTest {
     }
 
     @Test
+    fun aRefusedPublish_isRetriedOnTheNextStart_withNothingChanged() = runTest { // review of PR #345
+        publisher.refusing = true
+        val cards = FakeLoyaltyCardRepository(listOf(card(1, "A", 2)))
+        val updater = CardShortcutUpdater(cards, publisher, UnconfinedTestDispatcher(testScheduler))
+        backgroundScope.launch { updater.observe() }.also { runCurrent() }.cancel()
+        assertThat(publisher.dynamic).isEmpty()
+
+        publisher.refusing = false
+        backgroundScope.launch { updater.observe() }
+        runCurrent()
+
+        assertThat(publisher.dynamic.map { it.shortLabel }).containsExactly("A")
+    }
+
+    @Test
     fun aPublisherThatThrows_isLogged_andTheCardsAreStillFollowed() = runTest {
         publisher.failure = IllegalStateException("boom")
         val cards = FakeLoyaltyCardRepository(listOf(card(1, "A", 2)))

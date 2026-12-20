@@ -19,7 +19,7 @@ import javax.inject.Singleton
  * the ones the user pinned to the home screen up to date, disabled once their card is deleted and enabled again if it
  * comes back. [observe] runs while a LoyScan activity is started, where every change to the cards is made; what was
  * last published is remembered across runs, so a change made between them is published on the next start, and nothing
- * is published twice. A refused publish (Android's rate limit) is tried again on the next change. A failure is logged,
+ * is published twice. A refused publish (Android's rate limit) is tried again on the next change, or the next start. A failure is logged,
  * not thrown: the shortcuts are an extra, and must not crash the app.
  */
 @Singleton
