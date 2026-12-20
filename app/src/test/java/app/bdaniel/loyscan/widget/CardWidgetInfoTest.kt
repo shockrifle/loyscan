@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.XmlResourceParser
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,15 +44,26 @@ class CardWidgetInfoTest {
         assertThat(widget.metaData.getInt(AppWidgetManager.META_DATA_APPWIDGET_PROVIDER)).isEqualTo(R.xml.card_widget_info)
     }
 
+    @Test
+    fun theWidget_offersThePickerAPreviewLayout() { // #155: the picker showed a blank placeholder
+        assertThat(resourceAttribute("previewLayout")).isEqualTo(R.layout.widget_preview)
+    }
+
+    /** The provider's resource attribute [name], 0 when it has none. */
+    private fun resourceAttribute(name: String): Int = providerAttribute { getAttributeResourceValue(ANDROID, name, 0) }
+
     /** The provider's dimension attribute [name], in dp. */
-    private fun dimensionDp(name: String): Float {
+    private fun dimensionDp(name: String): Float = providerAttribute {
+        val value = getAttributeValue(ANDROID, name) ?: error("no $name")
+        val match = Regex("""^([0-9.]+)(dp|dip)$""").find(value) ?: error("$name is $value, not in dp")
+        match.groupValues[1].toFloat()
+    }
+
+    /** [read] on the parser positioned at the `appwidget-provider` element. */
+    private fun <T> providerAttribute(read: XmlResourceParser.() -> T): T {
         val parser = context.resources.getXml(R.xml.card_widget_info)
         while (parser.next() != XmlPullParser.END_DOCUMENT) {
-            if (parser.eventType == XmlPullParser.START_TAG && parser.name == "appwidget-provider") {
-                val value = parser.getAttributeValue(ANDROID, name) ?: error("no $name")
-                val match = Regex("""^([0-9.]+)(dp|dip)$""").find(value) ?: error("$name is $value, not in dp")
-                return match.groupValues[1].toFloat()
-            }
+            if (parser.eventType == XmlPullParser.START_TAG && parser.name == "appwidget-provider") return parser.read()
         }
         error("no appwidget-provider")
     }

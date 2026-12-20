@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget picker's preview's background (#155): the widget's own colour, rounded as the widget rounds it from
+     Android 12 (WIDGET_CORNER_RADIUS, 12dp); the preview layout is shown only there. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_preview_background" />
+    <corners android:radius="12dp" />
+</shape>

@@ -7,4 +7,12 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- The widget picker's preview (#155). Its background copies Glance 1.2.0's default widget background
+         (glance_colorWidgetBackground, private to Glance): this light value, and in values-night, values-v31 and
+         values-night-v31 the others. WidgetPreviewTest compares it with the widget's drawn background. -->
+    <color name="widget_preview_background">#FFE0F3FF</color>
+    <!-- The made-up cards' brand colours, shared by the preview's layout and its image. -->
+    <color name="widget_preview_tile_1">#FF2E7D32</color>
+    <color name="widget_preview_tile_2">#FF6A1B9A</color>
 </resources>

@@ -162,6 +162,27 @@ The app lock leaves the widget as it is: it still shows the cards' names on the 
   two-column widget wider than about 445dp (a tablet) a tile is wider and its picture is drawn larger than decoded,
   softer (review of PR #241).
 
+## Preview in the widget picker
+
+Since #155 (2026-12-20) the launcher's widget picker shows a preview instead of a blank placeholder: the widget at its
+default 2×2 size, one column of two made-up cards' initials tiles on the widget's background, the second cut at the
+bottom as the widget's own grid would cut it ([[2026-12-20-widget-picker-preview]]). From Android 12 it is
+`res/layout/widget_preview.xml`, the provider's `previewLayout`: a plain RemoteViews layout the launcher inflates
+without running the app, so it can't reuse the Glance composables and is drawn by hand after them. Each tile copies
+`widget_tile.xml`'s sizer, so it takes the shape a widget tile takes at its width; its face is an initials tile (22sp
+bold initials over a 14sp label, white, on the brand colour with 8dp corners), on the 12dp-rounded background. The
+tiles' column has a -1000dp bottom margin, so it runs past the preview's bottom: within the preview's height a
+`LinearLayout` squashed the second tile to what was left (48dp at 180dp). The made-up cards are "GM", Groceries /
+Élelmiszer, `@color/widget_preview_tile_1` (green), and "BN", Books / Könyvek, `@color/widget_preview_tile_2` (purple);
+the initials are untranslated strings, the labels translated. The background, `@color/widget_preview_background`, copies
+Glance 1.2.0's default widget background (`glance_colorWidgetBackground`, private to Glance, so it can't be referenced):
+`#FFE0F3FF`, night `#FF20333D`, and from Android 12 `system_accent2_50` / `system_accent2_800`.
+
+**What keeps it in step:** `WidgetPreviewTest` holds the tiles' size and place to the widget's real tiles at the same
+width, and the drawn background to the widget's, light and dark. The face (text sizes, padding, corners) is only copied:
+a change to the widget's tile face must be made in the preview by hand. **Not checked on a device yet:** how a
+launcher's picker scales and crops the preview; a `needs-field-check` follow-up of #155.
+
 ## Opening a card — an intent extra, not a URI deep link
 
 LoyScan has no URI deep links; external launches go through an intent that `MainActivity` reads and turns into
@@ -201,7 +222,8 @@ intent-extras match the Glance unit test can't assert. Since #213 Back from it g
 `widget/glance/CardWidgetReceiver.kt` (`CardWidgetReceiver : GlanceAppWidgetReceiver`) is declared in
 `AndroidManifest.xml` as a non-exported `<receiver>` with the `APPWIDGET_UPDATE` filter and an
 `android.appwidget.provider` meta-data pointing at `res/xml/card_widget_info.xml` (resizable, home-screen only,
-Glance's `@layout/glance_default_loading_layout` as the initial layout). Glance 1.2.0
+Glance's `@layout/glance_default_loading_layout` as the initial layout, `@layout/widget_preview` as the picker's preview
+from Android 12, #155). Glance 1.2.0
 (`androidx.glance:glance-appwidget`, `gradle/libs.versions.toml`). Glance draws in a WorkManager worker; the app
 declares WorkManager 2.12.0 itself, since Glance's 2.7.1 lost a constructor under R8 and a release widget never
 loaded ([[2026-12-18-release-widget-input-merger]]).
@@ -218,6 +240,15 @@ loaded ([[2026-12-18-release-widget-input-merger]]).
   that width's columns (#216).
   `widget/glance/CardWidgetTest` pins `sizeMode` to `SizeMode.Responsive(WIDGET_SIZES)`, which the render tests assume. Since #181 also the logo
   box, 200 × 120.21dp, and its pixels at a density (550 × 330 at 2.75).
+- `widget/WidgetPreviewTest` — the picker's preview (#155): `res/layout/widget_preview.xml` applied as RemoteViews in an
+  `AppWidgetHostView`, as a launcher applies it (so a view RemoteViews doesn't allow fails), at 180 × 180dp and drawn
+  (`@GraphicsMode(NATIVE)`, Android 12). Two tiles in one column, 172 × 120dp at 4dp and 128dp from the top, the second
+  running past the bottom; each the same size and place as the widget's own tile at 180dp (`WidgetRender`, the 110dp
+  layout a launcher picks there); at 110dp of height still 120dp tall, cut. The initials and labels, white, a drawn pixel
+  of each tile in its brand colour; the labels in Hungarian (`+hu`). No text of it, in English or Hungarian, is or
+  holds a catalogue store's name or alias, or its initials (`storeInitials`). The drawn background in the edge above
+  the first tile equals the widget's, light and dark (`+night`). `CardWidgetInfoTest.theWidget_offersThePickerAPreviewLayout`
+  reads the provider's `previewLayout`.
 - `widget/WidgetPicturesTest` — real PNGs in a `TemporaryFolder`, `@GraphicsMode(NATIVE)` (#181). How a logo is drawn
   (#240): `aLogoInSingleColour_isDrawnInItsColour`, `aRecolouredLogo_isDrawnInItsColour`, and
   `aLogoDrawnAnotherWay_isDrawnAgain_atTheSameSize`, `aRecolouredLogo_isDrawnAgain_whenItsBrandColourChanges` (a bitmap is

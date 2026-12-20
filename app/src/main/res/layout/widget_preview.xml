@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's preview in the launcher's widget picker (#155, previewLayout, Android 12+): the widget at its default
+     2×2 size, two made-up cards' initials tiles in one column on the widget's background, the second cut at the bottom
+     as the widget's own would be. Drawn by hand after CardWidgetContent: WidgetPreviewTest holds the tiles' shape and
+     the background's colour to the widget's; the rest (text size, padding, the faces) is copied, and nothing keeps it
+     in step. Only RemoteViews-allowed views. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_background"
+    android:padding="2dp">
+
+    <!-- The negative margin lets the column run past the preview's bottom, so a tile keeps its shape there and is cut,
+         as the widget's scrolling grid cuts it; within the preview's height a tile would be squashed to what is left.
+         Lint calls this parent useless: the background can't move to it, as it would run past the bottom too. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="-1000dp"
+        android:orientation="vertical"
+        tools:ignore="UselessParent">
+
+        <!-- Tile 1: as res/layout/widget_tile.xml shapes a tile (the same sizer: square up to 120dp, then 120dp tall,
+             then card-shaped), with the face a Glance initials tile draws. -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="2dp">
+
+            <FrameLayout
+                android:id="@+id/widget_preview_sizer_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_tile_card" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:maxHeight="120dp"
+                    android:src="@drawable/widget_tile_square" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/widget_preview_tile_1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_alignTop="@id/widget_preview_sizer_1"
+                android:layout_alignBottom="@id/widget_preview_sizer_1"
+                android:background="@drawable/widget_preview_tile_1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/widget_preview_initials_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_preview_initials_1"
+                    android:textColor="@android:color/white"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_preview_label_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_preview_label_1"
+                    android:textColor="@android:color/white"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </RelativeLayout>
+
+        <!-- Tile 2: as res/layout/widget_tile.xml shapes a tile (the same sizer: square up to 120dp, then 120dp tall,
+             then card-shaped), with the face a Glance initials tile draws. -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="2dp">
+
+            <FrameLayout
+                android:id="@+id/widget_preview_sizer_2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_tile_card" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:maxHeight="120dp"
+                    android:src="@drawable/widget_tile_square" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/widget_preview_tile_2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_alignTop="@id/widget_preview_sizer_2"
+                android:layout_alignBottom="@id/widget_preview_sizer_2"
+                android:background="@drawable/widget_preview_tile_2"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/widget_preview_initials_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_preview_initials_2"
+                    android:textColor="@android:color/white"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_preview_label_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_preview_label_2"
+                    android:textColor="@android:color/white"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </RelativeLayout>
+    </LinearLayout>
+</FrameLayout>
