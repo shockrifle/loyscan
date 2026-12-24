@@ -643,7 +643,7 @@ private fun OneLine(first: @Composable () -> Unit, second: @Composable () -> Uni
 }
 
 /**
- * "Show as QR" (#25 slice 2): the card's link as a QR code, for another phone's camera, as wide as the dialog allows,
+ * "Show as QR" (#25 slice 2): the card's link as a QR code, for another phone's camera, as large as the dialog allows,
  * black on white with its quiet zone, and what whoever scans it can do with the card. The screen is already at full
  * brightness.
  */
@@ -652,11 +652,13 @@ private fun CardLinkQrDialog(code: EncodedBarcode, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+            // The code takes what the warning leaves, square: as wide as the dialog in portrait, as tall as it can be on a
+            // phone in landscape, where a full-width square would push the warning out (#25 review).
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.l), horizontalAlignment = Alignment.CenterHorizontally) {
                 Barcode(
                     code,
                     Modifier
-                        .fillMaxWidth()
+                        .weight(1f, fill = false)
                         .aspectRatio(1f)
                         .background(Color.White)
                         .testTag(CARD_LINK_QR_TAG),

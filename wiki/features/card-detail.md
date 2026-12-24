@@ -173,15 +173,17 @@ UUID string.
   `shareCard_isOff_forACardTooBigForALink`, `inHungarian_theSharedWarning_isInHungarian`;
   `ui/CardShareTest.aShare_opensTheShareSheet_withTheTextAsPlainText`. Opening the link: [[share-card]].
 - **Show as QR** (#25 slice 2), beside Share card (a `FlowRow`: under it when a large font leaves no room): a dialog
-  with the same link as a QR code (`cardLinkQrCode`, `ui/barcode/CardLinkQrCode.kt`, error correction L), as wide as
-  the dialog, not the card's 160dp matrix-code cap (#212, sized for a till; this one is for a phone's camera), black on
+  with the same link as a QR code (`cardLinkQrCode`, `ui/barcode/CardLinkQrCode.kt`, error correction L), as large as
+  the dialog allows, not the card's 160dp matrix-code cap (#212, sized for a till; this one is for a phone's camera):
+  square, in the height the warning leaves, so a phone in landscape still shows the warning (#25 review), black on
   white with its quiet zone, "Whoever scans this code can add the card to LoyScan and use it, with its points or
   benefits." under it, and Close. The screen is at full brightness already. Kept through a rotation; closed for good
   when the card goes, as the other overlays. Off before the card loads and with no link; for a card with a link over a
   QR code's 2,953 bytes, off with "This card's link is too long for a QR code." under it, while Share card stays on.
   The link and its code are worked out once a card (`remember`). Tests:
   `DetailScreenTest.showAsQr_opensADialog_whoseCodeReadsAsTheCardsLink_withTheWarning` (the dialog's pixels decoded with
-  ZXing against a link encoded by hand), `theQrDialog_closesBackToTheCard`, `theQrDialog_staysOpenThroughARotation`,
+  ZXing against a link encoded by hand), `theQrDialog_onAPhoneInLandscape_showsTheWarning_andACodeThatStillReads`, `theQrDialog_closesBackToTheCard`,
+  `theQrDialog_staysOpenThroughARotation`,
   `aCardGoneWhileTheQrDialogIsOpen_closesIt_forGood`,
   `showAsQr_isOff_forACardWhoseLinkIsTooLongForAQrCode_andSaysWhy_whileShareStaysOn`,
   `showAsQr_isOff_forACardTooBigForALink_withoutTheQrReason`, `showAsQr_isOff_beforeTheCardHasLoaded`,

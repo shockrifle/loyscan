@@ -1617,6 +1617,23 @@ class DetailScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    fun theQrDialog_onAPhoneInLandscape_showsTheWarning_andACodeThatStillReads() { // #25 slice 2 review
+        setScreen()
+
+        openTheQrDialog()
+
+        composeRule.onNode(hasText(qrDialogText) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        composeRule.onNode(hasText("Close") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        composeRule.assertTextFitsAndDoesNotOverlap(under = hasTestTag(CARD_LINK_QR_TAG))
+        val image = composeRule.onNodeWithTag(CARD_LINK_QR_TAG).captureToImage()
+        val pixels = IntArray(image.width * image.height).also { image.readPixels(it) }
+        val bitmap = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(image.width, image.height, pixels)))
+        assertThat(QRCodeReader().decode(bitmap, mapOf(DecodeHintType.TRY_HARDER to true)).text).isEqualTo(cardsLink)
+    }
+
+    @Test
     fun theQrDialog_closesBackToTheCard() { // #25 slice 2
         setScreen()
         openTheQrDialog()

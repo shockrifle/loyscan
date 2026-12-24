@@ -487,8 +487,8 @@ class ShareToLoyScanTest {
     fun aSharedPictureOfACardLinksQrCode_opensThePreFilledForm_andSavingAddsTheSameCard() { // #25 slice 2
         // {"v":1,"store":{"id":"hu-example","custom":false,"name":"Example","color":"#112233","format":"EAN_13",
         // "rule":{"id":"example","format":"CODE_128","minLength":4,"maxLength":4,"prefix":"99"}},"label":"Mine",
-        // "number":"1234","barcodeFormat":"CODE_128"}, base64url without padding, encoded outside the app: as
-        // "Show as QR" on another phone draws it, read from a screenshot of it.
+        // "number":"1234","barcodeFormat":"CODE_128"}, base64url without padding, encoded by hand outside the app; the
+        // picture reader hands it on as a QR code of it, as one of "Show as QR" on another phone would be read.
         val link = "https://bdaniel.app/loyscan/add#" +
             "eyJ2IjoxLCJzdG9yZSI6eyJpZCI6Imh1LWV4YW1wbGUiLCJjdXN0b20iOmZhbHNlLCJuYW1lIjoiRXhhbXBsZSIsImNvbG9yIjoi" +
             "IzExMjIzMyIsImZvcm1hdCI6IkVBTl8xMyIsInJ1bGUiOnsiaWQiOiJleGFtcGxlIiwiZm9ybWF0IjoiQ09ERV8xMjgiLCJtaW5MZW5ndGgi" +
