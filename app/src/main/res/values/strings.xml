@@ -289,6 +289,9 @@
     <string name="share_card">Share card</string>
     <string name="share_card_too_long">This card is too long to share as a link.</string>
     <string name="share_card_text">%1$s: a LoyScan card. Whoever opens this link can add it to LoyScan and use the card, with its points or benefits.\n%2$s</string>
+    <string name="show_as_qr">Show as QR</string>
+    <string name="card_link_too_long_for_qr">This card\'s link is too long for a QR code.</string>
+    <string name="card_link_qr_warning">Whoever scans this code can add the card to LoyScan and use it, with its points or benefits.</string>
     <!-- A shared card's link opened in LoyScan (#25). -->
     <string name="opening_shared_card">Opening the shared card…</string>
     <string name="shared_link_not_a_card">This link isn\'t a LoyScan card, or part of it is missing.</string>

@@ -277,6 +277,9 @@
     <string name="share_card">Kártya megosztása</string>
     <string name="share_card_too_long">Ez a kártya túl hosszú ahhoz, hogy linkként megoszd.</string>
     <string name="share_card_text">%1$s: LoyScan-kártya. Aki megnyitja ezt a linket, hozzáadhatja a LoyScanhez, és használhatja a kártyát a pontjaival, kedvezményeivel együtt.\n%2$s</string>
+    <string name="show_as_qr">Megjelenítés QR-kódként</string>
+    <string name="card_link_too_long_for_qr">Ennek a kártyának a linkje túl hosszú egy QR-kódhoz.</string>
+    <string name="card_link_qr_warning">Aki beolvassa ezt a kódot, hozzáadhatja a kártyát a LoyScanhez, és használhatja a pontjaival, kedvezményeivel együtt.</string>
     <string name="opening_shared_card">A megosztott kártya megnyitása…</string>
     <string name="shared_link_not_a_card">Ez a link nem LoyScan-kártya, vagy hiányzik belőle egy rész.</string>
     <string name="shared_link_newer">Ezt a kártyát egy újabb LoyScanből osztották meg. A hozzáadásához frissítsd a LoyScant.</string>

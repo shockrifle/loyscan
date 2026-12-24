@@ -114,6 +114,11 @@ import kotlinx.coroutines.CompletableDeferred
 import app.bdaniel.loyscan.data.share.CardLink
 import app.bdaniel.loyscan.data.share.LinkRead
 import app.bdaniel.loyscan.ui.CardShare
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.qrcode.QRCodeReader
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 // A typical phone: Robolectric's default 320x470dp screen is shorter than the header, barcode and number together.
@@ -1578,6 +1583,147 @@ class DetailScreenTest {
             "Test Store, Gold card: LoyScan-kártya. Aki megnyitja ezt a linket, hozzáadhatja a LoyScanhez, és " +
                 "használhatja a kártyát a pontjaival, kedvezményeivel együtt."
         )
+    }
+
+    /** This screen's card ([card]) as the link "Show as QR" draws (#25 slice 2), encoded by hand. */
+    private val cardsLink = "https://bdaniel.app/loyscan/add#" +
+        // {"v":1,"store":{"id":"test-store","custom":false,"name":"Test Store","color":"#336699","format":"CODE_128"},
+        // "label":"Gold card","number":"0042","barcodeFormat":"CODE_128"}, base64url without padding.
+        "eyJ2IjoxLCJzdG9yZSI6eyJpZCI6InRlc3Qtc3RvcmUiLCJjdXN0b20iOmZhbHNlLCJuYW1lIjoiVGVzdCBTdG9yZSIsImNvbG9yIjoiIzMz" +
+        "NjY5OSIsImZvcm1hdCI6IkNPREVfMTI4In0sImxhYmVsIjoiR29sZCBjYXJkIiwibnVtYmVyIjoiMDA0MiIsImJhcmNvZGVGb3JtYXQiOiJD" +
+        "T0RFXzEyOCJ9"
+
+    /** A card whose link is within the link's caps but over a QR code's 2,953 bytes. */
+    private val cardTooBigForAQrCode = card.copy(number = "7".repeat(2_300))
+
+    private val qrDialogText = "Whoever scans this code can add the card to LoyScan and use it, with its points or benefits."
+
+    private fun openTheQrDialog() {
+        composeRule.onNodeWithText("Show as QR").performScrollTo().performClick()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real drawing, for the pixels
+    fun showAsQr_opensADialog_whoseCodeReadsAsTheCardsLink_withTheWarning() { // #25 slice 2
+        setScreen()
+
+        openTheQrDialog()
+
+        composeRule.onNode(hasText(qrDialogText) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        val image = composeRule.onNodeWithTag(CARD_LINK_QR_TAG).captureToImage()
+        val pixels = IntArray(image.width * image.height).also { image.readPixels(it) }
+        val bitmap = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(image.width, image.height, pixels)))
+        assertThat(QRCodeReader().decode(bitmap, mapOf(DecodeHintType.TRY_HARDER to true)).text).isEqualTo(cardsLink)
+    }
+
+    @Test
+    fun theQrDialog_closesBackToTheCard() { // #25 slice 2
+        setScreen()
+        openTheQrDialog()
+
+        composeRule.onNode(hasText("Close") and hasAnyAncestor(isDialog())).performClick()
+
+        composeRule.onNodeWithTag(CARD_LINK_QR_TAG).assertDoesNotExist()
+        composeRule.onNodeWithText("0042").assertIsDisplayed()
+    }
+
+    @Test
+    fun theQrDialog_staysOpenThroughARotation() { // #25 slice 2
+        val restorationTester = StateRestorationTester(composeRule)
+        setScreen(restorationTester = restorationTester)
+        openTheQrDialog()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithTag(CARD_LINK_QR_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun aCardGoneWhileTheQrDialogIsOpen_closesIt_forGood() { // #25 slice 2, as #67
+        val repository = FakeLoyaltyCardRepository(listOf(card))
+        setScreen(repository = repository)
+        openTheQrDialog()
+        composeRule.onNodeWithTag(CARD_LINK_QR_TAG).assertIsDisplayed()
+
+        repository.cards.value = emptyList()
+        composeRule.onNodeWithTag(CARD_LINK_QR_TAG).assertDoesNotExist()
+        repository.cards.value = listOf(card)
+
+        composeRule.onNodeWithText("0042").assertIsDisplayed()
+        composeRule.onNodeWithTag(CARD_LINK_QR_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun showAsQr_isOff_forACardWhoseLinkIsTooLongForAQrCode_andSaysWhy_whileShareStaysOn() { // #25 slice 2
+        setScreen(card = cardTooBigForAQrCode)
+
+        composeRule.onNodeWithText("Show as QR").performScrollTo().assertIsNotEnabled().performClick()
+
+        composeRule.onNodeWithTag(CARD_LINK_QR_TAG).assertDoesNotExist()
+        composeRule.onNodeWithText("This card's link is too long for a QR code.").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Share card").assertIsEnabled()
+    }
+
+    @Test
+    fun showAsQr_isOff_forACardTooBigForALink_withoutTheQrReason() { // #25 slice 2
+        setScreen(card = card.copy(label = "l".repeat(501)))
+
+        composeRule.onNodeWithText("Show as QR").performScrollTo().assertIsNotEnabled()
+        // The link's own reason covers it.
+        composeRule.onNodeWithText("This card's link is too long for a QR code.").assertDoesNotExist()
+    }
+
+    @Test
+    fun showAsQr_isOff_beforeTheCardHasLoaded() { // #25 slice 2
+        setScreen(repository = notLoadedYet())
+
+        composeRule.onNodeWithText("Show as QR").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("This card's link is too long for a QR code.").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theQrDialog_isInHungarian() { // #25 slice 2
+        setScreen()
+        val shown = ShownTexts(composeRule)
+
+        composeRule.onNodeWithText("Megjelenítés QR-kódként").performScrollTo().performClick()
+        shown.collect()
+
+        shown.assertSeen(
+            "Aki beolvassa ezt a kódot, hozzáadhatja a kártyát a LoyScanhez, és használhatja a pontjaival, " +
+                "kedvezményeivel együtt.",
+            "Bezárás",
+        )
+        shown.assertEveryTextIsTranslated("Test Store", "TS", "Gold card", card.displayNumber)
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theQrReason_isInHungarian() { // #25 slice 2
+        setScreen(card = cardTooBigForAQrCode)
+
+        composeRule.onNodeWithText("Ennek a kártyának a linkje túl hosszú egy QR-kódhoz.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "hu-w320dp-h470dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_inHungarian_theShareButtonsAndTheQrReasonFit() { // #25 slice 2
+        setScreen(card = cardTooBigForAQrCode, wrap = { content -> WithFontScale(2f, content) })
+        composeRule.onNodeWithText("Ennek a kártyának a linkje túl hosszú egy QR-kódhoz.").performScrollTo()
+
+        composeRule.assertTextFitsAndDoesNotOverlap()
+    }
+
+    @Test
+    @Config(qualifiers = "hu-w320dp-h470dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring
+    fun atFontScale2_onANarrowScreen_inHungarian_theQrDialogsTextsFit() { // #25 slice 2
+        setScreen(wrap = { content -> WithFontScale(2f, content) })
+        composeRule.onNodeWithText("Megjelenítés QR-kódként").performScrollTo().performClick()
+
+        composeRule.assertTextFitsAndDoesNotOverlap(under = hasTestTag(CARD_LINK_QR_TAG))
     }
 
     @Test

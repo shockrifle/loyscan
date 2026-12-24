@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
@@ -105,6 +106,7 @@ import app.bdaniel.loyscan.ui.StoreLogoImage
 import app.bdaniel.loyscan.ui.barcode.Barcode
 import app.bdaniel.loyscan.ui.barcode.BarcodeEncoder
 import app.bdaniel.loyscan.ui.barcode.EncodedBarcode
+import app.bdaniel.loyscan.ui.barcode.cardLinkQrCode
 import app.bdaniel.loyscan.ui.barcode.barcodeSize
 import app.bdaniel.loyscan.ui.barcodeFormatName
 import app.bdaniel.loyscan.ui.hiltImageLoader
@@ -178,6 +180,9 @@ const val BARCODE_SURFACE_TAG = "barcodeSurface"
 /** The row under the note and photos with how often and when the card was used, and Reset usage (#292). */
 const val USAGE_ROW_TAG = "usageRow"
 
+/** The QR code of the card's link in "Show as QR" (#25 slice 2). */
+const val CARD_LINK_QR_TAG = "cardLinkQr"
+
 
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -223,6 +228,12 @@ fun SharedTransitionScope.DetailScreen(
     var scanMode by rememberSaveable { mutableStateOf(false) }
     /** The side whose photo is shown full screen (#10), kept through a rotation. */
     var openPhoto by rememberSaveable { mutableStateOf<CardPhotoSide?>(null) }
+    /** "Show as QR" (#25 slice 2) is open, kept through a rotation. */
+    var showingQr by rememberSaveable { mutableStateOf(false) }
+    // Share card and Show as QR (#25): the link, none until the card has loaded nor for a card over the link's caps; its
+    // QR code, none for a link over a QR code's capacity. A version-40 code is costly, so both are kept.
+    val link = remember(card) { card.takeIf { it.id.isNotEmpty() }?.let(CardLink::of) }
+    val linkQrCode = remember(link) { link?.let(::cardLinkQrCode) }
     val snackbarHostState = remember { SnackbarHostState() }
     // A card that goes closes what was open over it, for good: they don't come back if the card does (an import).
     LaunchedEffect(gone) {
@@ -230,6 +241,7 @@ fun SharedTransitionScope.DetailScreen(
             confirmingDelete = false
             scanMode = false
             openPhoto = null
+            showingQr = false
         }
     }
     // A card just added offers another once (#6). Kept until the snackbar ends, so turning the phone shows it again,
@@ -422,20 +434,26 @@ fun SharedTransitionScope.DetailScreen(
                             }
                             // Last, under the note and photos: for the user, not the till (#292).
                             usage?.let { UsageRow(it, onReset = viewModel::resetUsage, modifier = Modifier.padding(top = Spacing.xl)) }
-                            // Share card (#25): the link, with a line saying what the recipient can do with it. None until the
-                            // card has loaded, nor for a card over the link's caps.
-                            val link = remember(card) { card.takeIf { it.id.isNotEmpty() }?.let(CardLink::of) }
+                            // Share card (#25): the link, with a line saying what the recipient can do with it; Show as QR
+                            // (#25 slice 2): the same link as a QR code. Side by side, or one under the other when they
+                            // don't fit (a large font).
                             val shareText = link?.let { stringResource(R.string.share_card_text, cardFullName(card.store.name, card.label), it) }
-                            TextButton(
-                                onClick = { shareText?.let(cardShare::share) },
-                                enabled = shareText != null,
-                                modifier = Modifier.padding(top = Spacing.m),
-                            ) {
-                                Text(stringResource(R.string.share_card))
+                            FlowRow(modifier = Modifier.padding(top = Spacing.m)) {
+                                TextButton(onClick = { shareText?.let(cardShare::share) }, enabled = shareText != null) {
+                                    Text(stringResource(R.string.share_card))
+                                }
+                                TextButton(onClick = { showingQr = true }, enabled = linkQrCode != null) {
+                                    Text(stringResource(R.string.show_as_qr))
+                                }
                             }
-                            // A loaded card with no link is over the link's caps: say so rather than leave the button off (#25 review).
-                            if (link == null && card.id.isNotEmpty()) {
-                                Text(stringResource(R.string.share_card_too_long), style = MaterialTheme.typography.bodySmall)
+                            // A loaded card with no link is over the link's caps, one with a link but no code over a QR
+                            // code's: say so rather than leave the buttons off (#25 review).
+                            when {
+                                card.id.isEmpty() -> Unit
+                                link == null ->
+                                    Text(stringResource(R.string.share_card_too_long), style = MaterialTheme.typography.bodySmall)
+                                linkQrCode == null ->
+                                    Text(stringResource(R.string.card_link_too_long_for_qr), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -447,6 +465,9 @@ fun SharedTransitionScope.DetailScreen(
         }
         openPhoto?.takeUnless { gone }?.let { side ->
             card.photo(side)?.let { PhotoViewer(it, side.photoDescription, onExit = { openPhoto = null }) }
+        }
+        if (showingQr && !gone) {
+            linkQrCode?.let { CardLinkQrDialog(it, onDismiss = { showingQr = false }) }
         }
         if (confirmingDelete && deletion != Deletion.DELETED && !gone) {
             ConfirmDelete(
@@ -619,6 +640,32 @@ private fun OneLine(first: @Composable () -> Unit, second: @Composable () -> Uni
             placeB?.placeRelative(width - placeB.width, topB)
         }
     }
+}
+
+/**
+ * "Show as QR" (#25 slice 2): the card's link as a QR code, for another phone's camera, as wide as the dialog allows,
+ * black on white with its quiet zone, and what whoever scans it can do with the card. The screen is already at full
+ * brightness.
+ */
+@Composable
+private fun CardLinkQrDialog(code: EncodedBarcode, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+                Barcode(
+                    code,
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .background(Color.White)
+                        .testTag(CARD_LINK_QR_TAG),
+                )
+                Text(stringResource(R.string.card_link_qr_warning))
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
 }
 
 /** Asks before deleting the card. A failed delete is said here, and "Delete" tries again. */
