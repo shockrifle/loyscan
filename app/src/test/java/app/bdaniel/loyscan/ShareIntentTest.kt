@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -251,6 +252,57 @@ class ShareIntentTest {
         assertThat(forwarded.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION).isNotEqualTo(0)
     }
 
+    @Test
+    fun aCardLink_resolvesToTheShareActivity_only() { // #25
+        val link = Intent(Intent.ACTION_VIEW, Uri.parse(CARD_LINK)).addCategory(Intent.CATEGORY_BROWSABLE)
+
+        assertThat(resolves(link)).isTrue()
+        assertThat(resolves(link, MainActivity::class.java.name)).isFalse()
+        assertThat(resolves(link, SHARE_AS_STORE_LOGO)).isFalse()
+    }
+
+    @Test
+    fun aLinkToAnotherPathHostOrScheme_doesNotResolveToLoyScan() { // #25
+        for (other in listOf(
+            "https://bdaniel.app/loyscan/address#abc",
+            "https://bdaniel.app/loyscan/add/more#abc",
+            "https://bdaniel.app/add#abc",
+            "https://example.com/loyscan/add#abc",
+            "http://bdaniel.app/loyscan/add#abc",
+        )) {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(other)).addCategory(Intent.CATEGORY_BROWSABLE)
+            assertWithMessage(other).that(resolves(intent)).isFalse()
+        }
+    }
+
+    @Test
+    fun aCardLink_isItsFragment() { // #25
+        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse(CARD_LINK)).sharedCardLink()).isEqualTo("eyJ2IjoxfQ")
+    }
+
+    @Test
+    fun aLinkWithoutAFragment_orElsewhere_orReopenedFromRecents_isNoCardLink() { // #25
+        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse("https://bdaniel.app/loyscan/add")).sharedCardLink()).isNull()
+        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse("https://bdaniel.app/loyscan/add#")).sharedCardLink()).isNull()
+        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/loyscan/add#eyJ2IjoxfQ")).sharedCardLink()).isNull()
+        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse("https://bdaniel.app/loyscan/addx#eyJ2IjoxfQ")).sharedCardLink()).isNull()
+        assertThat(Intent(Intent.ACTION_SEND, Uri.parse(CARD_LINK)).sharedCardLink()).isNull()
+        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse(CARD_LINK)).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY).sharedCardLink())
+            .isNull()
+    }
+
+    @Test
+    fun aCardLinkForwardedToALoyScanOfItsOwn_isTheSameLink() { // #25, as #83
+        val started = mutableListOf<Intent>()
+
+        Intent(Intent.ACTION_VIEW, Uri.parse(CARD_LINK)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .forwardToATaskOfItsOwn(context, start = started::add)
+
+        val forwarded = started.single()
+        assertThat(forwarded.component?.className).isEqualTo(ShareActivity::class.java.name)
+        assertThat(forwarded.sharedCardLink()).isEqualTo("eyJ2IjoxfQ")
+    }
+
     private fun viewPass(type: String = PASS_TYPE) = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(PASS), type)
 
     private fun sendPass(type: String = PASS_TYPE) = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, Uri.parse(PASS))
@@ -271,5 +323,6 @@ class ShareIntentTest {
 
 private const val PICTURE = "content://media/picker/0/42"
 private const val PASS = "content://downloads/my_downloads/7"
+private const val CARD_LINK = "https://bdaniel.app/loyscan/add#eyJ2IjoxfQ"
 private const val PASS_TYPE = "application/vnd.apple.pkpass"
 private const val BUNDLE_TYPE = "application/vnd.apple.pkpasses"

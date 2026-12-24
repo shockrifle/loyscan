@@ -16,7 +16,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
 - Routes and directions in `Navigation.kt`: `StorePicker(scannedContent?, scannedFormat?, manualEntry, logoPicture?)`,
   `CustomStore(storeId?, scannedContent?, scannedFormat?, manualEntry)`, `Scanner(storeId?)`,
   `CardForm(storeId, scannedContent?, scannedFormat?)`; a Wallet pass adds `passName`, `passColor`, `passLabel` and
-  `passLogo` to the first two and `passLabel` to the card form ([[wallet-pass-import]], #22); `CardListDirections.toAddCard` starts the flow. Saving uses
+  `passLogo` to the first two and `passLabel` to the card form ([[wallet-pass-import]], #22); a shared card's link adds
+  `sharedNumber` and `sharedFormat` to the card form ([[share-card]], #25); `CardListDirections.toAddCard` starts the flow. Saving uses
   `LoyaltyCardRepository.add`.
 - Share → LoyScan (#77): `Intent.sharedPicture()` and the share handling in `MainActivity.kt` (`onCreate`'s
   `sharedPictures`, `forwardToATaskOfItsOwn`);

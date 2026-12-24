@@ -38,7 +38,7 @@ the receiver's catalogue may not have ([[2026-12-03-card-backup-archive]] solved
 - Writing (`CardLink.of`) returns a link only if it reads back as the same card, so a card over a cap has none and
   LoyScan never writes a link it refuses.
 - The shared message holds the warning line and the link. Receiving opens the card form pre-filled; a store is resolved
-  by id when the link is opened.
+  by id when the link is opened ([[share-card]]).
 
 ## Why
 - JSON is already how LoyScan writes cards (the archive's `ArchiveManifest`) and rules (the catalogue), so a link needs

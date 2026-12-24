@@ -60,6 +60,8 @@ See [[2026-10-09-card-number-rule-engine]].
 
 **Card code** — Old name of `LoyaltyCard.number` (was `cardNumber` before `4cbc71d`, `code` until #1).
 
+**Card link** — A shared card as a link (#25): `https://bdaniel.app/loyscan/add#<card>`, the card versioned JSON in base64url in the fragment (`CardLink`, `app/src/main/java/app/bdaniel/loyscan/data/share/CardLink.kt`). [[share-card]].
+
 **Card number** — `LoyaltyCard.number`: the raw input, as typed or exactly as scanned (`scannedFormat` set).
 Barcode content and display number are derived from it on read ([[2026-10-12-data-model-v2]]).
 

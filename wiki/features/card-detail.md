@@ -170,7 +170,7 @@ UUID string.
   `rememberCardShare` starts `Intent.createChooser` of an `ACTION_SEND` of `text/plain`). Tests:
   `DetailScreenTest.shareCard_sharesTheWarningAndTheCardsLink`, `shareCard_isOff_beforeTheCardHasLoaded`,
   `shareCard_isOff_forACardTooBigForALink`, `inHungarian_theSharedWarning_isInHungarian`;
-  `ui/CardShareTest.aShare_opensTheShareSheet_withTheTextAsPlainText`.
+  `ui/CardShareTest.aShare_opensTheShareSheet_withTheTextAsPlainText`. Opening the link: [[share-card]].
 - **Barcode:** below the label and store name, a group of its own 24dp below them (16dp on a phone in landscape, #234) ([[design-system]], #108), on a white
   surface with the theme's medium corners and 16dp padding in both themes (`DetailScreenTest.theBarcode_isAGroupOfItsOwn_insetFromTheSheet`). The number
   follows 12dp under it, and the note and photos form the next group; the barcode

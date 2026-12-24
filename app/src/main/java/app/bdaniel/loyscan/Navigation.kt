@@ -460,6 +460,35 @@ fun NavController.sharedPassDirections(shared: NavBackStackEntry): SharedPassDir
 }
 
 
+/** A shared card's link opened in LoyScan (#25): the link's [fragment], the card. */
+@Serializable
+data class SharedLink(val fragment: String)
+
+@Immutable
+data class SharedLinkDirections(
+    val toCardForm: (CardForm) -> Unit,
+    val toBack: () -> Unit,
+)
+
+/** Starts adding a shared card (#25) over the list, in place of whatever was open above it, as a Wallet pass does. */
+fun NavController.openSharedLink(fragment: String) {
+    navigate(SharedLink(fragment)) {
+        popUpTo<CardList>()
+    }
+}
+
+/** The card form replaces the link, so Back from it returns to the list (#25). */
+fun NavController.sharedLinkDirections(shared: NavBackStackEntry) = SharedLinkDirections(
+    toCardForm = { form ->
+        whileCurrent(shared) {
+            navigate(form) {
+                popUpTo<SharedLink> { inclusive = true }
+            }
+        }
+    },
+    toBack = { whileCurrent(shared) { navigateUp() } },
+)
+
 /** A picture shared to LoyScan as a store logo (#151), at the `content://` [uri] granted with the share. */
 @Serializable
 data class SharedLogo(val uri: String)

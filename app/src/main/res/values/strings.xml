@@ -288,6 +288,11 @@
     <!-- Share card (#25): the button on the card screen, and the message sent with the link (the card's name, then the link). -->
     <string name="share_card">Share card</string>
     <string name="share_card_text">%1$s: a LoyScan card. Whoever opens this link can add it to LoyScan and use the card, with its points or benefits.\n%2$s</string>
+    <!-- A shared card's link opened in LoyScan (#25). -->
+    <string name="opening_shared_card">Opening the shared card…</string>
+    <string name="shared_link_not_a_card">This link isn\'t a LoyScan card, or part of it is missing.</string>
+    <string name="shared_link_newer">This card was shared from a newer LoyScan. Update LoyScan to add it.</string>
+    <string name="shared_link_failed">Couldn\'t save this card\'s store. Open the link again to try again.</string>
     <string name="usage_reset">Usage reset</string>
     <string name="undo">Undo</string>
     <string name="more_options">More options</string>
