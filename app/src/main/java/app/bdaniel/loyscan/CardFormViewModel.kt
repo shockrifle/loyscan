@@ -579,7 +579,7 @@ class CardFormViewModel @Inject constructor(
 
     /** The number typed so far, or `null` while it is the untouched scan; [typed] is `null` until the number changes. */
     private fun typedOrNull(original: LoyaltyCard?, typed: String?): String? =
-        typed ?: if (scan(original) != null) null else original?.number.orEmpty()
+        typed ?: if (scan(original) != null) null else original?.number ?: route.sharedNumber.orEmpty()
 
     /**
      * The card as it would be saved: the untouched scan verbatim with its format, else the typed number (trimmed). An
@@ -600,6 +600,8 @@ class CardFormViewModel @Inject constructor(
         val barcodeFormat = untouchedScan?.second
             ?: chosen
             ?: original?.takeIf { it.scannedFormat == null }?.barcodeFormat
+            // A shared typed card opens in the type it was shared in (#25).
+            ?: route.sharedFormat.takeIf { original == null && route.sharedNumber != null }
             ?: rule?.format?.takeIf { ruleReadsScan }
             ?: scan?.second?.takeIf { it in store.barcodeFormatChoices }
             ?: store.startingBarcodeFormat
