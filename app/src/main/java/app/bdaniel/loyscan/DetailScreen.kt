@@ -433,6 +433,10 @@ fun SharedTransitionScope.DetailScreen(
                             ) {
                                 Text(stringResource(R.string.share_card))
                             }
+                            // A loaded card with no link is over the link's caps: say so rather than leave the button off (#25 review).
+                            if (link == null && card.id.isNotEmpty()) {
+                                Text(stringResource(R.string.share_card_too_long), style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }

@@ -30,7 +30,7 @@ The choices and why: [[2026-12-24-shared-card-link]].
   place of anything above it, saying "Opening the shared card…" while its store is found or made; the card form then
   replaces it, so Back from the form returns to the list. Tests: `ShareIntentTest.aCardLink_resolvesToTheShareActivity_only`,
   `aLinkToAnotherPathHostOrScheme_doesNotResolveToLoyScan`, `aCardLink_isItsFragment`,
-  `aLinkWithoutAFragment_orElsewhere_orReopenedFromRecents_isNoCardLink`, `aCardLinkForwardedToALoyScanOfItsOwn_isTheSameLink`;
+  `aLinkElsewhere_orReopenedFromRecents_isNoCardLink`, `aCardLinkForwardedToALoyScanOfItsOwn_isTheSameLink`;
   `AddCardDirectionsTest.aCardLink_opensOverTheList_whateverWasOpen`,
   `aCardLinksForm_replacesTheLink_soBackFromTheFormReturnsToTheList`, `backFromACardLink_returnsToTheList`;
   `ShareToLoyScanTest.aCardLinkReachingTheOpenLoyScan_keepsItsForm_andOpensInALoyScanOfItsOwn`,
@@ -53,7 +53,10 @@ The choices and why: [[2026-12-24-shared-card-link]].
   number checked against values worked out by hand:
   `ShareToLoyScanTest.aSharedCardLink_ofAStoreThisPhoneLacks_opensThePreFilledForm_andSavingAddsTheSameCard`,
   `aSharedCardLink_ofAScannedCard_opensTheFormWithTheScan_andSavingAddsTheSameCard`.
-- **A link LoyScan can't add** says why, with Back only: "This link isn't a LoyScan card, or part of it is missing.",
+- **A link LoyScan can't add** says why, with Back only. A link to the page with no card after `#`, or one over the
+  fragment's cap, is handed on as an empty card (`Intent.sharedCardLink`), so it says it isn't a card rather than doing
+  nothing or carrying the text into the route and saved state (#25 review:
+  `ShareIntentTest.aCardLinkWithoutItsCard_orOverTheCap_isAnEmptyCard_soLoyScanSaysItIsNotOne`). The messages: "This link isn't a LoyScan card, or part of it is missing.",
   "This card was shared from a newer LoyScan. Update LoyScan to add it.", "Couldn't save this card's store. Open the link
   again to try again." Tests: `SharedLinkScreenTest`, `SharedLinkViewModelTest.aLinkFromANewerLoyScan_saysSo_andMakesNoStore`,
   `aLinkThatIsNotACard_saysSo_andMakesNoStore`.
