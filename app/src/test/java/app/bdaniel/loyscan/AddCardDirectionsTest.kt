@@ -720,6 +720,117 @@ class AddCardDirectionsTest {
         composeRule.runOnIdle { assertThat(navController.currentBackStackEntry?.destination?.hasRoute(CardList::class)).isTrue() }
     }
 
+    /** After a scan opened [SharedLink] with [CARD_LINK]'s fragment over a [T]: its form replaces it, over the [T]. */
+    private inline fun <reified T : Any> assertTheSharedCardOpens_andItsFormSitsOver() {
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<SharedLink>()).isEqualTo(SharedLink(CARD_LINK_FRAGMENT))
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(T::class)).isTrue()
+        }
+        val form = CardForm("hu-example", sharedNumber = "1234", sharedFormat = BarcodeFormat.CODE_128)
+        composeRule.runOnIdle { navController.sharedLinkDirections(navController.currentBackStackEntry!!).toCardForm(form) }
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>()).isEqualTo(form)
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(T::class)).isTrue()
+        }
+    }
+
+    @Test
+    fun aCardLinksQrCode_onAStoresScanner_opensTheSharedCard_inPlaceOfTheScanner() { // #25 slice 2
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toStore("some-store") }
+
+        composeRule.runOnIdle {
+            navController.scannerDirections("some-store", navController.currentBackStackEntry!!)
+                .onScanned(ScannedBarcode(CARD_LINK, BarcodeFormat.QR_CODE))
+        }
+
+        assertTheSharedCardOpens_andItsFormSitsOver<StorePicker>()
+    }
+
+    @Test
+    fun aCardLinksQrCode_onOtherCardsScanner_opensTheSharedCard_inPlaceOfTheScanner() { // #25 slice 2, #188
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toCustomStore() }
+
+        composeRule.runOnIdle {
+            navController.scannerDirections(null, navController.currentBackStackEntry!!)
+                .onScanned(ScannedBarcode(CARD_LINK, BarcodeFormat.QR_CODE))
+        }
+
+        assertTheSharedCardOpens_andItsFormSitsOver<StorePicker>()
+    }
+
+    @Test
+    fun aCardLinksQrCode_inASharedPicture_opensTheSharedCard_inPlaceOfThePicture() { // #25 slice 2
+        composeRule.runOnIdle { navController.openSharedPicture(SHARED_URI) }
+
+        composeRule.runOnIdle {
+            navController.sharedPictureDirections(navController.currentBackStackEntry!!)
+                .onScanned(ScannedBarcode(CARD_LINK, BarcodeFormat.QR_CODE))
+        }
+
+        assertTheSharedCardOpens_andItsFormSitsOver<CardList>()
+    }
+
+    @Test
+    fun aCardLinksQrCodeReadAfterBackFromTheScanner_leavesTheUserOnThePicker() { // #25 slice 2, as #68
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toStore("some-store") }
+        val scanner = composeRule.runOnIdle { navController.scannerDirections("some-store", navController.currentBackStackEntry!!) }
+        composeRule.runOnIdle { scanner.toBack() }
+
+        composeRule.runOnIdle { scanner.onScanned(ScannedBarcode(CARD_LINK, BarcodeFormat.QR_CODE)) }
+
+        composeRule.runOnIdle { assertThat(currentIs<StorePicker>()).isTrue() }
+    }
+
+    @Test
+    fun aScanThatIsNotACardLinksQrCode_stillOpensTheFormWithIt() { // #25 slice 2
+        listOf(
+            ScannedBarcode(CARD_LINK, BarcodeFormat.CODE_128),
+            ScannedBarcode(CARD_LINK, BarcodeFormat.DATA_MATRIX),
+            ScannedBarcode("https://example.com/m/42", BarcodeFormat.QR_CODE),
+            ScannedBarcode("https://bdaniel.app/loyscan/add", BarcodeFormat.QR_CODE),
+            ScannedBarcode("$CARD_LINK\n", BarcodeFormat.QR_CODE),
+        ).forEach { scan ->
+            composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toStore("some-store") }
+            composeRule.runOnIdle { navController.scannerDirections("some-store", navController.currentBackStackEntry!!).onScanned(scan) }
+
+            composeRule.runOnIdle {
+                assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>())
+                    .isEqualTo(CardForm("some-store", scannedContent = scan.content, scannedFormat = scan.format))
+                navController.popBackStack()
+            }
+        }
+    }
+
+    @Test
+    fun aScanThatIsNotACardLinksQrCode_inASharedPicture_stillOpensThePickerWithIt() { // #25 slice 2
+        composeRule.runOnIdle { navController.openSharedPicture(SHARED_URI) }
+
+        composeRule.runOnIdle {
+            navController.sharedPictureDirections(navController.currentBackStackEntry!!)
+                .onScanned(ScannedBarcode(CARD_LINK, BarcodeFormat.AZTEC))
+        }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>())
+                .isEqualTo(StorePicker(scannedContent = CARD_LINK, scannedFormat = BarcodeFormat.AZTEC))
+        }
+    }
+
+    @Test
+    fun aCardLinksQrCode_onAWalletPass_staysThePassesBarcode() { // #25 slice 2: a pass stays a pass
+        composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
+
+        composeRule.runOnIdle {
+            navController.sharedPassDirections(navController.currentBackStackEntry!!)
+                .onScanned(ScannedBarcode(CARD_LINK, BarcodeFormat.QR_CODE), PassDetails())
+        }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<StorePicker>())
+                .isEqualTo(StorePicker(scannedContent = CARD_LINK, scannedFormat = BarcodeFormat.QR_CODE))
+        }
+    }
+
     @Test
     fun aPassScan_replacesThePassWithThePickerHoldingTheScan() { // #22
         composeRule.runOnIdle { navController.openSharedPass(PASS_URI) }
@@ -1045,4 +1156,7 @@ class AddCardDirectionsTest {
 
 private const val SHARED_URI = "content://media/picker/0/42"
 private const val PASS_URI = "content://downloads/my_downloads/7"
+/** A card link as a QR code holds it (#25 slice 2); what its fragment says doesn't matter to where it leads. */
+private const val CARD_LINK_FRAGMENT = "eyJ2IjoxfQ"
+private const val CARD_LINK = "https://bdaniel.app/loyscan/add#$CARD_LINK_FRAGMENT"
 private val PASS_DETAILS = PassDetails(name = "Example Market", color = "#142864", label = "Rewards", logo = "pass-logo-1")

@@ -7,6 +7,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
 import app.bdaniel.loyscan.data.pass.BundledPass
 import app.bdaniel.loyscan.data.pass.PassDetails
+import app.bdaniel.loyscan.data.share.CardLink
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.ScannedBarcode
 import kotlinx.serialization.Serializable
@@ -261,8 +262,9 @@ data class ScannerDirections(
 fun NavController.scannerDirections(storeId: String?, scanner: NavBackStackEntry) = ScannerDirections(
     onScanned = { barcode ->
         whileCurrent(scanner) {
-            val next = if (storeId == null) CustomStore(scannedContent = barcode.content, scannedFormat = barcode.format)
-            else CardForm(storeId, scannedContent = barcode.content, scannedFormat = barcode.format)
+            val next = barcode.sharedCardLink()
+                ?: if (storeId == null) CustomStore(scannedContent = barcode.content, scannedFormat = barcode.format)
+                else CardForm(storeId, scannedContent = barcode.content, scannedFormat = barcode.format)
             navigate(next) {
                 popUpTo<Scanner> { inclusive = true }
             }
@@ -359,6 +361,14 @@ fun NavController.openCard(cardId: String, color: String) {
 }
 
 
+/**
+ * A card link scanned as a QR code (#25 slice 2), as the shared card it opens; `null` for any other scan, a link in another
+ * format included. The scanner's and a shared picture's directions open it in place of themselves, so the card's form
+ * then sits where the scan's form or picker would have.
+ */
+private fun ScannedBarcode.sharedCardLink(): SharedLink? =
+    if (format == BarcodeFormat.QR_CODE) CardLink.fragmentIn(content)?.let(::SharedLink) else null
+
 /** A picture shared to LoyScan (#77), at the `content://` [uri] granted with the share, read before the store is picked. */
 @Serializable
 data class SharedPicture(val uri: String)
@@ -388,7 +398,7 @@ fun NavController.sharedPictureDirections(shared: NavBackStackEntry) = sharedFil
 private inline fun <reified T : Any> NavController.sharedFileDirections(shared: NavBackStackEntry) = SharedFileDirections(
     onScanned = { barcode ->
         whileCurrent(shared) {
-            navigate(StorePicker(scannedContent = barcode.content, scannedFormat = barcode.format)) {
+            navigate(barcode.sharedCardLink() ?: StorePicker(scannedContent = barcode.content, scannedFormat = barcode.format)) {
                 popUpTo<T> { inclusive = true }
             }
         }

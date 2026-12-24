@@ -17,6 +17,8 @@ The choices and why: [[2026-12-24-shared-card-link]].
   (`onNewIntent` forwards a link to a LoyScan task of its own, as a shared picture or pass, #83); route
   `SharedLink(fragment)`, `openSharedLink` and `sharedLinkDirections` in `Navigation.kt`; `SharedLinkViewModel.kt`,
   `SharedLinkScreen.kt` (in the shared file's frame, `SharedFileScaffold`).
+- Scanning it: `ScannedBarcode.sharedCardLink()` in `Navigation.kt`, used by `scannerDirections` and the shared
+  picture's directions, through `CardLink.fragmentIn`.
 - The form: `CardForm.sharedNumber` / `sharedFormat` (a typed card's number and type) or `scannedContent` /
   `scannedFormat` (a scan), and `passLabel` for the label ([[add-card]]).
 
@@ -58,6 +60,22 @@ The choices and why: [[2026-12-24-shared-card-link]].
   number checked against values worked out by hand:
   `ShareToLoyScanTest.aSharedCardLink_ofAStoreThisPhoneLacks_opensThePreFilledForm_andSavingAddsTheSameCard`,
   `aSharedCardLink_ofAScannedCard_opensTheFormWithTheScan_andSavingAddsTheSameCard`.
+- **Scanning the QR code.** A QR code whose text is exactly a card link opens the shared card, in place of the screen
+  that read it, from the scanner of a picked store, "Other card"'s scanner, a picture picked in the scanner, or a
+  picture shared to LoyScan; the card's form (or its refusal) then sits where that scan's form or picker would have, so
+  Back returns to the picker or to the list. Any other scan, the same text in another format, or the page with no `#`
+  or with anything after the card, goes on as before; a Wallet pass's barcode stays the pass's
+  ([[2026-12-24-shared-card-link]]). Tests: `CardLinkTest.aScannedCardLink_isItsFragment`,
+  `aScannedCardLinkWithNothingAfterItsHash_isAnEmptyCard_soLoyScanSaysItIsNotOne`,
+  `scannedTextThatIsNotExactlyACardLink_isNone`; `AddCardDirectionsTest.aCardLinksQrCode_onAStoresScanner_opensTheSharedCard_inPlaceOfTheScanner`,
+  `aCardLinksQrCode_onOtherCardsScanner_opensTheSharedCard_inPlaceOfTheScanner`,
+  `aCardLinksQrCode_inASharedPicture_opensTheSharedCard_inPlaceOfThePicture`,
+  `aCardLinksQrCodeReadAfterBackFromTheScanner_leavesTheUserOnThePicker`,
+  `aScanThatIsNotACardLinksQrCode_stillOpensTheFormWithIt`,
+  `aScanThatIsNotACardLinksQrCode_inASharedPicture_stillOpensThePickerWithIt`,
+  `aCardLinksQrCode_onAWalletPass_staysThePassesBarcode`; end to end, with values worked out by hand,
+  `ShareToLoyScanTest.aSharedPictureOfACardLinksQrCode_opensThePreFilledForm_andSavingAddsTheSameCard`. A picture
+  picked in the scanner and "Other card" reach the same `scannerDirections.onScanned` as a camera scan.
 - **A link LoyScan can't add** says why, with Back only. A link to the page with no card after `#`, or one over the
   fragment's cap, is handed on as an empty card (`Intent.sharedCardLink`), so it says it isn't a card rather than doing
   nothing or carrying the text into the route and saved state (#25 review:
@@ -70,7 +88,6 @@ The choices and why: [[2026-12-24-shared-card-link]].
 
 ## Not implemented
 
-- The add-card scanner or a shared picture recognising a card link (#25 slice 2, next commit).
 - The page at `https://bdaniel.app/loyscan/add`, `assetlinks.json` and `autoVerify` (#25, after #74/#75). Until then
   Android 12+ opens the link in the browser, which finds no page, unless the user turns on LoyScan's supported links in
   its "Open by default" settings.

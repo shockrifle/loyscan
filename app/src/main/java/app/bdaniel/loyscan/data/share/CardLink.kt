@@ -73,6 +73,9 @@ const val MAX_STORE_NAME = 100
 const val MAX_FRAGMENT = 65_536
 
 private const val MAX_CATALOGUE_ID = 64
+
+/** The characters of base64url without padding: a scanned link's fragment holds these only. */
+private val BASE64_URL = (('A'..'Z') + ('a'..'z') + ('0'..'9') + listOf('-', '_')).toSet()
 private val CATALOGUE_ID = Regex("[a-z0-9][a-z0-9-]*")
 private val COLOR = Regex("#[0-9A-Fa-f]{6}")
 
@@ -109,6 +112,14 @@ object CardLink {
             .encodeToString(json.encodeToString(SharedCard.serializer(), shared).toByteArray(Charsets.UTF_8))
         return "$CARD_LINK_PAGE#$fragment".takeIf { read(fragment) == LinkRead.Card(shared) }
     }
+
+    /**
+     * The fragment of a card link scanned as [text] (#25 slice 2): the text is exactly the link as LoyScan writes it, the
+     * page, `#` and base64url, nothing before or after. An empty fragment is kept, so it says it isn't a card. Any other
+     * text, the page without `#` included, is `null`: an ordinary code, for the store picker.
+     */
+    fun fragmentIn(text: String): String? =
+        text.removePrefix("$CARD_LINK_PAGE#").takeIf { it.length < text.length && it.all { c -> c in BASE64_URL } }
 
     /** Reads a link's [fragment] (the text after `#`). */
     fun read(fragment: String): LinkRead {

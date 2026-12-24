@@ -72,6 +72,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `creatingANewStore_afterEnterManually_replacesItsFormWithAnEmptyCardForm`, `aSecondTapOnOtherCard_opensOneScanner`,
   `aSecondEnterManuallyOnANewStoresScanner_opensOneForm`; `AppNavigationTest.otherCard_opensTheScanner_andBackFromTheNewStoreForm_returnsToThePicker`,
   `backFromTheCardFormOfANewStore_returnsToThePicker_whichListsTheStore`.
+  A QR code of a shared card's link, scanned here or in a shared picture, opens that card instead (#25 slice 2,
+  [[share-card]]).
   The form says what the card's number will be (`CustomStoreState.scan`, a `ScanLine`): "Scanned · <number> · <type>",
   the number as a card of a store without a rule shows it (`LoyaltyCard.displayNumber`: GS1 data as printed, control
   characters as one space), or "Number entered by hand"; the edit form says neither. The route holds it, so it
