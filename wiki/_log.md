@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-24 · Decision: a shared card is a link with the card as versioned JSON in its fragment, read strictly with caps and id checks · [[2026-12-24-shared-card-link]], [[decisions/_index]], [[index]] · #25
 - 2026-12-20 · Review of #155: the preview's test seam in Testing seams, the device check linked to #347, the decisions count 64 → 65 · [[architecture]], [[card-widget]], [[2026-12-20-widget-picker-preview]], [[index]] · #155
 - 2026-12-20 · The widget picker shows a vector picture of the preview before Android 12, square and without text · [[card-widget]] · #155
 - 2026-12-20 · The widget picker shows a preview from Android 12: two made-up tiles drawn by hand after the widget, held to its shape and background by tests · [[card-widget]], [[2026-12-20-widget-picker-preview]], [[decisions/_index]], [[tdd]] · #155
