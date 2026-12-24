@@ -2,14 +2,16 @@
 
 "Share card" on a card's screen sends that one card to someone else who uses LoyScan, as a link in a message the user
 sends through an app they pick; opening the link in LoyScan opens the card form pre-filled with the card, and Save adds
-it. A snapshot copy: no server, no live shared card. Issue [#25](https://github.com/shockrifle/loyscan/issues/25), slice 1
-(2026-12-24); "Show as QR", the scanner recognising the link, the hosted fallback page and App Links stay open there.
+it. "Show as QR" shows the same link as a QR code for another phone's camera. A snapshot copy: no server, no live shared
+card. Issue [#25](https://github.com/shockrifle/loyscan/issues/25), slice 1 (2026-12-24) and slice 2 (QR, 2026-12-24);
+the hosted fallback page and App Links stay open there.
 The choices and why: [[2026-12-24-shared-card-link]].
 
 **Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `data/share/CardLink.kt`: `CardLink.of(card)` (the link, or `null` over a cap) and `CardLink.read(fragment)`
   (`LinkRead.Card` / `Newer` / `NotACard`), `SharedCard`, `SharedStore`, the caps.
-- Sending: the "Share card" button on `DetailScreen` ([[card-detail]]), through `CardShare` (`ui/CardShare.kt`).
+- Sending: the "Share card" button on `DetailScreen` ([[card-detail]]), through `CardShare` (`ui/CardShare.kt`); "Show as
+  QR" beside it, drawing `cardLinkQrCode(link)` (`ui/barcode/CardLinkQrCode.kt`).
 - Receiving: `app/src/main/AndroidManifest.xml`, a `VIEW` filter on `ShareActivity` for `https://bdaniel.app/loyscan/add`
   (an exact path, no `autoVerify`); `Intent.sharedCardLink()` and the `sharedLinks` channel in `MainActivity.kt`
   (`onNewIntent` forwards a link to a LoyScan task of its own, as a shared picture or pass, #83); route
@@ -23,6 +25,9 @@ The choices and why: [[2026-12-24-shared-card-link]].
 - **The message.** "<store, label>: a LoyScan card. Whoever opens this link can add it to LoyScan and use the card, with
   its points or benefits." and, on the next line, `https://bdaniel.app/loyscan/add#<card>`. In English or Hungarian,
   as the sender's LoyScan. Tests: [[card-detail]] → Share card.
+- **The QR code** holds the link itself, at error correction L, so any phone's camera can follow it; a card whose link
+  is over a QR code's 2,953 bytes has no QR code, and says so (a long number or label; Share card still works).
+  Tests: [[card-detail]] → Show as QR, `ui/barcode/CardLinkQrCodeTest`.
 - **The link** carries the card's store (id, name, colour, starting type, number rule), label, number, scan format and
   type; never the note, photos, usage or the store's logo. Read strictly, with caps and id checks
   ([[2026-12-24-shared-card-link]] → Decision). Tests: `data/share/CardLinkTest`.
@@ -65,7 +70,7 @@ The choices and why: [[2026-12-24-shared-card-link]].
 
 ## Not implemented
 
-- "Show as QR", and the add-card scanner or a shared picture recognising a card link (#25, later slices).
+- The add-card scanner or a shared picture recognising a card link (#25 slice 2, next commit).
 - The page at `https://bdaniel.app/loyscan/add`, `assetlinks.json` and `autoVerify` (#25, after #74/#75). Until then
   Android 12+ opens the link in the browser, which finds no page, unless the user turns on LoyScan's supported links in
   its "Open by default" settings.
