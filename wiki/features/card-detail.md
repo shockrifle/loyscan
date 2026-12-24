@@ -161,6 +161,16 @@ UUID string.
   `DetailScreenTest.resetUsage_zeroesTheCard_andTheSnackbarsUndoPutsItBack`, `theUndoSnackbarEnding_forgetsUndo`,
   `theUndoSnackbar_waitsWhileScanModeIsOpen`, `leavingTheScreen_forgetsUndo`, `inHungarian_resettingUsage_saysSoInHungarian`;
   end to end `AppNavigationTest.resetUsage_survivesARotation_andUndoStillPutsItBack`.
+- **Share card** (#25 slice 1, [[2026-12-24-shared-card-link]]), a text button under the usage row, the last thing on
+  the card: it opens Android's share sheet with "<store, label>: a LoyScan card. Whoever opens this link can add it to
+  LoyScan and use the card, with its points or benefits." and, on the next line, the card's link (`CardLink.of`,
+  `app/src/main/java/app/bdaniel/loyscan/data/share/CardLink.kt`). It is off until the card has loaded, and for a card
+  over the link's caps. In the sheet rather than the band, so the band's logo keeps its width between two buttons a side
+  (#210) (inferred; the owner didn't choose the place). The share goes through `CardShare` (`ui/CardShare.kt`; the real
+  `rememberCardShare` starts `Intent.createChooser` of an `ACTION_SEND` of `text/plain`). Tests:
+  `DetailScreenTest.shareCard_sharesTheWarningAndTheCardsLink`, `shareCard_isOff_beforeTheCardHasLoaded`,
+  `shareCard_isOff_forACardTooBigForALink`, `inHungarian_theSharedWarning_isInHungarian`;
+  `ui/CardShareTest.aShare_opensTheShareSheet_withTheTextAsPlainText`.
 - **Barcode:** below the label and store name, a group of its own 24dp below them (16dp on a phone in landscape, #234) ([[design-system]], #108), on a white
   surface with the theme's medium corners and 16dp padding in both themes (`DetailScreenTest.theBarcode_isAGroupOfItsOwn_insetFromTheSheet`). The number
   follows 12dp under it, and the note and photos form the next group; the barcode

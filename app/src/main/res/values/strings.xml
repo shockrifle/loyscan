@@ -285,6 +285,9 @@
         <item quantity="other">%d days ago</item>
     </plurals>
     <string name="reset_usage">Reset usage</string>
+    <!-- Share card (#25): the button on the card screen, and the message sent with the link (the card's name, then the link). -->
+    <string name="share_card">Share card</string>
+    <string name="share_card_text">%1$s: a LoyScan card. Whoever opens this link can add it to LoyScan and use the card, with its points or benefits.\n%2$s</string>
     <string name="usage_reset">Usage reset</string>
     <string name="undo">Undo</string>
     <string name="more_options">More options</string>

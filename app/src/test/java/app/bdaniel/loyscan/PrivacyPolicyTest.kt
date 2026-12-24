@@ -1,5 +1,7 @@
 package app.bdaniel.loyscan
 
+import app.bdaniel.loyscan.data.share.CardLinkTest
+import app.bdaniel.loyscan.ui.CardShareTest
 import app.bdaniel.loyscan.data.backup.LoyScanBackupAgentTest
 import app.bdaniel.loyscan.data.backup.RoomBackupTest
 import app.bdaniel.loyscan.data.photos.FileCardPhotosTest
@@ -150,14 +152,14 @@ class PrivacyPolicyTest {
         private val OTHER_LINES = mapOf(
             "en-US" to listOf(
                 "# LoyScan privacy policy",
-                "Last updated: 16 December 2026",
+                "Last updated: 24 December 2026",
                 "LoyScan is an Android app that keeps your loyalty cards on your phone. This policy says what it does with your data.",
                 "Android and Google Play may collect their own diagnostics, such as crash reports, as your phone's settings allow; LoyScan adds nothing to them.",
                 "If LoyScan starts handling your data differently, this policy is updated first, with a new date at the top.",
             ),
             "hu-HU" to listOf(
                 "# A LoyScan adatvédelmi tájékoztatója",
-                "Frissítve: 2026. december 16.",
+                "Frissítve: 2026. december 24.",
                 "A LoyScan egy Android-alkalmazás, amely a telefonodon tárolja a hűségkártyáidat. Ez a tájékoztató leírja, mit kezd az adataiddal.",
                 "Az Android és a Google Play a telefonod beállításai szerint gyűjthet saját diagnosztikai adatokat, például hibajelentéseket; a LoyScan ezekhez semmit sem tesz hozzá.",
                 "Ha a LoyScan másképp kezdi kezelni az adataidat, előbb ez a tájékoztató frissül, új dátummal az elején.",
@@ -270,8 +272,16 @@ class PrivacyPolicyTest {
                 ) + SettingsScreenTest::class.tests(SettingsScreenTest::export_saysTheFileIsUnencrypted),
             ),
             ListingClaim(
-                "LoyScan itself doesn't send your cards to anyone: there is no LoyScan server, and no company gets them unless you turn on \"Back up to Google\".",
+                "LoyScan itself doesn't send your cards to anyone: there is no LoyScan server, and no company gets them unless you turn on \"Back up to Google\" or share a card through another app.",
                 NO_NETWORK + LoyScanBackupAgentTest::class.tests(LoyScanBackupAgentTest::neverTurnedOn_nothingGoesToTheCloud),
+            ),
+            ListingClaim(
+                "If you tap \"Share card\", LoyScan hands that one card (its store, number, barcode type and name; never its note or photos) to the app you pick, as a link; the card is in the part of the link a website never receives.",
+                CardLinkTest::class.tests(
+                    CardLinkTest::theLink_carriesNoNotePhotosUsageLogoNorIds_butTheStoresId,
+                    CardLinkTest::theLink_isTheAddPage_withTheCardOnlyInItsFragment,
+                ) + CardShareTest::class.tests(CardShareTest::aShare_opensTheShareSheet_withTheTextAsPlainText) +
+                    DetailScreenTest::class.tests(DetailScreenTest::shareCard_sharesTheWarningAndTheCardsLink),
             ),
             ListingClaim(
                 "If you add the home-screen widget, it shows your cards' names on your home screen.",

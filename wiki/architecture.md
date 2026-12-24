@@ -99,7 +99,8 @@ outputs ([[tdd]] → the layer table).
   `SettingsScreen` ([[backup-and-restore]]).
 - **Another app opened for the user** (the browser for "Find a logo online", #151) is a `fun interface LogoSearch`
   parameter, so a screen test passes a recording lambda; the real `rememberLogoSearch` (`ui/LogoSearch.kt`) is tested on
-  Robolectric through the started intent, and with `checkActivities(true)` for no browser (`LogoSearchTest`).
+  Robolectric through the started intent, and with `checkActivities(true)` for no browser (`LogoSearchTest`). The share
+  sheet for "Share card" (#25) is the same: `fun interface CardShare` (`ui/CardShare.kt`), `CardShareTest`.
 - **System Back** is the activity's `OnBackPressedDispatcher`, and a dialog's own while one shows: a screen test
   presses it through `testing/SystemBack.kt` ([[tdd]] → Fixtures, #209), so a screen's `BackHandler` needs no seam.
 - **Layout at a large font scale** is checked through the screen's semantics: `testing/Layout.kt`

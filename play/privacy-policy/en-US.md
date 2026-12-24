@@ -1,6 +1,6 @@
 # LoyScan privacy policy
 
-Last updated: 16 December 2026
+Last updated: 24 December 2026
 
 LoyScan is an Android app that keeps your loyalty cards on your phone. This policy says what it does with your data.
 
@@ -35,7 +35,8 @@ Android and Google Play may collect their own diagnostics, such as crash reports
 
 ## Who sees your cards
 
-- LoyScan itself doesn't send your cards to anyone: there is no LoyScan server, and no company gets them unless you turn on "Back up to Google".
+- LoyScan itself doesn't send your cards to anyone: there is no LoyScan server, and no company gets them unless you turn on "Back up to Google" or share a card through another app.
+- If you tap "Share card", LoyScan hands that one card (its store, number, barcode type and name; never its note or photos) to the app you pick, as a link; the card is in the part of the link a website never receives.
 - If you add the home-screen widget, it shows your cards' names on your home screen.
 - If you turn on the app lock, LoyScan asks for your fingerprint, face or screen lock when you open it, and again after the time away you choose, and while your phone can ask, it hides LoyScan in recent apps and blocks screenshots; the widget still shows your cards' names.
 

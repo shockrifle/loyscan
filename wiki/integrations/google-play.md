@@ -111,7 +111,8 @@ bullets (App content, below), so changing a cited bullet fails `AppContentTest`.
 | The camera reads barcodes, only in the scanner, only once allowed | `ScannerScreenTest.permissionNotAskedYet_isRequestedOnEntry`, `ScannerScreenTest.permissionDenied_explainsWhyAndAsksAgain`, `CameraXScannerTest.aBarcodeInAFrame_isReportedAsScanned`, `CameraXScannerTest.leaving_closesTheCamera` |
 | The camera app saves a card photo into LoyScan's storage | `CardFormScreenTest.takingAPhoto_opensTheCameraAppOnACapture_andShowsThePhotoTaken`, `CardPhotosModuleTest.aCapture_isSharedThroughTheAppsFileProvider_forTheCameraAppToWriteIntoThePhotoDirectory` (CI only), `CardPhotosModuleTest.thePhotos_areKeptInTheAppsPrivateFiles` |
 | A picked or shared picture is read on the phone | `ScannerScreenTest.aPictureWithABarcode_isHandedOnAsAScan`, `ShareToLoyScanTest.sharingAPictureWithABarcode_opensThePicker_andPickingAStoreOpensTheFormWithIt` |
-| No internet access of its own; no account, ads, analytics or crash reporting of its own; no server, no company gets the cards unless "Back up to Google" is on (`LoyScanBackupAgentTest.neverTurnedOn_nothingGoesToTheCloud`) | `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`, `AppPermissionsTest.thePermissionList_comesFromTheMergedManifest` |
+| No internet access of its own; no account, ads, analytics or crash reporting of its own; no server, no company gets the cards unless "Back up to Google" is on or the user shares a card through another app (`LoyScanBackupAgentTest.neverTurnedOn_nothingGoesToTheCloud`) | `AppPermissionsTest.theApp_doesNotAskForNetworkAccess`, `AppPermissionsTest.thePermissionList_comesFromTheMergedManifest` |
+| "Share card" hands one card, without its note or photos, to the app the user picks, as a link with the card in its fragment (#25, [[2026-12-24-shared-card-link]]) | `CardLinkTest.theLink_carriesNoNotePhotosUsageLogoNorIds_butTheStoresId`, `CardLinkTest.theLink_isTheAddPage_withTheCardOnlyInItsFragment`, `CardShareTest.aShare_opensTheShareSheet_withTheTextAsPlainText`, `DetailScreenTest.shareCard_sharesTheWarningAndTheCardsLink` |
 | "Find a logo online" is a Google image search in the browser | `LogoSearchTest.logoSearchUri_isAGoogleImageSearchForTheStoresLogo`, `LogoSearchTest.aLogoSearch_opensTheSearchInTheBrowser` ([[store-logo]]) |
 | Nothing goes to Google's cloud backup unless "Back up to Google" is on; then cards, photos, logos and settings do (#24, [[google-backup]]) | `BackupRulesTest.theManifest_allowsBackup_andPointsAndroidAtBothRulesFiles`, `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud`, `LoyScanBackupAgentTest.withNoSettingsStoredYet_nothingGoesToTheCloud`, `LoyScanBackupAgentTest.neverTurnedOn_nothingGoesToTheCloud`, `LoyScanBackupAgentTest.turnedOn_aReinstallGetsBackTheCards_photos_logosAndSettings`, `SettingsScreenTest.googleBackup_isOffUntilTurnedOn_andSaysWhatIsKeptWhere` |
 | Turned off again, the next backup replaces the copy | `LoyScanBackupAgentTest.turnedOff_oneSmallFileWithNoCardData_replacesTheCopy` |
@@ -167,6 +168,7 @@ controlled substances or gambling), the other declarations, and the open privacy
 |---|---|
 | Collects or shares no user data | `SettingsScreenTest.export_opensThePicker_onAFileNamedForToday_andSaysWhenItIsSaved` |
 | Cards, notes, photos and logos are handled only on the phone; Android backs them up if the user turns it on | (its policy bullets' only) |
+| A shared card is a transfer the user starts to an app they pick, not sharing in Play's terms (#25) | `CardShareTest.aShare_opensTheShareSheet_withTheTextAsPlainText` |
 | No ads; no advertising ID | `AppPermissionsTest.theApp_doesNotDeclareTheAdvertisingId` |
 | Everything works without a login; the app lock is the user's own, off until turned on | `AppNavigationTest.addingACardByHand_savesIt_opensIt_andBackReturnsToTheListWithIt`, `DataStoreUserPreferencesRepositoryTest.withNothingStored_theAppLockIsOff_andRelocksAfter30Seconds` |
 | Users don't interact or exchange content | (its policy bullets' only) |
@@ -181,6 +183,8 @@ The cited policy bullets' tests: `AppPermissionsTest.theApp_doesNotAskForNetwork
 `LoyScanBackupAgentTest.turnedOn_aReinstallGetsBackTheCards_photos_logosAndSettings`, `SettingsScreenTest.googleBackup_isOffUntilTurnedOn_andSaysWhatIsKeptWhere`,
 `RoomBackupTest.exportThenImport_intoAnEmptyDatabase_givesBackEveryCardAndStore`, `RoomBackupTest.anExistingCard_isKept_andCountedAsAlreadyHere`,
 `RoomBackupTest.importingTwice_addsNothingTheSecondTime`, `SettingsScreenTest.export_saysTheFileIsUnencrypted`,
+`CardLinkTest.theLink_carriesNoNotePhotosUsageLogoNorIds_butTheStoresId`, `CardLinkTest.theLink_isTheAddPage_withTheCardOnlyInItsFragment`,
+`DetailScreenTest.shareCard_sharesTheWarningAndTheCardsLink`,
 `CardFormScreenTest.takingAPhoto_opensTheCameraAppOnACapture_andShowsThePhotoTaken`,
 `CardPhotosModuleTest.aCapture_isSharedThroughTheAppsFileProvider_forTheCameraAppToWriteIntoThePhotoDirectory`,
 `ScannerScreenTest.aPictureWithABarcode_isHandedOnAsAScan`,
