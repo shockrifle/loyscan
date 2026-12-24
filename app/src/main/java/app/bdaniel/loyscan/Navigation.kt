@@ -296,6 +296,9 @@ data class CardForm(
      * saved state with the form's own keys, and the form's typed label is `label`.
      */
     val passLabel: String? = null,
+    /** A new card's opening number, typed, and its type: a shared card's (#25). A shared scan is [scannedContent]. */
+    val sharedNumber: String? = null,
+    val sharedFormat: BarcodeFormat? = null,
 )
 
 @Immutable

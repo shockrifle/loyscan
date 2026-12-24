@@ -2168,6 +2168,62 @@ class CardFormViewModelTest {
     }
 
     @Test
+    fun aSharedTypedNumber_opensTheFormWithItInItsType_andIsSavedAsTyped() = runTest { // #25
+        val viewModel = viewModel(CardForm("ruled", sharedNumber = "12345674", sharedFormat = BarcodeFormat.CODE_128))
+
+        viewModel.state.test {
+            val loaded = awaitLoaded()
+            assertThat(loaded.number).isEqualTo("12345674")
+            assertThat(viewModel.number).isEqualTo("12345674")
+            assertThat(loaded.scannedFormat).isNull()
+            assertThat(loaded.barcodeFormat).isEqualTo(BarcodeFormat.CODE_128)
+            assertThat(loaded.check).isEqualTo(NumberCheck.Valid)
+            assertThat(loaded.shownAs).isEqualTo("1234 5674")
+            viewModel.save()
+
+            val saved = cards.cards.value.single()
+            assertThat(saved.number).isEqualTo("12345674")
+            assertThat(saved.scannedFormat).isNull()
+            assertThat(saved.barcodeFormat).isEqualTo(BarcodeFormat.CODE_128)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aSharedTypedNumber_inAnotherTypeThanTheRules_keepsThatType_withTheRuleOff() = runTest { // #25, #187
+        val viewModel = viewModel(CardForm("ruled", sharedNumber = "ABC-1", sharedFormat = BarcodeFormat.QR_CODE))
+
+        viewModel.state.test {
+            val loaded = awaitLoaded()
+            assertThat(loaded.barcodeFormat).isEqualTo(BarcodeFormat.QR_CODE)
+            assertThat(loaded.check).isEqualTo(NumberCheck.Valid)
+            viewModel.save()
+
+            val saved = cards.cards.value.single()
+            assertThat(saved.number).isEqualTo("ABC-1")
+            assertThat(saved.barcodeFormat).isEqualTo(BarcodeFormat.QR_CODE)
+            assertThat(saved.barcodeContent).isEqualTo("ABC-1")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anUntouchedSharedNumberAndType_areNoChange_butAnEditIs() = runTest { // #25, #209
+        val viewModel = viewModel(CardForm("ruled", sharedNumber = "12345674", sharedFormat = BarcodeFormat.QR_CODE))
+
+        viewModel.state.test {
+            assertThat(awaitLoaded().hasChanges).isFalse()
+            viewModel.onNumberChange("12345675")
+            assertThat(expectMostRecentItem().hasChanges).isTrue()
+            viewModel.onNumberChange("12345674")
+            viewModel.onBarcodeFormatChange(BarcodeFormat.CODE_128)
+            assertThat(expectMostRecentItem().hasChanges).isTrue()
+            viewModel.onBarcodeFormatChange(BarcodeFormat.QR_CODE)
+            assertThat(expectMostRecentItem().hasChanges).isFalse()
+        }
+    }
+
+    @Test
     fun anUntouchedForm_hasNoChanges() = runTest { // #209
         cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, number = "12345674", frontPhotoPath = "front"))
         photos.stored += "front"
