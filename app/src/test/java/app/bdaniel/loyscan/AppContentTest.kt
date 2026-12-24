@@ -1,5 +1,6 @@
 package app.bdaniel.loyscan
 
+import app.bdaniel.loyscan.ui.CardShareTest
 import app.bdaniel.loyscan.PrivacyPolicyTest.Companion.POLICY_CLAIMS
 import app.bdaniel.loyscan.PrivacyPolicyTest.Companion.policy
 import app.bdaniel.loyscan.data.repository.DataStoreUserPreferencesRepositoryTest
@@ -130,7 +131,9 @@ class AppContentTest {
             "LoyScan has no internet access: it doesn't ask Android for it, so it can't send anything over the internet itself."
         const val NO_ACCOUNT_OR_ADS = "There is no account, no ads, no analytics and no crash reporting of LoyScan's own."
         const val SENT_TO_NO_ONE =
-            "LoyScan itself doesn't send your cards to anyone: there is no LoyScan server, and no company gets them unless you turn on \"Back up to Google\"."
+            "LoyScan itself doesn't send your cards to anyone: there is no LoyScan server, and no company gets them unless you turn on \"Back up to Google\" or share a card through another app."
+        const val SHARE_A_CARD =
+            "If you tap \"Share card\", LoyScan hands that one card (its store, number, barcode type and name; never its note or photos) to the app you pick, as a link; the card is in the part of the link a website never receives."
         const val PRIVATE_STORAGE = "All of it is kept in LoyScan's private storage on your phone."
         const val CLOUD_BACKUP_ONLY_IF_TURNED_ON =
             "Nothing from LoyScan goes to Google's cloud backup unless you turn on \"Back up to Google\" in Settings. Then Android copies your cards, photos, logos and settings to your Google account, under Google's privacy policy."
@@ -149,7 +152,7 @@ class AppContentTest {
                 "Does your app collect or share any of the required user data types? No.",
                 listOf(
                     NO_INTERNET, SENT_TO_NO_ONE, NO_ACCOUNT_OR_ADS, CLOUD_BACKUP_ONLY_IF_TURNED_ON, EXPORT_TO_A_FILE, CAMERA_APP,
-                    PICTURE_READ_ON_THE_PHONE, LOGO_SEARCH,
+                    PICTURE_READ_ON_THE_PHONE, LOGO_SEARCH, SHARE_A_CARD,
                 ),
                 // The export goes where the user picks, through Android's file picker: the user sends it, not LoyScan.
                 SettingsScreenTest::class.tests(SettingsScreenTest::export_opensThePicker_onAFileNamedForToday_andSaysWhenItIsSaved),
@@ -157,6 +160,12 @@ class AppContentTest {
             AppContentAnswer(
                 "LoyScan itself handles cards, notes, photos and logos only on the phone, so they are not collected. If the user turns on \"Back up to Google\", Android copies them to the user's own Google account; the developer never gets them.",
                 listOf(PRIVATE_STORAGE, NO_INTERNET, CLOUD_BACKUP_ONLY_IF_TURNED_ON),
+            ),
+            AppContentAnswer(
+                "A card the user shares with \"Share card\" goes, as a link, to the app the user picks, and that app sends it: a transfer the user starts, which Play doesn't count as sharing.",
+                listOf(NO_INTERNET, SHARE_A_CARD),
+                // The share sheet hands the text to an app the user picks: the user sends it, not LoyScan (#25).
+                CardShareTest::class.tests(CardShareTest::aShare_opensTheShareSheet_withTheTextAsPlainText),
             ),
             AppContentAnswer(
                 "Does your app contain ads? No.",
@@ -178,7 +187,8 @@ class AppContentTest {
                         DataStoreUserPreferencesRepositoryTest::withNothingStored_theAppLockIsOff_andRelocksAfter30Seconds,
                     ),
             ),
-            AppContentAnswer("Can users interact with each other or exchange content? No.", listOf(NO_INTERNET, SENT_TO_NO_ONE)),
+            // A shared card is a link the user sends through another app: no users meet or exchange content in LoyScan (#25).
+            AppContentAnswer("Can users interact with each other or exchange content? No.", listOf(NO_INTERNET, SENT_TO_NO_ONE, SHARE_A_CARD)),
             AppContentAnswer(
                 "Does the app share the user's current physical location with other users? No.",
                 listOf(NO_INTERNET),

@@ -88,10 +88,14 @@ import coil.compose.AsyncImage
 import app.bdaniel.loyscan.ui.theme.CardShape
 import app.bdaniel.loyscan.ui.theme.Spacing
 import app.bdaniel.loyscan.domain.LoyaltyCard
+import app.bdaniel.loyscan.domain.cardFullName
+import app.bdaniel.loyscan.data.share.CardLink
 import app.bdaniel.loyscan.domain.Store
 import app.bdaniel.loyscan.domain.LastUse
 import app.bdaniel.loyscan.ui.CARD_ASPECT_RATIO
 import app.bdaniel.loyscan.ui.CardPhoto
+import app.bdaniel.loyscan.ui.CardShare
+import app.bdaniel.loyscan.ui.rememberCardShare
 import app.bdaniel.loyscan.ui.FullBrightness
 import app.bdaniel.loyscan.ui.KeepScreenOn
 import app.bdaniel.loyscan.ui.StatusBarIcons
@@ -184,7 +188,8 @@ fun SharedTransitionScope.DetailScreen(
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
     directions: DetailDirections,
-    viewModel: DetailViewModel = hiltViewModel()
+    viewModel: DetailViewModel = hiltViewModel(),
+    cardShare: CardShare = rememberCardShare(),
 ) {
     val card by viewModel.card.collectAsState()
     val deletion by viewModel.deletion.collectAsState()
@@ -417,6 +422,17 @@ fun SharedTransitionScope.DetailScreen(
                             }
                             // Last, under the note and photos: for the user, not the till (#292).
                             usage?.let { UsageRow(it, onReset = viewModel::resetUsage, modifier = Modifier.padding(top = Spacing.xl)) }
+                            // Share card (#25): the link, with a line saying what the recipient can do with it. None until the
+                            // card has loaded, nor for a card over the link's caps.
+                            val link = remember(card) { card.takeIf { it.id.isNotEmpty() }?.let(CardLink::of) }
+                            val shareText = link?.let { stringResource(R.string.share_card_text, cardFullName(card.store.name, card.label), it) }
+                            TextButton(
+                                onClick = { shareText?.let(cardShare::share) },
+                                enabled = shareText != null,
+                                modifier = Modifier.padding(top = Spacing.m),
+                            ) {
+                                Text(stringResource(R.string.share_card))
+                            }
                         }
                     }
                 }

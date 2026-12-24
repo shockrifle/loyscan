@@ -6,6 +6,7 @@ What the owner enters under Play Console's App content, the Data safety form inc
 
 - Does your app collect or share any of the required user data types? No.
 - LoyScan itself handles cards, notes, photos and logos only on the phone, so they are not collected. If the user turns on "Back up to Google", Android copies them to the user's own Google account; the developer never gets them.
+- A card the user shares with "Share card" goes, as a link, to the app the user picks, and that app sends it: a transfer the user starts, which Play doesn't count as sharing.
 
 ## Ads
 

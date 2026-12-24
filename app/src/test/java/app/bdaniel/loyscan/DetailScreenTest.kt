@@ -111,6 +111,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.coroutines.CompletableDeferred
+import app.bdaniel.loyscan.data.share.CardLink
+import app.bdaniel.loyscan.data.share.LinkRead
+import app.bdaniel.loyscan.ui.CardShare
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 // A typical phone: Robolectric's default 320x470dp screen is shorter than the header, barcode and number together.
@@ -141,6 +144,7 @@ class DetailScreenTest {
         added: Boolean = false,
         onAddAnother: () -> Unit = {},
         restorationTester: StateRestorationTester? = null,
+        cardShare: CardShare = CardShare {},
         wrap: @Composable (@Composable () -> Unit) -> Unit = { it() },
     ): DetailViewModel {
         val viewModel = DetailViewModel(
@@ -158,6 +162,7 @@ class DetailScreenTest {
                             animatedVisibilityScope = this,
                             directions = DetailDirections(toBack = onBack, toEdit = onEdit, toAddCard = onAddAnother),
                             viewModel = viewModel,
+                            cardShare = cardShare,
                         )
                     }
                 }
@@ -1516,10 +1521,61 @@ class DetailScreenTest {
         shown.assertSeen(
             "Kártya hozzáadva", "Újabb hozzáadása", "Megjelenítve: GS1-128", "Előoldali fotó", "Hátoldali fotó",
             "Teljes képernyő bezárása", "Törlöd ezt a kártyát?", "Nem sikerült törölni a kártyát. Próbáld újra.",
-            "Szám másolása", "Vissza",
+            "Szám másolása", "Vissza", "Kártya megosztása",
         )
         // "TS": the store's initials in the band, from its name (the test's unmerged tree keeps them; TalkBack doesn't).
         shown.assertEveryTextIsTranslated("Test Store", "TS", "Gold card", card.displayNumber, "PIN hint")
+    }
+
+    @Test
+    fun shareCard_sharesTheWarningAndTheCardsLink() { // #25
+        val shared = mutableListOf<String>()
+        setScreen(cardShare = { shared += it })
+
+        composeRule.onNodeWithText("Share card").performScrollTo().performClick()
+
+        assertThat(shared).hasSize(1)
+        val (warning, link) = shared.single().split("\n")
+        assertThat(warning).isEqualTo(
+            "Test Store, Gold card: a LoyScan card. Whoever opens this link can add it to LoyScan and use the card, " +
+                "with its points or benefits."
+        )
+        assertThat(link).startsWith("https://bdaniel.app/loyscan/add#")
+        val read = CardLink.read(link.substringAfter('#')) as LinkRead.Card
+        assertThat(read.card.store.name).isEqualTo("Test Store")
+        assertThat(read.card.label).isEqualTo("Gold card")
+        assertThat(read.card.number).isEqualTo("0042")
+    }
+
+    @Test
+    fun shareCard_isOff_beforeTheCardHasLoaded() { // #25
+        setScreen(repository = notLoadedYet())
+
+        composeRule.onNodeWithText("Share card").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun shareCard_isOff_forACardTooBigForALink() { // #25: a label over the link's cap
+        val shared = mutableListOf<String>()
+        setScreen(card = card.copy(label = "l".repeat(501)), cardShare = { shared += it })
+
+        composeRule.onNodeWithText("Share card").performScrollTo().assertIsNotEnabled().performClick()
+
+        assertThat(shared).isEmpty()
+    }
+
+    @Test
+    @Config(qualifiers = "+hu")
+    fun inHungarian_theSharedWarning_isInHungarian() { // #25
+        val shared = mutableListOf<String>()
+        setScreen(cardShare = { shared += it })
+
+        composeRule.onNodeWithText("Kártya megosztása").performScrollTo().performClick()
+
+        assertThat(shared.single().substringBefore("\n")).isEqualTo(
+            "Test Store, Gold card: LoyScan-kártya. Aki megnyitja ezt a linket, hozzáadhatja a LoyScanhez, és " +
+                "használhatja a kártyát a pontjaival, kedvezményeivel együtt."
+        )
     }
 
     @Test
