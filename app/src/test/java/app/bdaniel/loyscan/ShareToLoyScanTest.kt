@@ -484,6 +484,37 @@ class ShareToLoyScanTest {
     }
 
     @Test
+    fun aSharedPictureOfACardLinksQrCode_opensThePreFilledForm_andSavingAddsTheSameCard() { // #25 slice 2
+        // {"v":1,"store":{"id":"hu-example","custom":false,"name":"Example","color":"#112233","format":"EAN_13",
+        // "rule":{"id":"example","format":"CODE_128","minLength":4,"maxLength":4,"prefix":"99"}},"label":"Mine",
+        // "number":"1234","barcodeFormat":"CODE_128"}, base64url without padding, encoded outside the app: as
+        // "Show as QR" on another phone draws it, read from a screenshot of it.
+        val link = "https://bdaniel.app/loyscan/add#" +
+            "eyJ2IjoxLCJzdG9yZSI6eyJpZCI6Imh1LWV4YW1wbGUiLCJjdXN0b20iOmZhbHNlLCJuYW1lIjoiRXhhbXBsZSIsImNvbG9yIjoi" +
+            "IzExMjIzMyIsImZvcm1hdCI6IkVBTl8xMyIsInJ1bGUiOnsiaWQiOiJleGFtcGxlIiwiZm9ybWF0IjoiQ09ERV8xMjgiLCJtaW5MZW5ndGgi" +
+            "OjQsIm1heExlbmd0aCI6NCwicHJlZml4IjoiOTkifX0sImxhYmVsIjoiTWluZSIsIm51bWJlciI6IjEyMzQiLCJiYXJjb2RlRm9ybWF0Ijoi" +
+            "Q09ERV8xMjgifQ"
+        pictureReader.result = PictureScan.Found(ScannedBarcode(link, BarcodeFormat.QR_CODE))
+        scenario = ActivityScenario.launch(share())
+        waitForTheCardForm()
+        waitForText("Mine")
+
+        composeRule.onNodeWithText("Save").performClick()
+
+        waitForText("Add another")
+        val card = runBlocking { cards.getAllWithStore().first() }.single()
+        assertThat(card.store.name).isEqualTo("Example")
+        assertThat(card.store.color).isEqualTo("#112233")
+        assertThat(card.store.isCustom).isTrue() // this phone's catalogue has no "hu-example"
+        assertThat(card.label).isEqualTo("Mine")
+        assertThat(card.number).isEqualTo("1234")
+        assertThat(card.scannedFormat).isNull()
+        assertThat(card.barcodeFormat).isEqualTo(BarcodeFormat.CODE_128)
+        assertThat(card.barcodeContent).isEqualTo("991234") // worked out by hand: the prefix, then the number
+        assertThat(card.displayNumber).isEqualTo("1234")
+    }
+
+    @Test
     fun backFromASharedCardLinksForm_returnsToTheCardList() { // #25
         val link = CardLink.of(aLoyaltyCard(store = aStore(name = "Test Store"), number = "1234"))!!
         scenario = ActivityScenario.launch(openLink(link))

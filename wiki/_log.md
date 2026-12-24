@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-24 · A QR code of a card link, scanned or in a shared picture, opens the shared card; decision amended for the QR code and its recognition · [[share-card]], [[2026-12-24-shared-card-link]], [[add-card]] · #25
 - 2026-12-24 · "Show as QR" on the card screen: the card's link as a QR code in a dialog, off with a reason over a QR code's capacity · [[card-detail]], [[share-card]] · #25
 - 2026-12-24 · Review of #25: a shared rule's padding capped, an empty or oversize link said to be no card, Share says why it is off · [[share-card]], [[2026-12-24-shared-card-link]], [[card-detail]] · #25
 - 2026-12-24 · A shared card's link opens the card form pre-filled, its store found by id or made; new feature page · [[share-card]], [[card-detail]], [[add-card]], [[2026-12-24-shared-card-link]], [[glossary]], [[tdd]], [[features/_index]], [[index]] · #25

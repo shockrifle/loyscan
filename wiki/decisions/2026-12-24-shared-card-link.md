@@ -42,8 +42,20 @@ the receiver's catalogue may not have ([[2026-12-03-card-backup-archive]] solved
   LoyScan never writes a link it refuses.
 - The shared message holds the warning line and the link. Receiving opens the card form pre-filled; a store is resolved
   by id when the link is opened ([[share-card]]).
+- *Added for slice 2, 2026-12-24 (the owner's choices):* "Show as QR" draws **the link itself** as the QR code, not the
+  bare payload, at error correction L; a card whose link is over a QR code's 2,953 bytes has no QR code and says so,
+  and the link's caps stay as they are (lowering them to fit a QR code would refuse big links already sent). A scan
+  counts as a card link only when it is a **QR code** whose text is exactly `https://bdaniel.app/loyscan/add#` and
+  base64url, nothing before or after (`CardLink.fragmentIn`): the page without `#`, a trailing newline or another
+  format is an ordinary code for the store picker; `#` with nothing after says it isn't a card. Every entry that scans
+  counts (the scanner, a picture picked in it, "Other card", a picture shared to LoyScan); a Wallet pass's barcode
+  stays the pass's.
 
 ## Why
+- The QR code holds the link because any phone's camera can follow a link, to LoyScan or, once it is hosted, to the
+  page that offers it; the bare payload, about a third smaller, would be unreadable text outside LoyScan and a second
+  format to recognise. Only a QR code counts because only it carries a link of that size and is what "Show as QR"
+  draws; a shop could print a card link in another format only by copying one, and then it is kept as it is.
 - JSON is already how LoyScan writes cards (the archive's `ArchiveManifest`) and rules (the catalogue), so a link needs
   no new dependency; a few hundred bytes don't need a binary format, and base64url keeps the fragment safe in any URL.
   Version and strictness are the archive's: a newer link is told apart from a damaged one, and the user is told which.
@@ -62,5 +74,7 @@ the receiver's catalogue may not have ([[2026-12-03-card-backup-archive]] solved
 - Until the fallback page, `assetlinks.json` and `autoVerify` exist (a later slice, after Play's signing certificate,
   #74/#75), Android 12+ opens the link in the browser unless the user turns on LoyScan's supported links in "Open by
   default"; the browser then finds no page.
-- The privacy policy says a shared card leaves the phone in a message the user sends ([[google-play]]).
-- Tests: `data/share/CardLinkTest`.
+- The privacy policy says a shared card leaves the phone in a message the user sends ([[google-play]]). "Show as QR"
+  changes nothing there: the code is on the screen, and LoyScan sends nothing (slice 2).
+- A QR code whose text is exactly a card link can't be saved as an ordinary QR card from a scan; it can still be typed.
+- Tests: `data/share/CardLinkTest`, `ui/barcode/CardLinkQrCodeTest`.

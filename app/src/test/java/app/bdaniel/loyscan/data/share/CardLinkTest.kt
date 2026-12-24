@@ -6,6 +6,7 @@ import app.bdaniel.loyscan.domain.cardnumber.CardNumberRule
 import app.bdaniel.loyscan.testing.aLoyaltyCard
 import app.bdaniel.loyscan.testing.aStore
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
@@ -63,6 +64,34 @@ class CardLinkTest {
 
         assertThat(json.keys).containsExactly("v", "store", "label", "number", "barcodeFormat")
         assertThat(json.getValue("store").jsonObject.keys).containsExactly("id", "custom", "name", "color", "format")
+    }
+
+    @Test
+    fun aScannedCardLink_isItsFragment() { // #25 slice 2
+        assertThat(CardLink.fragmentIn("https://bdaniel.app/loyscan/add#eyJ2IjoxfQ")).isEqualTo("eyJ2IjoxfQ")
+        assertThat(CardLink.fragmentIn("https://bdaniel.app/loyscan/add#Ab-_09")).isEqualTo("Ab-_09")
+    }
+
+    @Test
+    fun aScannedCardLinkWithNothingAfterItsHash_isAnEmptyCard_soLoyScanSaysItIsNotOne() { // #25 slice 2
+        assertThat(CardLink.fragmentIn("https://bdaniel.app/loyscan/add#")).isEqualTo("")
+    }
+
+    @Test
+    fun scannedTextThatIsNotExactlyACardLink_isNone() { // #25 slice 2: it goes on to the store picker
+        listOf(
+            "https://bdaniel.app/loyscan/add", // the page, no card
+            "https://bdaniel.app/loyscan/add#eyJ2IjoxfQ\n", // a trailing newline
+            "https://bdaniel.app/loyscan/add#eyJ2 IjoxfQ", // a space
+            " https://bdaniel.app/loyscan/add#eyJ2IjoxfQ",
+            "HTTPS://BDANIEL.APP/loyscan/add#eyJ2IjoxfQ", // not as LoyScan writes it
+            "http://bdaniel.app/loyscan/add#eyJ2IjoxfQ",
+            "https://bdaniel.app/loyscan/add/#eyJ2IjoxfQ",
+            "https://bdaniel.app/loyscan/add?x=1#eyJ2IjoxfQ",
+            "https://example.com/loyscan/add#eyJ2IjoxfQ",
+            "https://example.com/m/42",
+            "1234567890",
+        ).forEach { assertWithMessage(it).that(CardLink.fragmentIn(it)).isNull() }
     }
 
     @Test
