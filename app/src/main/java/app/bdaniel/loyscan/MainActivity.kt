@@ -71,6 +71,9 @@ open class MainActivity : FragmentActivity() {
     /** Wallet passes opened with or shared to LoyScan (#22), each opened once by [AppNavigation]. */
     private val sharedPasses = Channel<Uri>(Channel.UNLIMITED)
 
+    /** Shared cards' links opened with LoyScan (#25), each opened once by [AppNavigation]. */
+    private val sharedLinks = Channel<String>(Channel.UNLIMITED)
+
     /** Pictures shared to LoyScan as a store logo (#151), each opened once by [AppNavigation]. */
     private val sharedLogos = Channel<Uri>(Channel.UNLIMITED)
 
@@ -85,12 +88,15 @@ open class MainActivity : FragmentActivity() {
                 if (intent.sharesAsStoreLogo()) sharedLogos.trySend(picture) else sharedPictures.trySend(picture)
             }
             intent.sharedPass()?.let(sharedPasses::trySend)
+            intent.sharedCardLink()?.let(sharedLinks::trySend)
             intent.openCard()?.let(openCards::trySend)
         }
         addOnNewIntentListener { intent ->
             // A share reaches this activity again only if its sender asked for SINGLE_TOP. Opening it here would
             // replace what is open, e.g. a half-filled card form (#83), so it goes to a LoyScan of its own.
-            if (intent.sharedPicture() != null || intent.sharedPass() != null) intent.forwardToATaskOfItsOwn(this)
+            if (intent.sharedPicture() != null || intent.sharedPass() != null || intent.sharedCardLink() != null) {
+                intent.forwardToATaskOfItsOwn(this)
+            }
             // A widget tap is a deliberate request for one card, so it opens it over the list, in place of whatever
             // is open (#11, #213).
             intent.openCard()?.let(openCards::trySend)
@@ -123,6 +129,7 @@ open class MainActivity : FragmentActivity() {
                                     sharedPictures = sharedPictures.receiveAsFlow(),
                                     sharedLogos = sharedLogos.receiveAsFlow(),
                                     sharedPasses = sharedPasses.receiveAsFlow(),
+                                    sharedLinks = sharedLinks.receiveAsFlow(),
                                     openCards = openCards.receiveAsFlow(),
                                 )
                             }
@@ -198,6 +205,7 @@ fun SharedTransitionScope.AppNavigation(
     sharedPictures: Flow<Uri> = emptyFlow(),
     sharedLogos: Flow<Uri> = emptyFlow(),
     sharedPasses: Flow<Uri> = emptyFlow(),
+    sharedLinks: Flow<String> = emptyFlow(),
     openCards: Flow<OpenCard> = emptyFlow(),
 ) {
     val navController = rememberNavController()
@@ -209,6 +217,9 @@ fun SharedTransitionScope.AppNavigation(
     }
     LaunchedEffect(navController) {
         sharedPasses.collect { navController.openSharedPass(it.toString()) }
+    }
+    LaunchedEffect(navController) {
+        sharedLinks.collect { navController.openSharedLink(it) }
     }
     LaunchedEffect(navController) {
         openCards.collect { navController.openCard(it.cardId, it.color) }
@@ -257,6 +268,9 @@ fun SharedTransitionScope.AppNavigation(
         }
         composable<SharedPass> {
             SharedPassScreen(directions = navController.sharedPassDirections(it))
+        }
+        composable<SharedLink> {
+            SharedLinkScreen(directions = navController.sharedLinkDirections(it))
         }
         composable<SharedLogo> {
             SharedLogoScreen(directions = navController.sharedLogoDirections(it))
@@ -350,6 +364,21 @@ internal fun Intent.sharedPass(): Uri? {
         else -> null
     }
     return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+}
+
+/** Where a shared card's link points (#25), as the manifest's filter names it: `https://bdaniel.app/loyscan/add`. */
+private const val CARD_LINK_HOST = "bdaniel.app"
+private const val CARD_LINK_PATH = "/loyscan/add"
+
+/**
+ * A shared card's link opened with LoyScan (#25): its fragment, which holds the card, or `null` when it is not such a
+ * link, has no card, or was reopened from recents (handled when it arrived).
+ */
+internal fun Intent.sharedCardLink(): String? {
+    if (action != Intent.ACTION_VIEW || flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+    val link = data ?: return null
+    if (link.scheme != "https" || link.host != CARD_LINK_HOST || link.path != CARD_LINK_PATH) return null
+    return link.encodedFragment?.takeIf { it.isNotEmpty() }
 }
 
 /** The "Set as store logo" share target (#151): an alias of [ShareActivity] in the manifest. */

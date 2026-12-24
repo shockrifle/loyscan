@@ -93,6 +93,18 @@
                 <data android:mimeType="application/vnd.apple.pkpass" />
                 <data android:mimeType="application/vnd.apple.pkpasses" />
             </intent-filter>
+            <!-- A shared card's link (#25): https://bdaniel.app/loyscan/add#<card>, the card in the fragment. Not autoVerify
+                 until the site serves assetlinks.json, so Android 12+ opens it here only once the user allows it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="https" />
+                <data android:host="bdaniel.app" />
+                <data android:path="/loyscan/add" />
+            </intent-filter>
         </activity>
         <!-- Share -> LoyScan as a store logo (#151): a second share target, so the share sheet lists "Set as store logo"
              beside LoyScan. An alias of the share activity (its task, #189; its launch mode, #83); the intent names the alias. -->

@@ -45,6 +45,7 @@ class AddCardDirectionsTest {
                 composable<Detail> {}
                 composable<SharedPicture> {}
                 composable<SharedPass> {}
+                composable<SharedLink> {}
                 composable<StoreLogo> {}
                 composable<SharedLogo> {}
             }
@@ -683,6 +684,40 @@ class AddCardDirectionsTest {
             assertThat(navController.currentBackStackEntry!!.toRoute<SharedPass>()).isEqualTo(SharedPass(PASS_URI))
             assertThat(navController.previousBackStackEntry?.destination?.hasRoute(CardList::class)).isTrue()
         }
+    }
+
+    @Test
+    fun aCardLink_opensOverTheList_whateverWasOpen() { // #25
+        composeRule.runOnIdle { navController.storePickerDirections(navController.currentBackStackEntry!!).toStore("some-store") }
+
+        composeRule.runOnIdle { navController.openSharedLink("abc") }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<SharedLink>()).isEqualTo(SharedLink("abc"))
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(CardList::class)).isTrue()
+        }
+    }
+
+    @Test
+    fun aCardLinksForm_replacesTheLink_soBackFromTheFormReturnsToTheList() { // #25
+        val form = CardForm("hu-example", sharedNumber = "1234", sharedFormat = BarcodeFormat.CODE_128, passLabel = "Mine")
+        composeRule.runOnIdle { navController.openSharedLink("abc") }
+
+        composeRule.runOnIdle { navController.sharedLinkDirections(navController.currentBackStackEntry!!).toCardForm(form) }
+
+        composeRule.runOnIdle {
+            assertThat(navController.currentBackStackEntry!!.toRoute<CardForm>()).isEqualTo(form)
+            assertThat(navController.previousBackStackEntry?.destination?.hasRoute(CardList::class)).isTrue()
+        }
+    }
+
+    @Test
+    fun backFromACardLink_returnsToTheList() { // #25
+        composeRule.runOnIdle { navController.openSharedLink("abc") }
+
+        composeRule.runOnIdle { navController.sharedLinkDirections(navController.currentBackStackEntry!!).toBack() }
+
+        composeRule.runOnIdle { assertThat(navController.currentBackStackEntry?.destination?.hasRoute(CardList::class)).isTrue() }
     }
 
     @Test

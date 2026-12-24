@@ -276,6 +276,10 @@
     <string name="reset_usage">Használat nullázása</string>
     <string name="share_card">Kártya megosztása</string>
     <string name="share_card_text">%1$s: LoyScan-kártya. Aki megnyitja ezt a linket, hozzáadhatja a LoyScanhez, és használhatja a kártyát a pontjaival, kedvezményeivel együtt.\n%2$s</string>
+    <string name="opening_shared_card">A megosztott kártya megnyitása…</string>
+    <string name="shared_link_not_a_card">Ez a link nem LoyScan-kártya, vagy hiányzik belőle egy rész.</string>
+    <string name="shared_link_newer">Ezt a kártyát egy újabb LoyScanből osztották meg. A hozzáadásához frissítsd a LoyScant.</string>
+    <string name="shared_link_failed">Nem sikerült menteni a kártya áruházát. Az újrapróbáláshoz nyisd meg újra a linket.</string>
     <string name="usage_reset">Használat nullázva</string>
     <string name="undo">Visszavonás</string>
     <string name="more_options">További lehetőségek</string>

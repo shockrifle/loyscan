@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-24 · A shared card's link opens the card form pre-filled, its store found by id or made; new feature page · [[share-card]], [[card-detail]], [[add-card]], [[2026-12-24-shared-card-link]], [[glossary]], [[tdd]], [[features/_index]], [[index]] · #25
 - 2026-12-24 · "Share card" on the card screen, and the privacy policy and Play answers for it · [[card-detail]], [[architecture]], [[tdd]], [[google-play]] · #25
 - 2026-12-24 · Decision: a shared card is a link with the card as versioned JSON in its fragment, read strictly with caps and id checks · [[2026-12-24-shared-card-link]], [[decisions/_index]], [[index]] · #25
 - 2026-12-20 · Review of #155: the preview's test seam in Testing seams, the device check linked to #347, the decisions count 64 → 65 · [[architecture]], [[card-widget]], [[2026-12-20-widget-picker-preview]], [[index]] · #155

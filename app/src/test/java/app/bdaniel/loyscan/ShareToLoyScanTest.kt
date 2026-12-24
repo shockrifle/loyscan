@@ -1,5 +1,8 @@
 package app.bdaniel.loyscan
 
+import app.bdaniel.loyscan.testing.aStore
+import app.bdaniel.loyscan.testing.aLoyaltyCard
+import app.bdaniel.loyscan.data.share.CardLink
 import app.bdaniel.loyscan.ui.STORE_LOGO_PREVIEW_TAG
 import app.bdaniel.loyscan.ui.CARD_TILE_LOGO_TAG
 import androidx.compose.ui.test.hasAnyAncestor
@@ -427,6 +430,94 @@ class ShareToLoyScanTest {
     }
 
     /** A Wallet pass opened with LoyScan (#22), its [file] served by the content resolver: a pass whose Code 128 reads 12345674 by default. */
+    @Test
+    fun aSharedCardLink_ofAStoreThisPhoneLacks_opensThePreFilledForm_andSavingAddsTheSameCard() { // #25
+        // The sender's catalogue store, which this phone's catalogue doesn't have: its rule makes the barcode.
+        val rule = CardNumberRule(
+            id = "elsewhere", format = BarcodeFormat.CODE_128, minLength = 4, maxLength = 4, prefix = "99",
+            display = CardNumberRule.Display(pattern = "## ##"),
+        )
+        val store = aStore(id = "hu-elsewhere", name = "Elsewhere", color = "#225588", cardNumberRule = rule)
+        val link = CardLink.of(
+            aLoyaltyCard(store = store, label = "Mine", number = "1234", barcodeFormat = BarcodeFormat.CODE_128, note = "PIN 1"),
+        )!!
+        scenario = ActivityScenario.launch(openLink(link))
+        waitForTheCardForm()
+        waitForText("Mine")
+
+        composeRule.onNodeWithText("Save").performClick()
+
+        waitForText("Add another") // the saved card's screen
+        val card = runBlocking { cards.getAllWithStore().first() }.single()
+        assertThat(card.store.name).isEqualTo("Elsewhere")
+        assertThat(card.store.color).isEqualTo("#225588")
+        assertThat(card.store.isCustom).isTrue()
+        assertThat(card.store.cardNumberRule).isEqualTo(rule)
+        assertThat(card.label).isEqualTo("Mine")
+        assertThat(card.number).isEqualTo("1234")
+        assertThat(card.scannedFormat).isNull()
+        assertThat(card.barcodeFormat).isEqualTo(BarcodeFormat.CODE_128)
+        assertThat(card.barcodeContent).isEqualTo("991234") // worked out by hand: the prefix, then the number
+        assertThat(card.displayNumber).isEqualTo("12 34")
+        assertThat(card.note).isNull()
+    }
+
+    @Test
+    fun aSharedCardLink_ofAScannedCard_opensTheFormWithTheScan_andSavingAddsTheSameCard() { // #25
+        val store = aStore(id = "0b7e5b1c-3f0e-4c11-9f43-2a6d2f1c9e01", name = "My Gym", color = "#AA0011", isCustom = true)
+        val link = CardLink.of(
+            aLoyaltyCard(store = store, number = "https://example.com/m/42", scannedFormat = BarcodeFormat.QR_CODE),
+        )!!
+        scenario = ActivityScenario.launch(openLink(link))
+        waitForText("Scanned · ${BarcodeFormat.QR_CODE.displayName}", substring = true)
+
+        composeRule.onNodeWithText("Save").performClick()
+
+        waitForText("Add another")
+        val card = runBlocking { cards.getAllWithStore().first() }.single()
+        assertThat(card.store.id).isEqualTo("0b7e5b1c-3f0e-4c11-9f43-2a6d2f1c9e01")
+        assertThat(card.store.name).isEqualTo("My Gym")
+        assertThat(card.number).isEqualTo("https://example.com/m/42")
+        assertThat(card.scannedFormat).isEqualTo(BarcodeFormat.QR_CODE)
+        assertThat(card.barcodeContent).isEqualTo("https://example.com/m/42")
+        assertThat(card.displayNumber).isEqualTo("https://example.com/m/42")
+    }
+
+    @Test
+    fun backFromASharedCardLinksForm_returnsToTheCardList() { // #25
+        val link = CardLink.of(aLoyaltyCard(store = aStore(name = "Test Store"), number = "1234"))!!
+        scenario = ActivityScenario.launch(openLink(link))
+        waitForTheCardForm()
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("My Cards")
+    }
+
+    @Test
+    fun aCardLinkReachingTheOpenLoyScan_keepsItsForm_andOpensInALoyScanOfItsOwn() { // #25, as #83
+        val link = CardLink.of(aLoyaltyCard(store = aStore(name = "Test Store"), number = "1234"))!!
+        scenario = ActivityScenario.launch(openPass())
+        waitForText("Choose store")
+        composeRule.pickStore("Test Store")
+        waitForText("Label (optional)")
+        composeRule.onNodeWithText("Label (optional)").performTextInput("Half-filled")
+
+        scenario!!.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, openLink(link)) }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Half-filled").assertExists()
+        val forwarded = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
+        assertThat(forwarded.component?.className).isEqualTo(ShareActivity::class.java.name)
+        assertThat(forwarded.sharedCardLink()).isEqualTo(link.substringAfter('#'))
+        assertThat(forwarded.flags and SHARE_IN_A_TASK_OF_ITS_OWN).isEqualTo(SHARE_IN_A_TASK_OF_ITS_OWN)
+    }
+
+    private fun openLink(link: String) = Intent(ApplicationProvider.getApplicationContext(), ShareActivity::class.java)
+        .setAction(Intent.ACTION_VIEW)
+        .addCategory(Intent.CATEGORY_BROWSABLE)
+        .setData(Uri.parse(link))
+
     private fun openPass(
         file: ByteArray = aPassFile("""{"barcodes":[{"format":"PKBarcodeFormatCode128","message":"12345674"}]}"""),
     ): Intent {
