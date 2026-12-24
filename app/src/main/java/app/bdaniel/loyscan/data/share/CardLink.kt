@@ -155,7 +155,10 @@ object CardLink {
     private fun SharedStore.isValid(): Boolean =
         (if (custom) isUuid(id) else id.length <= MAX_CATALOGUE_ID && CATALOGUE_ID.matches(id)) &&
             name.isNotBlank() && name.length <= MAX_STORE_NAME &&
-            COLOR.matches(color)
+            COLOR.matches(color) &&
+            // A rule is input from anyone here, not the catalogue's: one padding a number to a billion characters would
+            // build a gigabyte for the barcode (#25 review). Its other parts are bounded by the fragment's cap.
+            (rule == null || rule.padLength <= MAX_NUMBER)
 
     private fun isUuid(id: String): Boolean =
         try {

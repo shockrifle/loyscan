@@ -33,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.toRoute
+import app.bdaniel.loyscan.data.share.MAX_FRAGMENT
 import app.bdaniel.loyscan.lock.AppLockGate
 import app.bdaniel.loyscan.lock.AppLockViewModel
 import app.bdaniel.loyscan.lock.Authenticator
@@ -372,13 +373,14 @@ private const val CARD_LINK_PATH = "/loyscan/add"
 
 /**
  * A shared card's link opened with LoyScan (#25): its fragment, which holds the card, or `null` when it is not such a
- * link, has no card, or was reopened from recents (handled when it arrived).
+ * link or was reopened from recents (handled when it arrived). A link without a card, or one over [MAX_FRAGMENT], is an
+ * empty fragment, so LoyScan says it isn't a card rather than doing nothing or carrying it into the route (#25 review).
  */
 internal fun Intent.sharedCardLink(): String? {
     if (action != Intent.ACTION_VIEW || flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     val link = data ?: return null
     if (link.scheme != "https" || link.host != CARD_LINK_HOST || link.path != CARD_LINK_PATH) return null
-    return link.encodedFragment?.takeIf { it.isNotEmpty() }
+    return link.encodedFragment?.takeIf { it.length <= MAX_FRAGMENT }.orEmpty()
 }
 
 /** The "Set as store logo" share target (#151): an alias of [ShareActivity] in the manifest. */

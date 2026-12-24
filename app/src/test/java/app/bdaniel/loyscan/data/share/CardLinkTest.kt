@@ -158,6 +158,10 @@ class CardLinkTest {
             "a label over its cap" to good.copy(label = "l".repeat(MAX_LABEL + 1)),
             "a scan drawn in another format" to good.copy(scannedFormat = BarcodeFormat.QR_CODE, barcodeFormat = BarcodeFormat.CODE_128),
             "version 0" to good.copy(v = 0),
+            // A rule padding the number to a billion characters would build a gigabyte for its barcode (review of #25).
+            "a rule padding past the longest number" to good.copy(
+                store = good.store.copy(rule = CardNumberRule(id = "pad", format = BarcodeFormat.CODE_128, padLength = 1_000_000_000)),
+            ),
         )
 
         assertThat(bad.filterValues { CardLink.read(encoded(it)) != LinkRead.NotACard }.keys).isEmpty()

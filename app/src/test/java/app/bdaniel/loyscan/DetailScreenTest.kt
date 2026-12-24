@@ -1552,6 +1552,7 @@ class DetailScreenTest {
         setScreen(repository = notLoadedYet())
 
         composeRule.onNodeWithText("Share card").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("This card is too long to share as a link.").assertDoesNotExist()
     }
 
     @Test
@@ -1562,6 +1563,7 @@ class DetailScreenTest {
         composeRule.onNodeWithText("Share card").performScrollTo().assertIsNotEnabled().performClick()
 
         assertThat(shared).isEmpty()
+        composeRule.onNodeWithText("This card is too long to share as a link.").performScrollTo().assertIsDisplayed()
     }
 
     @Test

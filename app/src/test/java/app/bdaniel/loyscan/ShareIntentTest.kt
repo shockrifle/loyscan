@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import app.bdaniel.loyscan.data.share.MAX_FRAGMENT
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -281,9 +282,17 @@ class ShareIntentTest {
     }
 
     @Test
-    fun aLinkWithoutAFragment_orElsewhere_orReopenedFromRecents_isNoCardLink() { // #25
-        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse("https://bdaniel.app/loyscan/add")).sharedCardLink()).isNull()
-        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse("https://bdaniel.app/loyscan/add#")).sharedCardLink()).isNull()
+    fun aCardLinkWithoutItsCard_orOverTheCap_isAnEmptyCard_soLoyScanSaysItIsNotOne() { // #25 review: not dropped, nor carried
+        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse("https://bdaniel.app/loyscan/add")).sharedCardLink()).isEmpty()
+        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse("https://bdaniel.app/loyscan/add#")).sharedCardLink()).isEmpty()
+        val oversize = "https://bdaniel.app/loyscan/add#" + "A".repeat(MAX_FRAGMENT + 1)
+        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse(oversize)).sharedCardLink()).isEmpty()
+        val atTheCap = "https://bdaniel.app/loyscan/add#" + "A".repeat(MAX_FRAGMENT)
+        assertThat(Intent(Intent.ACTION_VIEW, Uri.parse(atTheCap)).sharedCardLink()).hasLength(MAX_FRAGMENT)
+    }
+
+    @Test
+    fun aLinkElsewhere_orReopenedFromRecents_isNoCardLink() { // #25
         assertThat(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/loyscan/add#eyJ2IjoxfQ")).sharedCardLink()).isNull()
         assertThat(Intent(Intent.ACTION_VIEW, Uri.parse("https://bdaniel.app/loyscan/addx#eyJ2IjoxfQ")).sharedCardLink()).isNull()
         assertThat(Intent(Intent.ACTION_SEND, Uri.parse(CARD_LINK)).sharedCardLink()).isNull()

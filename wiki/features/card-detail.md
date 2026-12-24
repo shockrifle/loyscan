@@ -165,7 +165,8 @@ UUID string.
   the card: it opens Android's share sheet with "<store, label>: a LoyScan card. Whoever opens this link can add it to
   LoyScan and use the card, with its points or benefits." and, on the next line, the card's link (`CardLink.of`,
   `app/src/main/java/app/bdaniel/loyscan/data/share/CardLink.kt`). It is off until the card has loaded, and for a card
-  over the link's caps. In the sheet rather than the band, so the band's logo keeps its width between two buttons a side
+  over the link's caps, which says "This card is too long to share as a link." under it (#25 review: a label or store
+  name the forms allow can be longer than a link carries). In the sheet rather than the band, so the band's logo keeps its width between two buttons a side
   (#210) (inferred; the owner didn't choose the place). The share goes through `CardShare` (`ui/CardShare.kt`; the real
   `rememberCardShare` starts `Intent.createChooser` of an `ACTION_SEND` of `text/plain`). Tests:
   `DetailScreenTest.shareCard_sharesTheWarningAndTheCardsLink`, `shareCard_isOff_beforeTheCardHasLoaded`,

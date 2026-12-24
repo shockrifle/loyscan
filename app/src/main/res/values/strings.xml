@@ -287,6 +287,7 @@
     <string name="reset_usage">Reset usage</string>
     <!-- Share card (#25): the button on the card screen, and the message sent with the link (the card's name, then the link). -->
     <string name="share_card">Share card</string>
+    <string name="share_card_too_long">This card is too long to share as a link.</string>
     <string name="share_card_text">%1$s: a LoyScan card. Whoever opens this link can add it to LoyScan and use the card, with its points or benefits.\n%2$s</string>
     <!-- A shared card's link opened in LoyScan (#25). -->
     <string name="opening_shared_card">Opening the shared card…</string>

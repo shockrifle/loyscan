@@ -34,7 +34,10 @@ the receiver's catalogue may not have ([[2026-12-03-card-backup-archive]] solved
   number or store name, a number over 7,089 characters (a version 40 QR code's numeric capacity), a label over 500 or a
   name over 100 (a Wallet pass's caps, [[2026-12-19-wallet-pass-import]]), a colour not `#RRGGBB`, a scan whose
   `barcodeFormat` isn't its `scannedFormat`, a custom store's id not a UUID in lower case, a catalogue id not a slug of
-  at most 64 characters.
+  at most 64 characters, a rule whose `padLength` is over 7,089 (*added in review, 2026-12-24*: a rule from a link isn't
+  ours, as the catalogue's are, and a pad of a billion would build a gigabyte for the barcode; its other parts are
+  bounded by the fragment's cap). The 64 KiB cap is applied where the intent is read too, before the route
+  (`Intent.sharedCardLink` in `app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`).
 - Writing (`CardLink.of`) returns a link only if it reads back as the same card, so a card over a cap has none and
   LoyScan never writes a link it refuses.
 - The shared message holds the warning line and the link. Receiving opens the card form pre-filled; a store is resolved
