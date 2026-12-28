@@ -540,6 +540,7 @@ fun NavController.sharedLogoDirections(shared: NavBackStackEntry) = SharedLogoDi
 /**
  * Whether this screen is part of something the user hasn't finished, so a share's task stays in recents (#85): every
  * screen but the card list and a card. Settings counts, as an import may be running there, and so does About above it.
+ * A logo screen opened on a shared picture can be finished too: `AppNavigation` asks its [StoreLogoState.unfinished].
  */
 fun NavBackStackEntry.holdsAnUnfinishedFlow(): Boolean =
     !destination.hasRoute<CardList>() && !destination.hasRoute<Detail>()

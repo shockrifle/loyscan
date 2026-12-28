@@ -21,8 +21,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -248,7 +251,11 @@ fun SharedTransitionScope.AppNavigation(
     }
     val entry by navController.currentBackStackEntryAsState()
     entry?.let { current ->
-        val unfinished = current.holdsAnUnfinishedFlow()
+        val unfinished = if (current.isASharedLogosCrop()) {
+            hiltViewModel<StoreLogoViewModel>(current).state.collectAsState().value.unfinished // the screen's own instance
+        } else {
+            current.holdsAnUnfinishedFlow()
+        }
         LaunchedEffect(current.id, unfinished) { onUnfinishedFlow(unfinished) }
     }
     // Only the card screen turns with a phone, to show the card (and its barcode) wide.
@@ -309,6 +316,10 @@ fun SharedTransitionScope.AppNavigation(
         }
     }
 }
+
+/** The logo screen "Set as store logo" opened on its picture (#151); the picker's and the store form's have none. */
+private fun NavBackStackEntry.isASharedLogosCrop() =
+    destination.hasRoute<StoreLogo>() && toRoute<StoreLogo>().picture != null
 
 /** A card the home-screen widget asked to open (#11): its id and its store colour, for the [Detail] route. */
 data class OpenCard(val cardId: String, val color: String)

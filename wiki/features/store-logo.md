@@ -86,7 +86,8 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   day later ([[card-photos]]). Checked on an Android 14 device (2026-11-25, #189): the share sheet groups both targets
   under one "LoyScan" tile, which offers "LoyScan" and "Set as store logo" (a target used before also shows on its own
   in the direct row); the alias starts in a task of its own, and Back after the crop returns to the list, then to the
-  sender. Reopening from recents is not checked.
+  sender. Its task is in Recents until the crop is saved or cancelled, and while anything started there since is
+  unfinished ([[2026-12-28-share-task-listed-while-unfinished]], #85).
 - **How the logo is drawn** (#240): under the preview while the store has a logo, "How the logo is drawn"
   offers **As is** / **Single colour** / **Recolour** (segmented buttons), and unless As is, "Logo colour": a row of swatches, white,
   black, then the rest of the custom store palette, each colour once (`LOGO_COLOURS`; white and black are store colours since #340), each read out by its colour's name as a choice, outlined, in a 48dp touch target
@@ -204,6 +205,8 @@ logo". Done in four slices, 2026-11-13 to 2026-11-16.
   store logo, the plain one doesn't; a forwarded one stays one), `SharedLogoViewModelTest` (copied once; nothing
   staged while copying; a failure; kept after process death without a second copy), `SharedLogoScreenTest` (copying,
   handed on once, a failure, Back, Hungarian), `AddCardDirectionsTest.aSharedLogo_…`, `aSharedLogoCopiedAfterBack_…`,
+  its time in Recents (`StoreLogoViewModelTest.aPictureInTheRoute_cancelled_isFinished_untilAnotherIsPicked`,
+  `ShareToLoyScanTest.aStoreLogoShare_isOutOfRecents_onceItsCropIsCancelled`, #85),
   end to end `ShareToLoyScanTest.sharingAPictureAsAStoreLogo_asksWhichStore_andTheCropMakesItItsLogo` and
   `recreatingTheActivity_keepsTheStoreQuestion_withoutCopyingThePictureAgain` (a real PNG served with
   `ShadowContentResolver.registerInputStream`, `@GraphicsMode(NATIVE)` on those methods only).

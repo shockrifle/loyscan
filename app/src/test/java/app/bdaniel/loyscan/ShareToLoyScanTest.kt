@@ -711,6 +711,37 @@ class ShareToLoyScanTest {
         }
     }
 
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // the picture is really decoded, cropped and encoded
+    fun aStoreLogoShare_isInRecents_untilItsCropIsSaved() { // #85
+        recentsAfter(listed = true) {
+            scenario = ActivityScenario.launch(logoShare())
+            waitForText("Logo for which store?")
+        }
+        recentsAfter(listed = true) {
+            composeRule.pickStore("Test Store")
+            waitForText("Crop")
+        }
+        recentsAfter(listed = false) {
+            composeRule.onNodeWithText("Crop").performClick()
+            waitForText("Remove logo")
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aStoreLogoShare_isOutOfRecents_onceItsCropIsCancelled() { // #85
+        scenario = ActivityScenario.launch(logoShare())
+        waitForText("Logo for which store?")
+        composeRule.pickStore("Test Store")
+        waitForText("Crop")
+
+        recentsAfter(listed = false) {
+            composeRule.onNodeWithText("Cancel").performClick()
+            composeRule.waitUntil(WAIT_TIMEOUT_MS) { composeRule.onAllNodesWithText("Crop").fetchSemanticsNodes().isEmpty() }
+        }
+    }
+
     /** Shares a picture and saves its card: the card's screen, just added, is open. */
     private fun saveASharedPicturesCard() {
         pictureReader.result = PictureScan.Found(EAN_13_SCAN)
