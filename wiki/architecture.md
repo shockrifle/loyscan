@@ -31,6 +31,8 @@ DataStore: it reads the database and the settings file itself ([[google-backup]]
 Note: `LoyaltyCardRepository` also counts a store's cards (`countForStore`, a `Flow<Int>`, #53). Its writes are `recordUse(id)` (a card left open 2 s counts a use, #4, #292), `resetUsage(id)` and `restoreUsage(id, usage)` (Reset usage and its Undo, #292: one `UPDATE` of `useCount` and `lastUsedAt` each, `LoyaltyCardDao.resetUsage` reading the usage before in the same transaction), `resetUsages(ids)` and `restoreUsages(usages)` (the same for the cards selected on My cards: one `UPDATE … WHERE id IN`, and the Undo in one transaction), `delete(id)` and `update(card)` (#8), `deleteAll(ids)` (the list's
 multi-select, #7: one `DELETE … WHERE id IN (:ids)`), and
 `add(card)` (the add-card flow, #6), which maps the domain card to its row with `LoyaltyCard.toEntity()` (`data/mapper/LoyaltyCardMapper.kt`).
+`add` and `update` take an optional `newStore`, saved with the card in one transaction, both or neither, unless a store
+has its id already (`LoyaltyCardDao.insertStoreIfMissing`, #349).
 `update` writes only the columns an edit changes, through Room's partial `@Update(entity = …)` with `LoyaltyCardEdit`
 (`LoyaltyCard.toEdit()`), so usage and creation time are never overwritten from a stale copy ([[edit-card]]).
 `update`, `delete`/`deleteAll` and `StoreRepository.delete` also delete the photo files the write drops, after it: the

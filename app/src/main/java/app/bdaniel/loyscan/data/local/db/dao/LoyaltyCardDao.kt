@@ -3,6 +3,7 @@ package app.bdaniel.loyscan.data.local.db.dao
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
@@ -53,12 +54,27 @@ interface LoyaltyCardDao {
     @Insert
     suspend fun insert(loyaltyCard: LoyaltyCardEntity)
 
+    /** Saves [store] unless a store has its id already: that one stays as it is (#349). */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertStoreIfMissing(store: StoreEntity)
+
+    /** Saves a new card, and [newStore] before it if it is given and missing, both or neither (#349). */
+    @Transaction
+    suspend fun insertWithStore(loyaltyCard: LoyaltyCardEntity, newStore: StoreEntity?) {
+        newStore?.let { insertStoreIfMissing(it) }
+        insert(loyaltyCard)
+    }
+
     @Update(entity = LoyaltyCardEntity::class)
     suspend fun update(edit: LoyaltyCardEdit)
 
-    /** Saves [edit] and returns the names of the photos it replaced or removed, whose files can go (#10). */
+    /**
+     * Saves [edit] and returns the names of the photos it replaced or removed, whose files can go (#10). Saves
+     * [newStore] before it if it is given and missing, both or neither (#349).
+     */
     @Transaction
-    suspend fun updateReturningDroppedPhotos(edit: LoyaltyCardEdit): List<String> {
+    suspend fun updateReturningDroppedPhotos(edit: LoyaltyCardEdit, newStore: StoreEntity? = null): List<String> {
+        newStore?.let { insertStoreIfMissing(it) }
         val before = photosOf(setOf(edit.id))
         update(edit)
         val kept = setOfNotNull(edit.frontPhotoPath, edit.backPhotoPath)

@@ -8,6 +8,7 @@ import app.bdaniel.loyscan.data.local.db.AppDatabase
 import app.bdaniel.loyscan.data.photos.FileCardPhotos
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.CardUsage
+import app.bdaniel.loyscan.domain.cardnumber.CardNumberRule
 import app.bdaniel.loyscan.testing.aLoyaltyCard
 import app.bdaniel.loyscan.testing.aLoyaltyCardEntity
 import app.bdaniel.loyscan.testing.aStore
@@ -41,6 +42,12 @@ class RoomLoyaltyCardRepositoryTest {
 
     private val store = aStore(id = "other", name = "Other Store", color = "#112233")
     private val card = aLoyaltyCard(id = cardId(3), label = "Gold card", store = store, number = "0042")
+    private val newStore = aStore(
+        id = "0b7e5b1c-3f0e-4c11-9f43-2a6d2f1c9e01", name = "My Gym", color = "#AA0011", isCustom = true,
+        defaultBarcodeFormat = BarcodeFormat.QR_CODE,
+        cardNumberRule = CardNumberRule(id = "example", format = BarcodeFormat.CODE_128, minLength = 4, maxLength = 4, prefix = "99"),
+        updatedAt = Instant.parse("2026-12-24T10:00:00Z"),
+    )
 
     @Before
     fun setUp() = runTest {
@@ -117,6 +124,63 @@ class RoomLoyaltyCardRepositoryTest {
     fun getByIdWithStore_returnsTheDomainCard() = runTest {
         assertThat(repository.getByIdWithStore(cardId(3)).first()).isEqualTo(card)
     }
+
+    @Test
+    fun add_withANewStore_savesBoth() = runTest { // #349: a shared card's store is made when the card is saved
+        val shared = aLoyaltyCard(id = cardId(4), store = newStore, number = "1234")
+
+        repository.add(shared, newStore)
+
+        assertThat(repository.getByIdWithStore(cardId(4)).first()).isEqualTo(shared)
+        assertThat(storesNamed("My Gym")).containsExactly(newStore)
+    }
+
+    @Test
+    fun add_withANewStoreWhoseIdIsTaken_keepsTheStoreHere_andSavesTheCardInIt() = runTest { // #349
+        repository.add(aLoyaltyCard(id = cardId(4), store = newStore), newStore)
+
+        val renamed = newStore.copy(name = "Another name", color = "#000000")
+        repository.add(aLoyaltyCard(id = cardId(5), store = renamed), renamed)
+
+        assertThat(repository.getByIdWithStore(cardId(5)).first()!!.store).isEqualTo(newStore)
+        assertThat(storesNamed("Another name")).isEmpty()
+    }
+
+    @Test
+    fun add_thatFails_leavesNoNewStore() = runTest { // #349
+        val taken = aLoyaltyCard(id = cardId(3), store = newStore)
+
+        val failure = runCatching { repository.add(taken, newStore) }.exceptionOrNull()
+
+        assertThat(failure).isNotNull()
+        assertThat(storesNamed("My Gym")).isEmpty()
+        assertThat(repository.getAllWithStore().first()).containsExactly(card)
+    }
+
+    @Test
+    fun update_withANewStore_savesIt_andMovesTheCardToIt() = runTest { // #349
+        repository.update(card.copy(store = newStore), newStore)
+
+        assertThat(repository.getByIdWithStore(cardId(3)).first()).isEqualTo(card.copy(store = newStore))
+        assertThat(storesNamed("My Gym")).containsExactly(newStore)
+    }
+
+    @Test
+    fun update_thatFails_leavesNoNewStore() = runTest { // #349
+        // SQLite aborts the card's update after the store's insert, as a failing disk would.
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_update BEFORE UPDATE ON loyalty_cards BEGIN SELECT RAISE(ABORT, 'disk I/O error'); END"
+        )
+
+        val failure = runCatching { repository.update(card.copy(store = newStore), newStore) }.exceptionOrNull()
+
+        assertThat(failure).isNotNull()
+        assertThat(storesNamed("My Gym")).isEmpty()
+        assertThat(repository.getAllWithStore().first()).containsExactly(card)
+    }
+
+    private suspend fun storesNamed(name: String) =
+        RoomStoreRepository(db.storeDao(), photos).getAll().first().filter { it.name == name }
 
     @Test
     fun recordUse_countsAUseAtTheClocksTime() = runTest {
