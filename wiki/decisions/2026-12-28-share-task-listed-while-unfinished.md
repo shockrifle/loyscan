@@ -63,8 +63,8 @@ death or a second flow all end on a screen that gives the answer.
   the list, so its entry may stay *(inferred; not checked)*.
 - A saved card in a share's task can't be returned to through Recents. It is in LoyScan's own list.
 - After a finished logo share, "Choose image" and "Find a logo online" open the system picker and the browser while the task
-  is still out of Recents. It is listed again once a picture is picked. Back from the browser returns to the logo screen, but
-  Recents doesn't: a user who opened Recents there gets to the store's logo screen from LoyScan's own task, or shares the
+  is still out of Recents. It is listed again once a picture is picked. Back from the browser returns to the logo screen
+  (seen with Chrome on 2026-11-25, [[2026-11-25-launcher-stacked-on-a-share-task]]), but Recents doesn't: a user who opened Recents there gets to the store's logo screen from LoyScan's own task, or shares the
   picture they found.
 - While the app lock is shown the app isn't composed, so the task keeps its last state: listed, for a new share.
 - A save that ends after the user left the app opens the card only when they return, so the task stays listed until then.
