@@ -71,6 +71,7 @@ inferred whys as inferred.
 - [[2026-12-20-launcher-shortcuts]] — launcher shortcuts for the 3 most-used cards (used at least once, ties by name), label else store, brand colour and initials; followed while a LoyScan activity is started; a trampoline hands the tap on as a widget tap; kept while locked, no setting (#23)
 - [[2026-12-20-widget-picker-preview]] — the widget picker's preview: two made-up tiles in one column, drawn by hand after the widget; a vector before Android 12
 - [[2026-12-24-shared-card-link]] — a shared card is a `https://bdaniel.app/loyscan/add#…` link, the card versioned JSON in base64url in its fragment, its store with name, colour and rule; strict, capped and id-checked on reading (#25)
+- [[2026-12-28-share-task-listed-while-unfinished]] — a share's task is in Recents only while its flow is unfinished: out once its card is saved or Back reaches the list, in again for "Add another" or an edit (#85)
 
 ## Superseded
 

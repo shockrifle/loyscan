@@ -1,5 +1,6 @@
 package app.bdaniel.loyscan
 
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
@@ -132,6 +133,7 @@ open class MainActivity : FragmentActivity() {
                                     sharedPasses = sharedPasses.receiveAsFlow(),
                                     sharedLinks = sharedLinks.receiveAsFlow(),
                                     openCards = openCards.receiveAsFlow(),
+                                    onUnfinishedFlow = ::onUnfinishedFlow,
                                 )
                             }
                         }
@@ -140,6 +142,9 @@ open class MainActivity : FragmentActivity() {
             }
         }
     }
+
+    /** Told on every screen opened whether it holds an [unfinished] flow: nothing to do in LoyScan's own task (#85). */
+    protected open fun onUnfinishedFlow(unfinished: Boolean) = Unit
 
     override fun onStart() {
         super.onStart()
@@ -197,7 +202,22 @@ open class MainActivity : FragmentActivity() {
  * reach (#189).
  */
 @AndroidEntryPoint
-class ShareActivity : MainActivity()
+class ShareActivity : MainActivity() {
+
+    /**
+     * A share's task is in recents only while it holds an [unfinished] flow, so a finished share leaves nothing there and
+     * a half-filled form can be returned to (#85). Android still shows a task left out of recents while it is in front.
+     */
+    override fun onUnfinishedFlow(unfinished: Boolean) {
+        getSystemService(ActivityManager::class.java).appTasks.forEach { task ->
+            try {
+                if (task.taskInfo?.taskId == taskId) task.setExcludeFromRecents(!unfinished)
+            } catch (e: IllegalArgumentException) {
+                Timber.w(e, "A task was gone before it could be read or left out of recents")
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -208,6 +228,7 @@ fun SharedTransitionScope.AppNavigation(
     sharedPasses: Flow<Uri> = emptyFlow(),
     sharedLinks: Flow<String> = emptyFlow(),
     openCards: Flow<OpenCard> = emptyFlow(),
+    onUnfinishedFlow: (Boolean) -> Unit = {},
 ) {
     val navController = rememberNavController()
     LaunchedEffect(navController) {
@@ -226,6 +247,10 @@ fun SharedTransitionScope.AppNavigation(
         openCards.collect { navController.openCard(it.cardId, it.color) }
     }
     val entry by navController.currentBackStackEntryAsState()
+    entry?.let { current ->
+        val unfinished = current.holdsAnUnfinishedFlow()
+        LaunchedEffect(current.id, unfinished) { onUnfinishedFlow(unfinished) }
+    }
     // Only the card screen turns with a phone, to show the card (and its barcode) wide.
     ScreenOrientation(rotates = entry?.destination?.hasRoute<Detail>())
     NavHost(

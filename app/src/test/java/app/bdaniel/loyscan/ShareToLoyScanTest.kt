@@ -7,6 +7,7 @@ import app.bdaniel.loyscan.ui.STORE_LOGO_PREVIEW_TAG
 import app.bdaniel.loyscan.ui.CARD_TILE_LOGO_TAG
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
@@ -36,6 +37,7 @@ import app.bdaniel.loyscan.domain.ScannedBarcode
 import app.bdaniel.loyscan.testing.FakePictureReader
 import app.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
 import app.bdaniel.loyscan.testing.aBundle
+import app.bdaniel.loyscan.testing.anAppTask
 import app.bdaniel.loyscan.testing.aPassFile
 import app.bdaniel.loyscan.testing.aPassOf
 import app.bdaniel.loyscan.testing.aStoreEntity
@@ -45,9 +47,11 @@ import app.bdaniel.loyscan.domain.cardnumber.CheckDigitAlgorithm
 import app.bdaniel.loyscan.testing.writeOnePixelPng
 import app.bdaniel.loyscan.ui.scanner.PictureScan
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -91,10 +95,16 @@ class ShareToLoyScanTest {
 
     private var scenario: ActivityScenario<ShareActivity>? = null
 
+    /** The share's own task, as Robolectric numbers every activity's, and another of LoyScan's (#85). */
+    private val shareTask = anAppTask(id = 0)
+    private val otherTask = anAppTask(id = 7)
+
     @Before
     fun setUp() {
         hiltRule.inject()
         runBlocking { db.storeDao().insert(aStoreEntity(name = "Test Store", logo = null)) }
+        val activityManager = ApplicationProvider.getApplicationContext<Application>().getSystemService(ActivityManager::class.java)
+        shadowOf(activityManager).setAppTasks(listOf(otherTask, shareTask))
     }
 
     @After
@@ -556,6 +566,176 @@ class ShareToLoyScanTest {
         assertThat(forwarded.component?.className).isEqualTo(ShareActivity::class.java.name)
         assertThat(forwarded.sharedCardLink()).isEqualTo(link.substringAfter('#'))
         assertThat(forwarded.flags and SHARE_IN_A_TASK_OF_ITS_OWN).isEqualTo(SHARE_IN_A_TASK_OF_ITS_OWN)
+    }
+
+    @Test
+    fun anUnfinishedShare_isInRecents_onEveryScreenOfItsFlow() { // #85
+        pictureReader.result = PictureScan.Found(EAN_13_SCAN)
+        val reading = CompletableDeferred<Unit>().also { pictureReader.gate = it }
+
+        recentsAfter(listed = true) {
+            scenario = ActivityScenario.launch(share())
+            waitForText("Reading the picture…")
+        }
+        recentsAfter(listed = true) {
+            reading.complete(Unit)
+            waitForText("Choose store")
+        }
+        recentsAfter(listed = true) {
+            composeRule.onNodeWithText("Other card").performClick()
+            waitForText("New store")
+        }
+        recentsAfter(listed = true) {
+            composeRule.onNodeWithTag(CUSTOM_STORE_NAME_TAG).performTextInput("My Shop")
+            composeRule.onNodeWithText("Create").performScrollTo().performClick()
+            waitForTheCardForm()
+        }
+    }
+
+    @Test
+    fun aBundlesList_isInRecents_andNotOnceTheUserIsBackOnTheCardList() { // #85
+        recentsAfter(listed = true) {
+            scenario = ActivityScenario.launch(shareBundle())
+            waitForText("Second Shop")
+        }
+        recentsAfter(listed = false) {
+            composeRule.onNodeWithContentDescription("Back").performClick()
+            waitForText("My Cards")
+        }
+    }
+
+    @Test
+    fun backFromAnUnsavedShareToTheCardList_takesItOutOfRecents() { // #85
+        pictureReader.result = PictureScan.Found(EAN_13_SCAN)
+        scenario = ActivityScenario.launch(share())
+        waitForText("Choose store")
+
+        recentsAfter(listed = false) {
+            composeRule.onNodeWithContentDescription("Back").performClick()
+            waitForText("My Cards")
+        }
+    }
+
+    @Test
+    fun savingASharedPicturesCard_takesTheShareOutOfRecents_andBackTwiceLeavesIt() { // #85
+        recentsAfter(listed = false) { saveASharedPicturesCard() }
+
+        pressBack()
+        waitForText("My Cards")
+        scenario!!.onActivity { assertThat(it.isFinishing).isFalse() }
+
+        scenario!!.onActivity {
+            it.onBackPressedDispatcher.onBackPressed()
+            assertThat(it.isFinishing).isTrue()
+        }
+    }
+
+    @Test
+    fun savingAPassesCard_takesTheShareOutOfRecents() { // #85
+        scenario = ActivityScenario.launch(openPass())
+        waitForText("Choose store")
+        composeRule.pickStore("Test Store")
+        waitForTheCardForm()
+
+        recentsAfter(listed = false) {
+            composeRule.onNodeWithText("Save").performClick()
+            waitForText("Add another")
+        }
+    }
+
+    @Test
+    fun savingASharedLinksCard_takesTheShareOutOfRecents() { // #85
+        scenario = ActivityScenario.launch(openLink(CardLink.of(aLoyaltyCard(store = aStore(name = "Test Store"), number = "1234"))!!))
+        waitForTheCardForm()
+
+        recentsAfter(listed = false) {
+            composeRule.onNodeWithText("Save").performClick()
+            waitForText("Add another")
+        }
+    }
+
+    @Test
+    fun addingAnotherCardAfterAShare_isInRecents_untilItIsLeft() { // #85
+        saveASharedPicturesCard()
+
+        recentsAfter(listed = true) {
+            composeRule.onNodeWithText("Add another").performClick()
+            waitForText("Choose store")
+        }
+        recentsAfter(listed = true) {
+            composeRule.pickStore("Test Store")
+            waitForText("Scan card")
+        }
+        pressBack()
+        waitForText("Choose store")
+        recentsAfter(listed = false) {
+            pressBack()
+            composeRule.waitUntil(WAIT_TIMEOUT_MS) { composeRule.onAllNodesWithText("Choose store").fetchSemanticsNodes().isEmpty() }
+        }
+    }
+
+    @Test
+    fun editingTheCardAfterAShare_isInRecents_untilItIsSaved() { // #85
+        saveASharedPicturesCard()
+
+        recentsAfter(listed = true) {
+            composeRule.onNodeWithContentDescription("Edit").performClick()
+            waitForTheCardForm()
+        }
+        composeRule.onNodeWithTag(CARD_LABEL_TAG).performTextInput("Mine")
+        recentsAfter(listed = false) {
+            composeRule.onNodeWithText("Save").performClick()
+            composeRule.waitUntil(WAIT_TIMEOUT_MS) { composeRule.onAllNodesWithTag(CARD_LABEL_TAG).fetchSemanticsNodes().isEmpty() }
+        }
+        assertThat(runBlocking { cards.getAllWithStore().first() }.single().label).isEqualTo("Mine")
+    }
+
+    @Test
+    fun addingACardAndSettings_fromTheListOfAShare_areInRecents_untilLeft() { // #85
+        scenario = ActivityScenario.launch(share())
+        waitForText("Enter the number by hand")
+        pressBack()
+        waitForText("My Cards")
+
+        recentsAfter(listed = true) {
+            composeRule.onNodeWithContentDescription("Add card").performClick()
+            waitForText("Choose store")
+        }
+        recentsAfter(listed = false) {
+            pressBack()
+            waitForText("My Cards")
+        }
+        recentsAfter(listed = true) { // an import may be running there
+            composeRule.onNodeWithContentDescription("Settings").performClick()
+            waitForText("Back up and restore")
+        }
+    }
+
+    /** Shares a picture and saves its card: the card's screen, just added, is open. */
+    private fun saveASharedPicturesCard() {
+        pictureReader.result = PictureScan.Found(EAN_13_SCAN)
+        scenario = ActivityScenario.launch(share())
+        waitForText("Choose store")
+        composeRule.pickStore("Test Store")
+        waitForTheCardForm()
+        composeRule.onNodeWithText("Save").performClick()
+        waitForText("Add another")
+    }
+
+    private fun pressBack() = scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+    /**
+     * Whether the share's task is in Recents after [step] (#85). The task starts in the other state, so only the app
+     * setting it passes; another task of LoyScan's stays as it is.
+     */
+    private fun recentsAfter(listed: Boolean, step: () -> Unit) {
+        shareTask.setExcludeFromRecents(listed)
+
+        step()
+
+        composeRule.waitForIdle()
+        assertWithMessage("excluded from Recents").that(shadowOf(shareTask).isExcludedFromRecents).isEqualTo(!listed)
+        assertWithMessage("another task excluded from Recents").that(shadowOf(otherTask).isExcludedFromRecents).isFalse()
     }
 
     private fun openLink(link: String) = Intent(ApplicationProvider.getApplicationContext(), ShareActivity::class.java)

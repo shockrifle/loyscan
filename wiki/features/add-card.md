@@ -302,6 +302,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
     `SharedPicture` entry's `SavedStateHandle`, so the picture isn't read again (a read still running at process death
     is read again). `ShareActivity` (as `MainActivity`) opens the flow only on a fresh `onCreate`, and ignores a share reopened from
     recents, so a recreated activity doesn't start the flow again.
+  - Recents (#85): the share's task is listed while its flow is unfinished, and left out on the saved card and on the card
+    list ([[2026-12-28-share-task-listed-while-unfinished]]).
   - Checked on a device (Android 15, 2026-11-03, #84), with card pictures generated with ZXing core (a mock store
     app layout, not a screenshot of a store's own app): an EAN-13 card shared from Google Photos opened the picker with
     Auchan under "Suggested", then the form with the number and "Scanned · EAN-13"; saving opened the card. The same
@@ -351,7 +353,7 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `AddCardDirectionsTest` (`aSharedPicture…`, `…ForASharedScan…`, `…TypedByHand…`), and
   `ShareToLoyScanTest`, end to end with `FakePictureReaderModule`: share → picker → form, back to the list, no barcode
   → by hand, a share through `onNewIntent` keeps a half-filled form and starts a LoyScan of its own (#83), recreating
-  the activity.
+  the activity, and when the share's task is in Recents (#85: `…InRecents…`, `…OutOfRecents…`).
 
 ## Not implemented
 
