@@ -30,6 +30,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -65,7 +66,14 @@ class CardFormViewModelTest {
     private val eanStore = aStore(id = "ean", name = "Ean Store", defaultBarcodeFormat = BarcodeFormat.EAN_13)
     private val stores = FakeStoreRepository(listOf(store, plainStore, nineStore, gs1Store, qrStore, eanStore))
     private val photos = FakeCardPhotos()
-    private val cards = FakeLoyaltyCardRepository(photos = photos)
+    private val cards = FakeLoyaltyCardRepository(photos = photos, stores = stores)
+
+    /** The store [MY_GYMS_CARD] brings (#349), as it is saved. */
+    private val myGym = aStore(
+        id = MY_GYM, name = "My Gym", color = "#AA0011", logo = null, countryCodes = emptyList(),
+        defaultBarcodeFormat = BarcodeFormat.QR_CODE, isCustom = true, updatedAt = NOW,
+        cardNumberRule = CardNumberRule(id = "example", format = BarcodeFormat.CODE_128, minLength = 4, maxLength = 4, prefix = "99"),
+    )
 
     @Test
     fun typedForm_startsEmpty_andCantBeSaved() = runTest {
@@ -2224,6 +2232,151 @@ class CardFormViewModelTest {
     }
 
     @Test
+    fun aSharedCardsNewStore_isShownWithItsRule_andNotSavedBeforeTheCard() = runTest { // #349
+        val before = stores.stores.value
+
+        viewModel(MY_GYMS_CARD).state.test {
+            val loaded = awaitLoaded()
+            assertThat(loaded.store?.name).isEqualTo("My Gym")
+            assertThat(loaded.check).isEqualTo(NumberCheck.Valid) // the rule's 4 digits
+            assertThat(loaded.storeGone).isFalse()
+            assertThat(loaded.hasChanges).isFalse()
+            assertThat(loaded.canSave).isTrue()
+            assertThat(stores.stores.value).isEqualTo(before)
+        }
+    }
+
+    @Test
+    fun savingASharedCard_makesItsCustomStore_underTheSendersId() = runTest { // #349
+        val before = stores.stores.value
+
+        viewModel(MY_GYMS_CARD).savedOnce()
+
+        assertThat(stores.stores.value - before.toSet()).containsExactly(myGym)
+        val card = cards.cards.value.single()
+        assertThat(card.store.id).isEqualTo(MY_GYM)
+        assertThat(card.barcodeContent).isEqualTo("991234") // worked out by hand: the prefix, then the number
+    }
+
+    @Test
+    fun savingASharedCard_makesItsCatalogueStoreACustomOne_underTheRoutesId_notItsSlug() = runTest { // #349
+        val before = stores.stores.value
+        val id = "fea4fd44-bd36-3db7-bf30-4b555da30ea3"
+        val route = CardForm(
+            id, sharedNumber = "1234", sharedFormat = BarcodeFormat.CODE_128,
+            sharedStore = """{"id":"hu-example","custom":false,"name":"Example","color":"#112233","format":"EAN_13"}""",
+        )
+
+        viewModel(route).savedOnce()
+
+        assertThat(stores.stores.value - before.toSet()).containsExactly(
+            aStore(
+                id = id, name = "Example", color = "#112233", logo = null, countryCodes = emptyList(),
+                defaultBarcodeFormat = BarcodeFormat.EAN_13, cardNumberRule = null, isCustom = true, updatedAt = NOW,
+            ),
+        )
+        assertThat(cards.cards.value.single().store.id).isEqualTo(id)
+    }
+
+    @Test
+    fun twoSharedCardsOfTheSameNewStore_savedTogether_makeItOnce() = runTest { // #349
+        val gate = CompletableDeferred<Unit>()
+        cards.addGate = gate
+        val first = viewModel(MY_GYMS_CARD)
+        val second = viewModel(MY_GYMS_CARD.copy(sharedNumber = "5678"))
+        first.save()
+        second.save()
+        assertThat(first.state.value.saving).isTrue()
+        assertThat(second.state.value.saving).isTrue()
+
+        gate.complete(Unit)
+
+        assertThat(first.state.first { it.savedCardId != null }.saveFailed).isFalse()
+        assertThat(second.state.first { it.savedCardId != null }.saveFailed).isFalse()
+        assertThat(stores.stores.value.filter { it.id == MY_GYM }).containsExactly(myGym)
+        assertThat(cards.cards.value.map { it.number }).containsExactly("1234", "5678")
+    }
+
+    @Test
+    fun aFailedSaveOfASharedCard_leavesNoStore_andCanBeTriedAgain() = runTest { // #349
+        val before = stores.stores.value
+        cards.addFailure = IllegalStateException("disk full")
+        val viewModel = viewModel(MY_GYMS_CARD)
+
+        viewModel.save()
+
+        assertThat(viewModel.state.first { it.saveFailed }.store?.name).isEqualTo("My Gym")
+        assertThat(stores.stores.value).isEqualTo(before)
+
+        cards.addFailure = null
+        viewModel.savedOnce()
+
+        assertThat(stores.stores.value - before.toSet()).containsExactly(myGym)
+    }
+
+    @Test
+    fun aSharedCardSavedUnderAnotherStore_makesNoStore() = runTest { // #349
+        val before = stores.stores.value
+        val viewModel = viewModel(MY_GYMS_CARD)
+
+        viewModel.switchStore("plain")
+        viewModel.savedOnce()
+
+        assertThat(cards.cards.value.single().store).isEqualTo(plainStore)
+        assertThat(stores.stores.value).isEqualTo(before)
+    }
+
+    @Test
+    fun aStoreMadeMeanwhileUnderASharedStoresId_isUsedAsItIs() = runTest { // #349: another link to it was saved
+        val viewModel = viewModel(MY_GYMS_CARD)
+        val here = myGym.copy(name = "Gym, renamed here")
+        stores.stores.value += here
+
+        assertThat(viewModel.state.value.store).isEqualTo(here)
+        viewModel.savedOnce()
+
+        assertThat(stores.stores.value.filter { it.id == MY_GYM }).containsExactly(here)
+        assertThat(cards.cards.value.single().store).isEqualTo(here)
+    }
+
+    @Test
+    fun aSharedCardsFormRestored_stillHasItsNewStore() = runTest { // #349
+        val handle = SavedStateHandle(route = MY_GYMS_CARD)
+        viewModel(handle).onLabelChange("Mine")
+
+        val restored = viewModel(handle.snapshot())
+        restored.savedOnce()
+
+        assertThat(cards.cards.value.single().label).isEqualTo("Mine")
+        assertThat(stores.stores.value.filter { it.id == MY_GYM }).containsExactly(myGym)
+    }
+
+    @Test
+    fun aRestoredFormWhoseCardWasSavedElsewhere_switchedBackToTheSharedStore_makesItWithTheEdit() = runTest { // #349, #99
+        val gate = CompletableDeferred<Unit>()
+        cards.addGate = gate
+        val handle = SavedStateHandle(route = MY_GYMS_CARD)
+        val form = viewModel(handle)
+        form.switchStore("plain")
+        form.save()
+        val saved = handle.snapshot()
+        gate.complete(Unit)
+        assertThat(cards.cards.value.single().store).isEqualTo(plainStore)
+
+        val restored = viewModel(saved)
+        restored.switchStore(MY_GYM)
+        restored.savedOnce()
+
+        assertThat(stores.stores.value.filter { it.id == MY_GYM }).containsExactly(myGym)
+        assertThat(cards.cards.value.single().store.id).isEqualTo(MY_GYM)
+    }
+
+    private suspend fun CardFormViewModel.savedOnce() {
+        save()
+        assertThat(state.value.savedCardId).isNotNull()
+    }
+
+    @Test
     fun anUntouchedForm_hasNoChanges() = runTest { // #209
         cards.cards.value = listOf(aLoyaltyCard(id = cardId(1), store = store, number = "12345674", frontPhotoPath = "front"))
         photos.stored += "front"
@@ -2797,5 +2950,14 @@ class CardFormViewModelTest {
     private companion object {
         val NOW: Instant = Instant.parse("2026-05-05T05:05:05Z")
         val PICKED: Uri = Uri.parse("content://media/picker/0/1")
+
+        const val MY_GYM = "0b7e5b1c-3f0e-4c11-9f43-2a6d2f1c9e01"
+
+        /** A shared typed card of a store this phone lacks (#349); the store's JSON is written out by hand. */
+        val MY_GYMS_CARD = CardForm(
+            MY_GYM, sharedNumber = "1234", sharedFormat = BarcodeFormat.CODE_128,
+            sharedStore = """{"id":"$MY_GYM","custom":true,"name":"My Gym","color":"#AA0011","format":"QR_CODE",""" +
+                """"rule":{"id":"example","format":"CODE_128","minLength":4,"maxLength":4,"prefix":"99"}}""",
+        )
     }
 }

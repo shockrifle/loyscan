@@ -14,6 +14,7 @@ import app.bdaniel.loyscan.data.photos.PhotoCrop
 import app.bdaniel.loyscan.data.photos.withoutMissing
 import app.bdaniel.loyscan.data.repository.LoyaltyCardRepository
 import app.bdaniel.loyscan.data.repository.StoreRepository
+import app.bdaniel.loyscan.data.share.SharedStore
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.LoyaltyCard
 import app.bdaniel.loyscan.domain.Store
@@ -26,6 +27,7 @@ import app.bdaniel.loyscan.ui.barcode.BarcodeEncoder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -170,6 +172,14 @@ class CardFormViewModel @Inject constructor(
             .map { card -> card?.let { photos.withoutMissing(it) } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** A shared card's store this phone lacked when its link was opened (#349): saved with the card, not before. */
+    private val newStore: Store? = route.sharedStore?.let { SharedStore.fromRoute(it).toStore(route.storeId, updatedAt = clock.instant()) }
+
+    /** The stores here, and [newStore] until one of them has its id: that one is used as it is, as any store here. */
+    private val stores: Flow<List<Store>> = storeRepository.getAll().map { here ->
+        if (newStore == null || here.any { it.id == newStore.id }) here else here + newStore
+    }
+
     /** The routed store, until [switchStore] picks another. */
     private val storeId = savedStateHandle.getStateFlow(STORE_ID, route.storeId)
 
@@ -252,7 +262,7 @@ class CardFormViewModel @Inject constructor(
      * store has loaded.
      */
     val state: StateFlow<CardFormState> =
-        combine(storeId, storeRepository.getAll(), original, combine(combine(labelFlow, noteFlow, typedNumber, chosenFormat, ::TextInputs), pickedPhotos, croppingPhoto, ::Inputs), progress) {
+        combine(storeId, stores, original, combine(combine(labelFlow, noteFlow, typedNumber, chosenFormat, ::TextInputs), pickedPhotos, croppingPhoto, ::Inputs), progress) {
                 id, stores, original, inputs, progress ->
             formState(id, stores, original, inputs, progress)
         }.stateIn(
@@ -527,6 +537,8 @@ class CardFormViewModel @Inject constructor(
             showPhotoOnWidget = current.showPhotoOnWidget,
             updatedAt = now,
         )
+        // Only under the shared card's own store, not one switched to; the repository keeps a store that is here (#349).
+        val storeToMake = newStore?.takeIf { it.id == store.id }?.copy(updatedAt = now)
         val drafted = original?.let { draft } ?: draft.copy(id = checkNotNull(newCardId), createdAt = now)
         val picked = pickedNames()
         // Before the save starts, so the state the activity saves when it stops carries it (#141, as newCardId for #99).
@@ -559,7 +571,7 @@ class CardFormViewModel @Inject constructor(
                             drafted.showPhotoOnWidget && frontPhoto != null
                         },
                     )
-                    if (saved == null) cardRepository.add(card) else cardRepository.update(card)
+                    if (saved == null) cardRepository.add(card, storeToMake) else cardRepository.update(card, storeToMake)
                 }
                 Progress(savedCardId = drafted.id)
             } catch (e: CancellationException) {

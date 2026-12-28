@@ -3,7 +3,9 @@ package app.bdaniel.loyscan
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.testing.invoke
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.bdaniel.loyscan.data.repository.StoreRepository
 import app.bdaniel.loyscan.data.share.CardLink
+import app.bdaniel.loyscan.data.share.SharedStore
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.LoyaltyCard
 import app.bdaniel.loyscan.domain.cardnumber.CardNumberRule
@@ -13,17 +15,16 @@ import app.bdaniel.loyscan.testing.aLoyaltyCard
 import app.bdaniel.loyscan.testing.aStore
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 
-/** A shared card's link opened in LoyScan (#25): its store found or made, then the card form for it. */
+/** A shared card's link opened in LoyScan (#25): the card form for it, with its store when this phone lacks it (#349). */
 @RunWith(AndroidJUnit4::class)
 class SharedLinkViewModelTest {
 
@@ -64,74 +65,61 @@ class SharedLinkViewModelTest {
     }
 
     @Test
-    fun aCustomStoreThisPhoneLacks_isMadeUnderTheSendersId_withItsNameColourTypeAndRule() = runTest {
+    fun aCustomStoreThisPhoneLacks_goesWithTheForm_underTheSendersId_andIsNotSaved() = runTest { // #349
         val stores = FakeStoreRepository()
         val card = aLoyaltyCard(store = sendersCustomStore.copy(logo = "logo-1"), number = "1234", barcodeFormat = BarcodeFormat.CODE_128)
 
-        val state = opened(card, stores)
+        val form = (opened(card, stores) as SharedLinkState.Open).form
 
-        assertThat(state).isEqualTo(
-            SharedLinkState.Open(CardForm("0b7e5b1c-3f0e-4c11-9f43-2a6d2f1c9e01", sharedNumber = "1234", sharedFormat = BarcodeFormat.CODE_128)),
+        assertThat(form.copy(sharedStore = null)).isEqualTo(
+            CardForm("0b7e5b1c-3f0e-4c11-9f43-2a6d2f1c9e01", sharedNumber = "1234", sharedFormat = BarcodeFormat.CODE_128),
         )
-        assertThat(stores.stores.value).containsExactly(
-            aStore(
-                id = "0b7e5b1c-3f0e-4c11-9f43-2a6d2f1c9e01", name = "My Gym", color = "#AA0011", logo = null,
-                countryCodes = emptyList(), defaultBarcodeFormat = BarcodeFormat.QR_CODE, cardNumberRule = rule,
-                isCustom = true, updatedAt = NOW,
+        assertThat(storeWith(form)).isEqualTo(
+            SharedStore(
+                id = "0b7e5b1c-3f0e-4c11-9f43-2a6d2f1c9e01", custom = true, name = "My Gym", color = "#AA0011",
+                format = BarcodeFormat.QR_CODE, rule = rule,
             ),
         )
+        assertThat(stores.stores.value).isEmpty()
     }
 
     @Test
-    fun aCatalogueStoreThisPhoneLacks_becomesACustomStore_underAnIdFromItsSlug_andASecondLinkReusesIt() = runTest {
+    fun aCatalogueStoreThisPhoneLacks_goesWithTheForm_underAnIdFromItsSlug_andIsNotSaved() = runTest { // #349
         val stores = FakeStoreRepository()
 
-        val first = opened(aLoyaltyCard(store = sendersCatalogueStore, number = "1234"), stores)
-        val second = opened(aLoyaltyCard(store = sendersCatalogueStore, number = "5678"), stores)
+        val form = (opened(aLoyaltyCard(store = sendersCatalogueStore, number = "1234"), stores) as SharedLinkState.Open).form
 
-        // The name-based UUID (version 3) of "loyscan-shared-store:hu-example", worked out outside the app.
-        val id = "fea4fd44-bd36-3db7-bf30-4b555da30ea3"
-        assertThat((first as SharedLinkState.Open).form.storeId).isEqualTo(id)
-        assertThat((second as SharedLinkState.Open).form.storeId).isEqualTo(id)
-        assertThat(stores.stores.value).containsExactly(
-            aStore(
-                id = id, name = "Example", color = "#112233", countryCodes = emptyList(), cardNumberRule = rule,
-                isCustom = true, updatedAt = NOW,
-            ),
-        )
+        assertThat(form.storeId).isEqualTo(MADE_FROM_THE_SLUG)
+        assertThat(storeWith(form)?.name).isEqualTo("Example")
+        assertThat(stores.stores.value).isEmpty()
     }
 
     @Test
-    fun twoLinksToTheSameMissingStore_openedTogether_makeItOnce_andBothOpenTheForm() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        val stores = FakeStoreRepository().apply { addGate = gate }
-        val card = aLoyaltyCard(store = sendersCustomStore, number = "1234")
-        val first = viewModel(CardLink.of(card)!!, stores)
-        val second = viewModel(CardLink.of(card)!!, stores)
+    fun aCatalogueStoreMadeForAnEarlierLink_isUsedAsItIs() = runTest { // #349
+        val stores = FakeStoreRepository(listOf(aStore(id = MADE_FROM_THE_SLUG, name = "Renamed here", isCustom = true)))
 
-        gate.complete(Unit)
+        val form = (opened(aLoyaltyCard(store = sendersCatalogueStore, number = "1234"), stores) as SharedLinkState.Open).form
 
-        assertThat(first.state.first { it !is SharedLinkState.Reading }).isInstanceOf(SharedLinkState.Open::class.java)
-        assertThat(second.state.first { it !is SharedLinkState.Reading }).isInstanceOf(SharedLinkState.Open::class.java)
-        assertThat(stores.stores.value).hasSize(1)
+        assertThat(form.storeId).isEqualTo(MADE_FROM_THE_SLUG)
+        assertThat(form.sharedStore).isNull()
     }
 
     @Test
-    fun whileTheStoreIsBeingMade_theLinkIsReading() = runTest {
-        val stores = FakeStoreRepository().apply { addGate = CompletableDeferred() }
+    fun untilTheStoresHaveLoaded_theLinkIsReading() = runTest {
+        val loaded = CompletableDeferred<Unit>()
+        val fake = FakeStoreRepository(listOf(sendersCatalogueStore))
+        val slow = object : StoreRepository by fake {
+            override fun getAll() = flow {
+                loaded.await()
+                emitAll(fake.getAll())
+            }
+        }
 
-        val viewModel = viewModel(CardLink.of(aLoyaltyCard(store = sendersCustomStore))!!, stores)
+        val viewModel = viewModel(CardLink.of(aLoyaltyCard(store = sendersCatalogueStore))!!, slow)
 
         assertThat(viewModel.state.value).isEqualTo(SharedLinkState.Reading)
-    }
-
-    @Test
-    fun aStoreThatCantBeMade_saysSo_andOpensNoForm() = runTest {
-        val stores = FakeStoreRepository().apply { addFailure = IOException("disk full") }
-
-        val state = opened(aLoyaltyCard(store = sendersCustomStore), stores)
-
-        assertThat(state).isEqualTo(SharedLinkState.Refused(SharedLinkState.Problem.FAILED))
+        loaded.complete(Unit)
+        assertThat(viewModel.settled()).isInstanceOf(SharedLinkState.Open::class.java)
     }
 
     @Test
@@ -160,10 +148,14 @@ class SharedLinkViewModelTest {
 
     private suspend fun SharedLinkViewModel.settled() = state.first { it !is SharedLinkState.Reading }
 
-    private fun viewModel(link: String, stores: FakeStoreRepository) =
-        SharedLinkViewModel(SavedStateHandle(route = SharedLink(link.substringAfter('#'))), stores, Clock.fixed(NOW, ZoneOffset.UTC))
+    /** The store the form's route carries, read as JSON apart from the app's own reading of it. */
+    private fun storeWith(form: CardForm): SharedStore? = form.sharedStore?.let { Json.decodeFromString<SharedStore>(it) }
+
+    private fun viewModel(link: String, stores: StoreRepository) =
+        SharedLinkViewModel(SavedStateHandle(route = SharedLink(link.substringAfter('#'))), stores)
 
     private companion object {
-        val NOW: Instant = Instant.parse("2026-12-24T10:00:00Z")
+        /** The name-based UUID (version 3) of "loyscan-shared-store:hu-example", worked out outside the app. */
+        const val MADE_FROM_THE_SLUG = "fea4fd44-bd36-3db7-bf30-4b555da30ea3"
     }
 }

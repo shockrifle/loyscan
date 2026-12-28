@@ -2,12 +2,14 @@ package app.bdaniel.loyscan.data.share
 
 import app.bdaniel.loyscan.domain.BarcodeFormat
 import app.bdaniel.loyscan.domain.LoyaltyCard
+import app.bdaniel.loyscan.domain.Store
 import app.bdaniel.loyscan.domain.cardnumber.CardNumberRule
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
+import java.time.Instant
 import java.util.Base64
 import java.util.UUID
 
@@ -25,7 +27,25 @@ data class SharedStore(
     val color: String,
     val format: BarcodeFormat,
     val rule: CardNumberRule? = null,
-)
+) {
+    /** As the card form's route carries it to a phone that lacks the store (#349); [fromRoute] reads it back. */
+    fun toRoute(): String = Json.encodeToString(serializer(), this)
+
+    /** The custom store this phone makes of it, under [id] (not a catalogue store's slug), without a logo (#25). */
+    fun toStore(id: String, updatedAt: Instant): Store = Store.EMPTY.copy(
+        id = id,
+        name = name,
+        color = color,
+        defaultBarcodeFormat = format,
+        cardNumberRule = rule,
+        isCustom = true,
+        updatedAt = updatedAt,
+    )
+
+    companion object {
+        fun fromRoute(argument: String): SharedStore = Json.decodeFromString(serializer(), argument)
+    }
+}
 
 /**
  * One card as a shared link carries it (#25), version [v]: its store, label, number, scan format and type. Never its

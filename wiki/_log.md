@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-28 · A shared card's link saves nothing when opened: a store this phone lacks is made with the card on Save; decision amended (6a → 6c) · [[share-card]], [[add-card]], [[2026-12-24-shared-card-link]], [[tdd]] · #349
 - 2026-12-28 · A card can be saved with a new store in one write, both or neither; the card fake does the same · [[architecture]], [[tdd]] · #349
 - 2026-12-24 · Review of #25 slice 2: the QR dialog's code fits the height the warning leaves, so landscape shows the warning · [[card-detail]] · #25
 - 2026-12-24 · A QR code of a card link, scanned or in a shared picture, opens the shared card; decision amended for the QR code and its recognition · [[share-card]], [[2026-12-24-shared-card-link]], [[add-card]] · #25

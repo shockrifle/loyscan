@@ -26,7 +26,7 @@ class FakeStoreRepository(stores: List<Store> = emptyList(), private val photos:
     override suspend fun add(store: Store) {
         addGate?.await()
         addFailure?.let { throw it }
-        // As Room's plain insert: a store whose id is taken aborts (#25, two links making one store).
+        // As Room's plain insert: a store whose id is taken aborts.
         check(stores.value.none { it.id == store.id }) { "UNIQUE constraint failed: stores.id" }
         stores.value += store
     }

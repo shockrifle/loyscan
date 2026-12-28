@@ -20,7 +20,7 @@ The choices and why: [[2026-12-24-shared-card-link]].
 - Scanning it: `ScannedBarcode.sharedCardLink()` in `Navigation.kt`, used by `scannerDirections` and the shared
   picture's directions, through `CardLink.fragmentIn`.
 - The form: `CardForm.sharedNumber` / `sharedFormat` (a typed card's number and type) or `scannedContent` /
-  `scannedFormat` (a scan), and `passLabel` for the label ([[add-card]]).
+  `scannedFormat` (a scan), `passLabel` for the label, and `sharedStore` for a store this phone lacks ([[add-card]]).
 
 ## Behaviour
 
@@ -34,7 +34,7 @@ The choices and why: [[2026-12-24-shared-card-link]].
   type; never the note, photos, usage or the store's logo. Read strictly, with caps and id checks
   ([[2026-12-24-shared-card-link]] → Decision). Tests: `data/share/CardLinkTest`.
 - **Opening it.** A `https://bdaniel.app/loyscan/add#…` link opens LoyScan in a task of its own, over the card list in
-  place of anything above it, saying "Opening the shared card…" while its store is found or made; the card form then
+  place of anything above it, saying "Opening the shared card…" while its store is looked for; the card form then
   replaces it, so Back from the form returns to the list. Tests: `ShareIntentTest.aCardLink_resolvesToTheShareActivity_only`,
   `aLinkToAnotherPathHostOrScheme_doesNotResolveToLoyScan`, `aCardLink_isItsFragment`,
   `aLinkElsewhere_orReopenedFromRecents_isNoCardLink`, `aCardLinkForwardedToALoyScanOfItsOwn_isTheSameLink`;
@@ -42,16 +42,26 @@ The choices and why: [[2026-12-24-shared-card-link]].
   `aCardLinksForm_replacesTheLink_soBackFromTheFormReturnsToTheList`, `backFromACardLink_returnsToTheList`;
   `ShareToLoyScanTest.aCardLinkReachingTheOpenLoyScan_keepsItsForm_andOpensInALoyScanOfItsOwn`,
   `backFromASharedCardLinksForm_returnsToTheCardList`.
-- **The store.** A store with the link's id on this phone is used as it is (this phone's name, colour and rule win). A
-  custom store not here is made under the sender's id; a catalogue store this phone's catalogue lacks becomes a custom
-  store under the name-based UUID of its slug (`sharedStoreId`). Either is made with the link's name, colour, starting
-  type and rule, no logo, and a second link to it finds it. One that can't be saved says so; when the save failed
-  because another LoyScan task made the same store meanwhile, that store is used. A store made for a link the user then
-  leaves stays in the picker, as after "Other card". Tests: `SharedLinkViewModelTest`
+- **The store.** A store with the link's id on this phone is used as it is (this phone's name, colour and rule win). One
+  that isn't here goes with the card form (`CardForm.sharedStore`, the link's `SharedStore` as JSON) and is **made when
+  the card is saved**, in the same write, so leaving the form leaves no store (#349). A custom store is made under the
+  sender's id; a catalogue store this phone's catalogue lacks becomes a custom store under the name-based UUID of its
+  slug (`sharedStoreId`). Either is made with the link's name, colour, starting type and rule, no logo, and a second link
+  to it finds it. If a store with that id appears while the form is open (another link's card was saved), it is used as
+  it is. A card saved under another store the form suggests makes no store. A failed save leaves neither the store nor
+  the card, and the form says so as for any card ([[add-card]]). Tests: `SharedLinkViewModelTest`
   (`aCardOfAStoreThisPhoneHas_opensTheFormForThatStore_withItsTypedNumberTypeAndLabel`,
-  `aCustomStoreThisPhoneLacks_isMadeUnderTheSendersId_withItsNameColourTypeAndRule`,
-  `aCatalogueStoreThisPhoneLacks_becomesACustomStore_underAnIdFromItsSlug_andASecondLinkReusesIt`,
-  `twoLinksToTheSameMissingStore_openedTogether_makeItOnce_andBothOpenTheForm`, `aStoreThatCantBeMade_saysSo_andOpensNoForm`).
+  `aCustomStoreThisPhoneLacks_goesWithTheForm_underTheSendersId_andIsNotSaved`,
+  `aCatalogueStoreThisPhoneLacks_goesWithTheForm_underAnIdFromItsSlug_andIsNotSaved`,
+  `aCatalogueStoreMadeForAnEarlierLink_isUsedAsItIs`); `CardFormViewModelTest`
+  (`aSharedCardsNewStore_isShownWithItsRule_andNotSavedBeforeTheCard`,
+  `savingASharedCard_makesItsCustomStore_underTheSendersId`,
+  `savingASharedCard_makesItsCatalogueStoreACustomOne_underTheRoutesId_notItsSlug`,
+  `twoSharedCardsOfTheSameNewStore_savedTogether_makeItOnce`, `aFailedSaveOfASharedCard_leavesNoStore_andCanBeTriedAgain`,
+  `aSharedCardSavedUnderAnotherStore_makesNoStore`, `aStoreMadeMeanwhileUnderASharedStoresId_isUsedAsItIs`,
+  `aSharedCardsFormRestored_stillHasItsNewStore`); the one write in `RoomLoyaltyCardRepositoryTest`
+  (`add_withANewStore_savesBoth`, `add_thatFails_leavesNoNewStore`, `update_thatFails_leavesNoNewStore`); end to end,
+  `ShareToLoyScanTest.leavingASharedCardLinksForm_ofAStoreThisPhoneLacks_leavesNoStore`.
 - **The form** opens with the label, and a typed card's number in its type (the rule off when it isn't the rule's,
   [[2026-11-20-barcode-type-per-card]]) or the scan as scanned; untouched, they are no change for Back. Opening the same
   link twice adds two cards. Tests: `CardFormViewModelTest.aSharedTypedNumber_opensTheFormWithItInItsType_andIsSavedAsTyped`,
@@ -80,8 +90,7 @@ The choices and why: [[2026-12-24-shared-card-link]].
   fragment's cap, is handed on as an empty card (`Intent.sharedCardLink`), so it says it isn't a card rather than doing
   nothing or carrying the text into the route and saved state (#25 review:
   `ShareIntentTest.aCardLinkWithoutItsCard_orOverTheCap_isAnEmptyCard_soLoyScanSaysItIsNotOne`). The messages: "This link isn't a LoyScan card, or part of it is missing.",
-  "This card was shared from a newer LoyScan. Update LoyScan to add it.", "Couldn't save this card's store. Open the link
-  again to try again." Tests: `SharedLinkScreenTest`, `SharedLinkViewModelTest.aLinkFromANewerLoyScan_saysSo_andMakesNoStore`,
+  "This card was shared from a newer LoyScan. Update LoyScan to add it." Tests: `SharedLinkScreenTest`, `SharedLinkViewModelTest.aLinkFromANewerLoyScan_saysSo_andMakesNoStore`,
   `aLinkThatIsNotACard_saysSo_andMakesNoStore`.
 - **Privacy.** The card leaves the phone only in the message the user sends; LoyScan still has no internet access
   (`AppPermissionsTest.theApp_doesNotAskForNetworkAccess`). The privacy policy says so ([[google-play]]).
