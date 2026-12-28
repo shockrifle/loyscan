@@ -476,6 +476,20 @@ class StoreLogoViewModelTest {
     }
 
     @Test
+    fun aLogoStyleThatCouldNotBeSaved_isUnfinished_untilOneIs() = runTest { // #85 review
+        val viewModel = viewModelWithALogo(color = "#336699")
+        stores.setLogoTreatmentFailure = IllegalStateException("disk full")
+
+        viewModel.onLogoStyle(LogoStyle.SINGLE_COLOUR)
+        assertThat(viewModel.state.value.styleFailed).isTrue()
+        assertThat(viewModel.state.value.unfinished).isTrue()
+
+        stores.setLogoTreatmentFailure = null
+        viewModel.onLogoStyle(LogoStyle.SINGLE_COLOUR)
+        assertThat(viewModel.state.value.unfinished).isFalse()
+    }
+
+    @Test
     fun theRemoveBackgroundPanel_isUnfinished_untilItIsClosed() = runTest { // #85
         val viewModel = viewModelWithALogo(color = "#336699")
         assertThat(viewModel.state.value.unfinished).isFalse()

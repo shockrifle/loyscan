@@ -37,7 +37,7 @@ Chosen by the product owner on 2026-12-28. The screen in front decides, for ever
 
 "Add another", an edit, or adding from the list therefore lists the task again until that flow is saved or left. LoyScan's
 own task is always listed. On the shared logo's screen (`StoreLogoState.unfinished`), a picture waiting for its crop, the
-open crop, the open Remove background panel, running work and a failed picture or save are unfinished; a crop saved or
+open crop, the open Remove background panel, running work and a failed picture or save (the logo's style included) are unfinished; a crop saved or
 cancelled is finished, since nothing unsaved is left. The same screen opened from the store picker or a store's form always
 counts as unfinished, because that flow is still beneath it.
 
@@ -62,14 +62,17 @@ death or a second flow all end on a screen that gives the answer.
   only by the flag. Back leaves through the card list, which sets it. A share closed on the app lock's screen never reaches
   the list, so its entry may stay *(inferred; not checked)*.
 - A saved card in a share's task can't be returned to through Recents. It is in LoyScan's own list.
-- After a finished logo share, "Choose image" opens the system picker while the task is still out of Recents. It is listed again
-  once a picture is picked.
+- After a finished logo share, "Choose image" and "Find a logo online" open the system picker and the browser while the task
+  is still out of Recents. It is listed again once a picture is picked. Back from the browser returns to the logo screen, but
+  Recents doesn't: a user who opened Recents there gets to the store's logo screen from LoyScan's own task, or shares the
+  picture they found.
 - While the app lock is shown the app isn't composed, so the task keeps its last state: listed, for a new share.
 - A save that ends after the user left the app opens the card only when they return, so the task stays listed until then.
 - Tests: `ShareToLoyScanTest.anUnfinishedShare_isInRecents_onEveryScreenOfItsFlow`,
   `ShareToLoyScanTest.savingASharedPicturesCard_takesTheShareOutOfRecents_andBackTwiceLeavesIt`,
   `ShareToLoyScanTest.addingAnotherCardAfterAShare_isInRecents_untilItIsLeft`,
   `ShareToLoyScanTest.aStoreLogoShare_isInRecents_untilItsCropIsSaved`,
+  `ShareToLoyScanTest.aStoresLogoScreen_openedFromASharesPicker_isInRecents`,
   `StoreLogoViewModelTest.aPictureInTheRoute_isUnfinished_beforeAndInTheCrop_andNotOnceSaved`,
   `AppNavigationTest.loyScansOwnTask_staysInRecents_onTheListAndOnACard`. What Recents shows is a device check: Robolectric
   keeps the flag, not the list.
