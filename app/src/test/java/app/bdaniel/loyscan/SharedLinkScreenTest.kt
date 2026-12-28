@@ -17,16 +17,11 @@ import app.bdaniel.loyscan.testing.aLoyaltyCard
 import app.bdaniel.loyscan.testing.aStore
 import app.bdaniel.loyscan.testing.assertTextFitsAndDoesNotOverlap
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.IOException
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 
 /** A shared card's link opened in LoyScan (#25): the card form for it, or why not. */
 @RunWith(AndroidJUnit4::class)
@@ -44,25 +39,15 @@ class SharedLinkScreenTest {
     private val aCard = CardLink.of(aLoyaltyCard(store = store, label = "Mine", number = "1234", barcodeFormat = BarcodeFormat.CODE_128))!!
 
     @Test
-    fun aCard_opensItsFormOnce() {
+    fun aCard_opensItsFormOnce_andSaysItIsOpeningUntilTheFormCoversIt() {
         setScreen(aCard)
 
+        composeRule.onNodeWithText("Opening the shared card…").assertIsDisplayed()
         composeRule.runOnIdle {
             assertThat(forms).containsExactly(
                 CardForm("hu-example", sharedNumber = "1234", sharedFormat = BarcodeFormat.CODE_128, passLabel = "Mine"),
             )
         }
-    }
-
-    @Test
-    fun whileItsStoreIsMade_saysSo_andOpensNothing() {
-        stores.stores.value = emptyList()
-        stores.addGate = CompletableDeferred()
-
-        setScreen(aCard)
-
-        composeRule.onNodeWithText("Opening the shared card…").assertIsDisplayed()
-        composeRule.runOnIdle { assertThat(forms).isEmpty() }
     }
 
     @Test
@@ -81,17 +66,6 @@ class SharedLinkScreenTest {
     }
 
     @Test
-    fun aStoreThatCantBeSaved_saysSo() {
-        stores.stores.value = emptyList()
-        stores.addFailure = IOException("disk full")
-
-        setScreen(aCard)
-
-        composeRule.onNodeWithText("Couldn't save this card's store. Open the link again to try again.").assertIsDisplayed()
-        composeRule.runOnIdle { assertThat(forms).isEmpty() }
-    }
-
-    @Test
     fun back_goesBack() {
         setScreen(NOT_A_CARD)
 
@@ -103,8 +77,6 @@ class SharedLinkScreenTest {
     @Test
     @Config(qualifiers = "+hu")
     fun inHungarian_everyTextIsTranslated() {
-        stores.stores.value = emptyList()
-        stores.addGate = CompletableDeferred()
         setScreen(aCard)
         val shown = ShownTexts(composeRule)
 
@@ -132,24 +104,10 @@ class SharedLinkScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "+hu")
-    fun inHungarian_aStoreThatCantBeSaved_saysSo() {
-        stores.stores.value = emptyList()
-        stores.addFailure = IOException("disk full")
-
-        setScreen(aCard)
-
-        composeRule.onNodeWithText("Nem sikerült menteni a kártya áruházát. Az újrapróbáláshoz nyisd meg újra a linket.")
-            .assertIsDisplayed()
-    }
-
-    @Test
     @Config(qualifiers = "w320dp-h470dp")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun atFontScale2_onANarrowScreen_theLongestProblemFits() {
-        stores.stores.value = emptyList()
-        stores.addFailure = IOException("disk full")
-        val viewModel = viewModel(aCard)
+        val viewModel = viewModel(NEWER)
         composeRule.setContent { WithFontScale(2f) { SharedLinkScreen(directions = directions, viewModel = viewModel) } }
 
         composeRule.assertTextFitsAndDoesNotOverlap()
@@ -161,10 +119,9 @@ class SharedLinkScreenTest {
     }
 
     private fun viewModel(link: String) =
-        SharedLinkViewModel(SavedStateHandle(route = SharedLink(link.substringAfter('#'))), stores, Clock.fixed(NOW, ZoneOffset.UTC))
+        SharedLinkViewModel(SavedStateHandle(route = SharedLink(link.substringAfter('#'))), stores)
 
     private companion object {
-        val NOW: Instant = Instant.parse("2026-12-24T10:00:00Z")
         const val NOT_A_CARD = "https://bdaniel.app/loyscan/add#bm90IGpzb24" // "not json"
         const val NEWER = "https://bdaniel.app/loyscan/add#eyJ2IjoyLCJhbnl0aGluZyI6Im5ldyJ9" // {"v":2,"anything":"new"}
     }

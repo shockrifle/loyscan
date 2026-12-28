@@ -17,8 +17,9 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   `CustomStore(storeId?, scannedContent?, scannedFormat?, manualEntry)`, `Scanner(storeId?)`,
   `CardForm(storeId, scannedContent?, scannedFormat?)`; a Wallet pass adds `passName`, `passColor`, `passLabel` and
   `passLogo` to the first two and `passLabel` to the card form ([[wallet-pass-import]], #22); a shared card's link adds
-  `sharedNumber` and `sharedFormat` to the card form ([[share-card]], #25); `CardListDirections.toAddCard` starts the flow. Saving uses
-  `LoyaltyCardRepository.add`.
+  `sharedNumber` and `sharedFormat` to the card form ([[share-card]], #25), and `sharedStore` when this phone lacks the
+  card's store (#349); `CardListDirections.toAddCard` starts the flow. Saving uses
+  `LoyaltyCardRepository.add`, which also makes that store.
 - Share → LoyScan (#77): `Intent.sharedPicture()` and the share handling in `MainActivity.kt` (`onCreate`'s
   `sharedPictures`, `forwardToATaskOfItsOwn`);
   `SharedPictureScreen.kt`, `SharedPictureViewModel.kt`; route `SharedPicture(uri)`, `openSharedPicture` and
@@ -258,7 +259,8 @@ with the picture's barcode (#77, below). Everything runs offline on the local da
   none has the form's id, the form says "This store is no longer available." with no fields and no Save
   (`CardFormState.storeGone`). Tests: `CardFormViewModelTest.aStoreRemovedWhileTheFormIsOpen_…`,
   `CardFormScreenTest.aStoreRemovedWhileTheFormIsOpen_…`. The store picker sits below the form on the back stack, so
-  today only a stale route reaches this.
+  today only a stale route reaches this. A shared card's store that isn't here yet (`CardForm.sharedStore`) isn't gone:
+  the form shows it and saving makes it ([[share-card]], #349).
 - Front and back photos of the card can be taken with the camera app or added from the photo picker, then framed to the
   card's ratio in a crop screen ([[card-photos]], #10).
 - Label, note, typed number, picked photos, a photo waiting in the crop screen and a switched store are kept in the

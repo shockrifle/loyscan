@@ -23,7 +23,7 @@ the receiver's catalogue may not have ([[2026-12-03-card-backup-archive]] solved
    (c) only when the card is saved.
 
 ## Decision
-1a, 2a, 3a, 4b, 5b, 6a (the owner's choices, 2026-12-24).
+1a, 2a, 3a, 4b, 5b, 6a (the owner's choices, 2026-12-24). *Since 2026-12-28 6c, not 6a* (the owner's choice, #349; below).
 - The link is `https://bdaniel.app/loyscan/add#<fragment>`, the fragment a `SharedCard` as JSON (UTF-8), base64url
   without padding: `v` (1), `store` (`id`, `custom`, `name`, `color`, `format`, `rule`), `label`, `number`,
   `scannedFormat`, `barcodeFormat` (`app/src/main/java/app/bdaniel/loyscan/data/share/CardLink.kt`). A null is left
@@ -40,8 +40,10 @@ the receiver's catalogue may not have ([[2026-12-03-card-backup-archive]] solved
   (`Intent.sharedCardLink` in `app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`).
 - Writing (`CardLink.of`) returns a link only if it reads back as the same card, so a card over a cap has none and
   LoyScan never writes a link it refuses.
-- The shared message holds the warning line and the link. Receiving opens the card form pre-filled; a store is resolved
+- The shared message holds the warning line and the link. Receiving opens the card form pre-filled; a store is looked up
   by id when the link is opened ([[share-card]]).
+- *Amended 2026-12-28 (#349):* a store the receiver lacks is made **when the card is saved** (6c), in one transaction with
+  the card, both or neither. Until then the card form's route carries it, so it outlasts process death.
 - *Added for slice 2, 2026-12-24 (the owner's choices):* "Show as QR" draws **the link itself** as the QR code, not the
   bare payload, at error correction L; a card whose link is over a QR code's 2,953 bytes has no QR code and says so,
   and the link's caps stay as they are (lowering them to fit a QR code would refuse big links already sent). A scan
@@ -67,6 +69,10 @@ the receiver's catalogue may not have ([[2026-12-03-card-backup-archive]] solved
   over by the catalogue when it ships that slug (`CatalogueDatabaseCallback` updates rows by id), and an id is a primary
   key. The caps keep a hostile link from carrying megabytes into the routes and the saved state (inferred; the same
   reason as the pass's message cap).
+- 6c replaced 6a because a link is input from anyone: under 6a each opening of a crafted link, with a new UUID each time,
+  added a store to the picker with nothing confirmed, and App Links would open such links in LoyScan directly. 6a
+  matched "Other card", but there the user makes the store on a form of its own. One transaction, because a store whose
+  card failed to save would be the same leftover.
 - The warning in the message reaches the person who receives the card, every time, without a dialog in the sender's
   way (the owner's choice).
 

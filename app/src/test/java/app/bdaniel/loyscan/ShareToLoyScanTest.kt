@@ -526,6 +526,20 @@ class ShareToLoyScanTest {
     }
 
     @Test
+    fun leavingASharedCardLinksForm_ofAStoreThisPhoneLacks_leavesNoStore() { // #349
+        val before = runBlocking { stores.getAll().first() }
+        val store = aStore(id = "0b7e5b1c-3f0e-4c11-9f43-2a6d2f1c9e01", name = "My Gym", color = "#AA0011", isCustom = true)
+        scenario = ActivityScenario.launch(openLink(CardLink.of(aLoyaltyCard(store = store, number = "1234"))!!))
+        waitForTheCardForm()
+        composeRule.onNodeWithText("My Gym").assertExists() // the form is that store's
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("My Cards")
+        assertThat(runBlocking { stores.getAll().first() }).isEqualTo(before)
+    }
+
+    @Test
     fun aCardLinkReachingTheOpenLoyScan_keepsItsForm_andOpensInALoyScanOfItsOwn() { // #25, as #83
         val link = CardLink.of(aLoyaltyCard(store = aStore(name = "Test Store"), number = "1234"))!!
         scenario = ActivityScenario.launch(openPass())

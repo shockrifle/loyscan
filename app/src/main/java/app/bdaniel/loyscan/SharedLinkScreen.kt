@@ -19,7 +19,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import app.bdaniel.loyscan.ui.theme.Spacing
 
 /**
- * A shared card's link opened in LoyScan (#25): while its store is found or made it says so, then the card form opens
+ * A shared card's link opened in LoyScan (#25): while its store is looked for it says so, then the card form opens
  * in its place, pre-filled. A link LoyScan can't add says why, with Back only. In the frame of a shared file.
  */
 @Composable
@@ -57,5 +57,4 @@ internal val SharedLinkState.Problem.text: Int
     get() = when (this) {
         SharedLinkState.Problem.NOT_A_CARD -> R.string.shared_link_not_a_card
         SharedLinkState.Problem.NEWER -> R.string.shared_link_newer
-        SharedLinkState.Problem.FAILED -> R.string.shared_link_failed
     }

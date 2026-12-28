@@ -301,6 +301,11 @@ data class CardForm(
     /** A new card's opening number, typed, and its type: a shared card's (#25). A shared scan is [scannedContent]. */
     val sharedNumber: String? = null,
     val sharedFormat: BarcodeFormat? = null,
+    /**
+     * A shared card's store this phone lacks ([app.bdaniel.loyscan.data.share.SharedStore.toRoute]), made under
+     * [storeId] when the card is saved, not before (#349); `null` for a store that is here.
+     */
+    val sharedStore: String? = null,
 )
 
 @Immutable
