@@ -2,6 +2,7 @@ package app.bdaniel.loyscan.data.repository
 
 import app.bdaniel.loyscan.domain.CardUsage
 import app.bdaniel.loyscan.domain.LoyaltyCard
+import app.bdaniel.loyscan.domain.Store
 import kotlinx.coroutines.flow.Flow
 
 /** Cards with their store, as domain models. ViewModels depend on this; tests swap in a fake. */
@@ -33,15 +34,18 @@ interface LoyaltyCardRepository {
     /** Puts back each card's usage, e.g. what [resetUsages] returned, in one write. A card gone since is skipped. */
     suspend fun restoreUsages(usages: Map<String, CardUsage>)
 
-    /** Saves a new card. Its store must already exist. */
-    suspend fun add(card: LoyaltyCard)
+    /**
+     * Saves a new card. Its store must already exist, or be [newStore] (#349: a shared card's), which is saved with the
+     * card in one write, both or neither. A store that already has [newStore]'s id is kept as it is.
+     */
+    suspend fun add(card: LoyaltyCard, newStore: Store? = null)
 
     /**
      * Saves an edit of an existing card (#8): its store, label, number, scanned format, note (#9), photos (#10) and
      * `updatedAt`. Its creation time and uses stay as stored. A photo the edit replaces or removes is deleted. Does
-     * nothing for an unknown id.
+     * nothing for an unknown id, but [newStore] is saved first, as [add] does.
      */
-    suspend fun update(card: LoyaltyCard)
+    suspend fun update(card: LoyaltyCard, newStore: Store? = null)
 
     /** Deletes the card and its photos (#10). Does nothing for an unknown id. */
     suspend fun delete(id: String)

@@ -8,6 +8,7 @@ import app.bdaniel.loyscan.data.mapper.toEntity
 import app.bdaniel.loyscan.data.photos.CardPhotos
 import app.bdaniel.loyscan.domain.CardUsage
 import app.bdaniel.loyscan.domain.LoyaltyCard
+import app.bdaniel.loyscan.domain.Store
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
@@ -39,10 +40,11 @@ class RoomLoyaltyCardRepository @Inject constructor(
     override suspend fun restoreUsages(usages: Map<String, CardUsage>) =
         loyaltyCardDao.setUsages(usages.mapValues { (_, usage) -> CardUsageRow(usage.useCount, usage.lastUsedAt) })
 
-    override suspend fun add(card: LoyaltyCard) = loyaltyCardDao.insert(card.toEntity())
+    override suspend fun add(card: LoyaltyCard, newStore: Store?) = loyaltyCardDao.insertWithStore(card.toEntity(), newStore?.toEntity())
 
     // A photo's file goes once its row no longer names it: a failed write leaves the card's photos as they were.
-    override suspend fun update(card: LoyaltyCard) = photos.delete(loyaltyCardDao.updateReturningDroppedPhotos(card.toEdit()))
+    override suspend fun update(card: LoyaltyCard, newStore: Store?) =
+        photos.delete(loyaltyCardDao.updateReturningDroppedPhotos(card.toEdit(), newStore?.toEntity()))
 
     override suspend fun delete(id: String) = deleteAll(setOf(id))
 

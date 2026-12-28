@@ -3,6 +3,7 @@ package app.bdaniel.loyscan.testing
 import app.bdaniel.loyscan.data.repository.LoyaltyCardRepository
 import app.bdaniel.loyscan.domain.CardUsage
 import app.bdaniel.loyscan.domain.LoyaltyCard
+import app.bdaniel.loyscan.domain.Store
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,12 +14,14 @@ import java.time.Instant
 
 /**
  * In-memory [LoyaltyCardRepository]. Set [cards] to drive what observers see. With [photos], [update] deletes the photos
- * the edit drops from it, as the Room repository does (#141); without, photo files are left alone.
+ * the edit drops from it, as the Room repository does (#141); without, photo files are left alone. With [stores], a new
+ * store given to [add] or [update] is saved there with the card, both or neither, unless its id is taken (#349).
  */
 class FakeLoyaltyCardRepository(
     cards: List<LoyaltyCard> = emptyList(),
     private val now: Instant = SOME_INSTANT,
     private val photos: FakeCardPhotos? = null,
+    private val stores: FakeStoreRepository? = null,
 ) : LoyaltyCardRepository {
 
     val cards = MutableStateFlow(cards)
@@ -123,9 +126,16 @@ class FakeLoyaltyCardRepository(
         cards.value = cards.value.map { card -> usages[card.id]?.let { card.copy(useCount = it.useCount, lastUsedAt = it.lastUsedAt) } ?: card }
     }
 
-    override suspend fun add(card: LoyaltyCard) {
+    private fun saveIfMissing(newStore: Store?) {
+        if (newStore == null) return
+        val saved = checkNotNull(stores) { "Give the fake a FakeStoreRepository to save a new store into" }.stores
+        if (saved.value.none { it.id == newStore.id }) saved.value += newStore
+    }
+
+    override suspend fun add(card: LoyaltyCard, newStore: Store?) {
         addGate?.await()
         addFailure?.let { throw it }
+        saveIfMissing(newStore)
         cards.value += card
     }
 
@@ -133,9 +143,10 @@ class FakeLoyaltyCardRepository(
      * Like the Room repository: only the store, label, number, scanned format, barcode format (#187), note, photos and `updatedAt` change, and
      * a photo the edit replaces or removes is deleted from [photos].
      */
-    override suspend fun update(card: LoyaltyCard) {
+    override suspend fun update(card: LoyaltyCard, newStore: Store?) {
         updateGate?.await()
         updateFailure?.let { throw it }
+        saveIfMissing(newStore)
         val stored = cards.value.firstOrNull { it.id == card.id }
         if (stored != null) {
             val kept = setOf(card.frontPhotoPath, card.backPhotoPath)
