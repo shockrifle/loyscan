@@ -145,7 +145,8 @@ outputs ([[tdd]] → the layer table).
   `PictureReader` for one injected `FakePictureReader`. An activity started by an intent (a share, #77) is launched
   with `ActivityScenario.launch(intent)` under `createEmptyComposeRule()` (`ShareToLoyScanTest`). A Wallet pass there
   is read by the real `ContentPassReader` from a zip the test builds (`aPassFile`) and serves through the content
-  resolver; that stream is served once, so a second read would show "not a pass" (#22).
+  resolver; that stream is served once, so a second read would show "not a pass" (#22). Whether a share's task is in
+  Recents (#85) is read from Robolectric's `ShadowAppTask`, on tasks the test registers (`testing/AppTasks.kt`).
 - **Language.** Screen tests run in English, Robolectric's default locale, and assert English literals. A screen's
   Hungarian is checked by one test at `@Config(qualifiers = "+hu")` that collects every text it shows (`ShownTexts`) and
   fails on any that isn't the fixture's data or a `values-hu` value; `StringResourcesTest` checks `values-hu` covers

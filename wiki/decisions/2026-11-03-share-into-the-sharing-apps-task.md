@@ -57,7 +57,8 @@ half-filled card form was open in LoyScan's own task during each share.
   senders gave the same flags, so they most likely come from the system sharesheet, not from the senders
   *(inferred; not checked in the platform source)*.
 - Back from the card list in a share's task closes that task and returns to the sharing app (Google Photos), as the
-  Why above wanted. A share task left open stays in Recents, so several LoyScan tasks can be listed at once.
+  Why above wanted. A share task left open stays in Recents, so several LoyScan tasks can be listed at once
+  (until #85: [[2026-12-28-share-task-listed-while-unfinished]]).
 - `adb shell am start` with LoyScan's launcher intent (`MAIN`/`LAUNCHER`, `NEW_TASK | RESET_TASK_IF_NEEDED`) brought
   the most recently used LoyScan task forward, which after a share was the share's task, not the one with the form.
 - **Real launcher tap (#86, 2026-11-05, same ASUS phone, Android 15).** With a half-filled card form in LoyScan's own

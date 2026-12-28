@@ -1,6 +1,7 @@
 package app.bdaniel.loyscan
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -51,6 +52,7 @@ import app.bdaniel.loyscan.testing.WAIT_TIMEOUT_MS
 import app.bdaniel.loyscan.data.repository.LoyaltyCardRepository
 import app.bdaniel.loyscan.testing.aLoyaltyCardEntity
 import app.bdaniel.loyscan.testing.aStoreEntity
+import app.bdaniel.loyscan.testing.anAppTask
 import app.bdaniel.loyscan.testing.cardId
 import app.bdaniel.loyscan.testing.pickStore
 import app.bdaniel.loyscan.testing.writeOnePixelPng
@@ -119,6 +121,23 @@ class AppNavigationTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("My Cards").assertIsDisplayed()
         composeRule.onNodeWithText("0042").assertDoesNotExist()
+    }
+
+    @Test
+    fun loyScansOwnTask_staysInRecents_onTheListAndOnACard() { // #85: only a share's task leaves them
+        val task = anAppTask(id = 0) // as Robolectric numbers the activity's
+        shadowOf(composeRule.activity.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(task))
+        waitForText("Gold card")
+        composeRule.onNodeWithText("Gold card").performClick()
+        waitForText("0042")
+        composeRule.waitForIdle()
+        assertThat(shadowOf(task).isExcludedFromRecents).isFalse()
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        waitForText("Gold card")
+        composeRule.waitForIdle()
+        assertThat(shadowOf(task).isExcludedFromRecents).isFalse()
     }
 
     @Test

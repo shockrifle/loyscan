@@ -33,7 +33,8 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
   logo" alias of it) and `ACTION_VIEW` and `ACTION_SEND` for `application/vnd.apple.pkpass` and `application/vnd.apple.pkpasses` (a Wallet pass or a bundle of them, not on the
   alias; [[wallet-pass-import]], #22), with no task affinity and `documentLaunchMode="always"`, so every share runs in a task the
   launcher and the widget never reach ([[add-card]], [[2026-11-03-share-in-standard-launch-mode]],
-  [[2026-11-25-launcher-stacked-on-a-share-task]], #77, #83, #189).
+  [[2026-11-25-launcher-stacked-on-a-share-task]], #77, #83, #189). `ShareActivity` takes its task out of Recents while
+  nothing in it is unfinished ([[2026-12-28-share-task-listed-while-unfinished]], #85).
 - A non-exported `.shortcuts.OpenCardShortcutActivity`, with no task affinity, no history, out of recents and
   `Theme.NoDisplay`, is where a launcher shortcut lands: it hands the card on to `MainActivity` as a widget tap does
   ([[launcher-shortcuts]], #23).

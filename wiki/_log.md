@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-28 · A share's task is in Recents only while its flow is unfinished; new decision, the "stays in Recents" consequence amended · [[2026-12-28-share-task-listed-while-unfinished]], [[2026-11-03-share-in-standard-launch-mode]], [[2026-11-03-share-into-the-sharing-apps-task]], [[decisions/_index]], [[index]], [[add-card]], [[android-app]], [[architecture]], [[tdd]] · #85
 - 2026-12-28 · A shared card's link saves nothing when opened: a store this phone lacks is made with the card on Save; decision amended (6a → 6c) · [[share-card]], [[add-card]], [[2026-12-24-shared-card-link]], [[tdd]] · #349
 - 2026-12-28 · A card can be saved with a new store in one write, both or neither; the card fake does the same · [[architecture]], [[tdd]] · #349
 - 2026-12-24 · Review of #25 slice 2: the QR dialog's code fits the height the warning leaves, so landscape shows the warning · [[card-detail]] · #25

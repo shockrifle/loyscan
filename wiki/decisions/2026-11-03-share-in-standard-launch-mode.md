@@ -70,7 +70,8 @@ LoyScan activity on LoyScan's own task, and Back from its flow returns to the fo
   (`Intent.migrateExtraStreamToClipData`), whatever flags are set. The first version crashed on such a share and took
   the form with it (seen on a device with the adb share). Now the `SecurityException` is caught and logged, and that
   share is dropped with nothing shown. Only a sender that asks for `SINGLE_TOP` and grants nothing hits this.
-- A share task still stays in Recents until it is closed with Back, so several LoyScan tasks can be listed at once
-  (one per chooser share, as before).
+- A share task stayed in Recents until it was closed with Back, so several LoyScan tasks could be listed at once
+  (one per chooser share). *(Amended 2026-12-28, #85: it is listed only while its flow is unfinished,
+  [[2026-12-28-share-task-listed-while-unfinished]].)*
 - The device-check details (flags per sender, the task each share landed in) stay on
   [[2026-11-03-share-into-the-sharing-apps-task]] → Device check.

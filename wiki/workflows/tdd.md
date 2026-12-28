@@ -203,6 +203,9 @@ Shared helpers are in `testing/`:
   that changes something. As Android's: a new dynamic set updates a pinned shortcut of the same card, a disabled one
   leaves the dynamic set and setting or updating it throws until enabled. `refusing` makes a publish return `false` (the
   rate limit), `failure` makes every call throw, `maxCount` is the launcher's limit.
+- **`anAppTask(id)`** (`testing/AppTasks.kt`, #85): one of the app's tasks for `ShadowActivityManager.setAppTasks`, which
+  Robolectric leaves empty; every activity has task id 0 there. `shadowOf(task).isExcludedFromRecents` says whether the
+  app took it out of Recents. A new one is in Recents, so a test that expects that takes it out first, or it can't fail.
 - **`RecordingShortcutManager`** (`testing/RecordingShortcutManager.kt`): Robolectric's `ShortcutManager` that also lists
   the shortcuts disabled, each with its message (`disabled`), and enabled (`enabled`), since Robolectric marks neither on
   the shortcut (#23). Static, so a test clears it in `@Before` (`resetRecording()`).

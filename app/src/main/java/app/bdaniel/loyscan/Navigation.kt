@@ -538,6 +538,14 @@ fun NavController.sharedLogoDirections(shared: NavBackStackEntry) = SharedLogoDi
 
 
 /**
+ * Whether this screen is part of something the user hasn't finished, so a share's task stays in recents (#85): every
+ * screen but the card list and a card. Settings counts, as an import may be running there, and so does About above it.
+ */
+fun NavBackStackEntry.holdsAnUnfinishedFlow(): Boolean =
+    !destination.hasRoute<CardList>() && !destination.hasRoute<Detail>()
+
+
+/**
  * Navigates only while [entry] is the current screen. Every direction goes through it. A screen still runs its effects
  * and takes taps while it animates out after Back, or until the next screen covers it, so a write that ends, a scan
  * decoded late or a second tap would otherwise navigate from wherever the first navigation went (#64, #65, #66, #68,
