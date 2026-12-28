@@ -742,6 +742,18 @@ class ShareToLoyScanTest {
         }
     }
 
+    @Test
+    fun aStoresLogoScreen_openedFromASharesPicker_isInRecents() { // #85 review: the card's flow is still beneath it
+        pictureReader.result = PictureScan.Found(EAN_13_SCAN)
+        scenario = ActivityScenario.launch(share())
+        waitForText("Choose store")
+
+        recentsAfter(listed = true) {
+            composeRule.onNodeWithContentDescription("Logo of Test Store").performClick()
+            waitForText("Choose image")
+        }
+    }
+
     /** Shares a picture and saves its card: the card's screen, just added, is open. */
     private fun saveASharedPicturesCard() {
         pictureReader.result = PictureScan.Found(EAN_13_SCAN)

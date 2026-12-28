@@ -72,7 +72,7 @@ data class StoreLogoState(
     val keepsUndoCopy: Boolean = false,
     /**
      * Something here is neither saved nor given up (#85): the route's picture waits for its crop, the crop or the Remove
-     * background panel is open, work is running, or the last picture or save failed. A share's task is in recents while so.
+     * background panel is open, work is running, or the last picture or save failed, the logo's style included. A share's task is in recents while so.
      */
     val unfinished: Boolean = true,
 ) {
@@ -174,7 +174,8 @@ class StoreLogoViewModel @Inject constructor(
             backgroundCut = background.preview,
             canUndoBackground = background.canUndo,
             keepsUndoCopy = background.keepsCopy,
-            unfinished = cropping != null || background.preview != null || progress.working || progress.failed,
+            unfinished = cropping != null || background.preview != null || progress.working || progress.failed ||
+                progress.styleFailed,
         )
     }.combine(routePictureWaiting) { state, waiting -> state.copy(unfinished = state.unfinished || waiting) }.stateIn(viewModelScope, SharingStarted.Eagerly, StoreLogoState())
 
