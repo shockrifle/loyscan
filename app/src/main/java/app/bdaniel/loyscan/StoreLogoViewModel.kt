@@ -70,6 +70,11 @@ data class StoreLogoState(
     val canUndoBackground: Boolean = false,
     /** A copy of the logo is kept for Undo (#252), even when Undo isn't offered (the store gone): leaving deletes it. */
     val keepsUndoCopy: Boolean = false,
+    /**
+     * Something here is neither saved nor given up (#85): the route's picture waits for its crop, the crop or the Remove
+     * background panel is open, work is running, or the last picture or save failed. A share's task is in recents while so.
+     */
+    val unfinished: Boolean = true,
 ) {
     val canChange: Boolean get() = ready && !working && cropping == null && backgroundCut == null
 }
@@ -151,6 +156,9 @@ class StoreLogoViewModel @Inject constructor(
     @Volatile
     private var gone = false
 
+    /** The route's picture hasn't reached its crop yet, nor turned out to have none ([openCropOnce], #85). */
+    private val routePictureWaiting = MutableStateFlow(route.picture != null && savedStateHandle.get<Boolean>(ROUTE_PICTURE_TAKEN) != true)
+
     val state: StateFlow<StoreLogoState> = combine(found, cardPhotos, cropping, progress, background) { found, cardPhotos, cropping, progress, background ->
         StoreLogoState(
             store = (found as? Found.Store)?.store,
@@ -166,8 +174,9 @@ class StoreLogoViewModel @Inject constructor(
             backgroundCut = background.preview,
             canUndoBackground = background.canUndo,
             keepsUndoCopy = background.keepsCopy,
+            unfinished = cropping != null || background.preview != null || progress.working || progress.failed,
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, StoreLogoState())
+    }.combine(routePictureWaiting) { state, waiting -> state.copy(unfinished = state.unfinished || waiting) }.stateIn(viewModelScope, SharingStarted.Eagerly, StoreLogoState())
 
     init {
         route.picture?.let(::openCropOnce)
@@ -190,6 +199,7 @@ class StoreLogoViewModel @Inject constructor(
                 savedStateHandle.get<String>(CROP_LOGO) != null -> photos.discard(listOf(picture))
                 else -> savedStateHandle[CROP_LOGO] = picture
             }
+            routePictureWaiting.value = false
         }
     }
 

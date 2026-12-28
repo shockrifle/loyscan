@@ -420,6 +420,75 @@ class StoreLogoViewModelTest {
     }
 
     @Test
+    fun aPictureInTheRoute_isUnfinished_beforeAndInTheCrop_andNotOnceSaved() = runTest { // #85
+        photos.stored += "shared"
+        val checking = CompletableDeferred<Unit>().also { photos.existsGate = it }
+        val saving = CompletableDeferred<Unit>().also { stores.setLogoGate = it }
+        val viewModel = viewModel(SavedStateHandle(route = StoreLogo("shop", picture = "shared")))
+        assertThat(viewModel.state.value.cropping).isNull()
+        assertThat(viewModel.state.value.unfinished).isTrue()
+
+        checking.complete(Unit)
+        assertThat(viewModel.state.value.cropping).isEqualTo("shared")
+        assertThat(viewModel.state.value.unfinished).isTrue()
+
+        viewModel.confirmCrop(square)
+        assertThat(viewModel.state.value.cropping).isNull()
+        assertThat(viewModel.state.value.unfinished).isTrue() // still saving
+
+        saving.complete(Unit)
+        assertThat(viewModel.state.value.unfinished).isFalse()
+    }
+
+    @Test
+    fun aPictureInTheRoute_cancelled_isFinished_untilAnotherIsPicked() = runTest { // #85
+        photos.stored += "shared"
+        val viewModel = viewModel(SavedStateHandle(route = StoreLogo("shop", picture = "shared")))
+
+        viewModel.cancelCrop()
+        assertThat(viewModel.state.value.unfinished).isFalse()
+
+        viewModel.onPicked(picked)
+        assertThat(viewModel.state.value.unfinished).isTrue()
+    }
+
+    @Test
+    fun aPictureInTheRoute_whoseLogoCouldNotBeSaved_isUnfinished() = runTest { // #85: neither saved nor cancelled
+        photos.stored += "shared"
+        stores.setLogoFailure = IllegalStateException("disk full")
+        val viewModel = viewModel(SavedStateHandle(route = StoreLogo("shop", picture = "shared")))
+
+        viewModel.confirmCrop(square)
+
+        assertThat(viewModel.state.value.failed).isTrue()
+        assertThat(viewModel.state.value.unfinished).isTrue()
+    }
+
+    @Test
+    fun aPictureInTheRoute_withNothingToCrop_isFinished() = runTest { // #85: the store gone, or the file swept
+        photos.stored += "shared"
+
+        val gone = viewModel(SavedStateHandle(route = StoreLogo("gone", picture = "shared")))
+        val swept = viewModel(SavedStateHandle(route = StoreLogo("shop", picture = "swept")))
+
+        assertThat(gone.state.value.unfinished).isFalse()
+        assertThat(swept.state.value.unfinished).isFalse()
+    }
+
+    @Test
+    fun theRemoveBackgroundPanel_isUnfinished_untilItIsClosed() = runTest { // #85
+        val viewModel = viewModelWithALogo(color = "#336699")
+        assertThat(viewModel.state.value.unfinished).isFalse()
+
+        viewModel.openRemoveBackground()
+        assertThat(viewModel.state.value.backgroundCut).isNotNull()
+        assertThat(viewModel.state.value.unfinished).isTrue()
+
+        viewModel.cancelRemoveBackground()
+        assertThat(viewModel.state.value.unfinished).isFalse()
+    }
+
+    @Test
     fun choosingSingleColour_onADarkBrandColour_drawsTheLogoWhite() = runTest { // #240: whichever contrasts more
         val viewModel = viewModelWithALogo(color = "#336699")
 
