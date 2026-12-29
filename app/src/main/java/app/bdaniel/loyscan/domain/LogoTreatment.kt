@@ -17,7 +17,8 @@ enum class LogoStyle {
 
 /**
  * How a store's logo is drawn (#240): its [style] in [tint] (`#RRGGBB`), `null` style being As is; [outline] is drawn
- * around it with any style. Setting a new logo, or removing it, resets it to [AS_IS].
+ * around it with any style. A new logo starts with the one the contrast check chooses, [AS_IS] unless it would blend in;
+ * removing the logo resets it to [AS_IS].
  */
 data class LogoTreatment(
     val style: LogoStyle? = null,

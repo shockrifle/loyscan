@@ -126,7 +126,7 @@ data class PhotoCapture(val name: String, val uri: Uri)
 /**
  * [card] without the photos whose files are missing, e.g. a file deleted or otherwise lost while the row still names it
  * (#87). Shown as no photo; a saved edit then clears the name. Its store's logo goes the same way when its file is
- * missing (#151): the name on the brand colour shows instead.
+ * missing (#151): the initials on the brand colour show instead.
  */
 suspend fun CardPhotos.withoutMissing(card: LoyaltyCard): LoyaltyCard = withoutMissing(listOf(card)).single()
 
@@ -250,11 +250,6 @@ class FileCardPhotos(
         return encodeStaged(staged) { source, file -> encodeSquareLogo(source, file) }
     }
 
-    /**
-     * Next to the photos, so the sweep catches one a killed process leaves. A `.jpg`, so the camera app is offered an
-     * `image/jpeg` target. Creates the directory on the caller's thread: the camera app's write needs it, and the Uri
-     * is needed at once to start the camera.
-     */
     override suspend fun logoPixels(name: String): IntArray? = withContext(ioDispatcher) {
         try {
             decodeLogoPixels(file(name))
@@ -299,6 +294,11 @@ class FileCardPhotos(
         }
     }
 
+    /**
+     * Next to the photos, so the sweep catches one a killed process leaves. A `.jpg`, so the camera app is offered an
+     * `image/jpeg` target. Creates the directory on the caller's thread: the camera app's write needs it, and the Uri
+     * is needed at once to start the camera.
+     */
     override fun newCapture(): PhotoCapture {
         val name = "${UUID.randomUUID()}.jpg"
         directory.mkdirs()

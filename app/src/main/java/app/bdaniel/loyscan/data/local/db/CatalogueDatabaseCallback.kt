@@ -39,7 +39,7 @@ class CatalogueDatabaseCallback(
                 db.endTransaction()
             }
         } catch (e: Exception) {
-            // A broken shipped catalogue is a build error (CatalogueDatabaseCallbackTest loads the real asset).
+            // A broken shipped catalogue is a build error (ShippedCatalogueTest loads the real asset).
             Timber.e(e, "Loading the store catalogue failed")
             throw e
         }

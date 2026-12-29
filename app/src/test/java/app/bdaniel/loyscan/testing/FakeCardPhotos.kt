@@ -10,7 +10,7 @@ import app.bdaniel.loyscan.data.photos.PhotoCrop
 import kotlinx.coroutines.CompletableDeferred
 
 /**
- * In-memory [CardPhotos]: [stored] holds the names of the photos that exist. Imports are named `photo-1`, `photo-2`…,
+ * In-memory [CardPhotos]: [stored] holds the names of the photos that exist. Cropped photos are named `photo-1`, `photo-2`…,
  * captures `capture-1`, `capture-2`… (stored too: the file exists for the camera app to write).
  */
 class FakeCardPhotos(vararg stored: String) : CardPhotos {

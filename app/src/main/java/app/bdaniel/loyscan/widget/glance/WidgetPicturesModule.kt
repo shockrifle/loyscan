@@ -13,8 +13,8 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /**
- * The widget's logos (#181), one for the app, so a logo is decoded once however often the widget redraws. Only the
- * widget asks for it, on a real home screen, so it sits with the Glance glue.
+ * The widget's pictures, store logos (#181) and front photos, one for the app, so a picture is decoded once however often
+ * the widget redraws. Only the widget asks for it, on a real home screen, so it sits with the Glance glue.
  */
 @Module
 @InstallIn(SingletonComponent::class)

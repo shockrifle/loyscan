@@ -282,7 +282,7 @@ class StoreLogoViewModel @Inject constructor(
         photos.discard(listOf(staged))
     }
 
-    /** Removes the store's logo, which brings back the name on the brand colour; the repository deletes its file. */
+    /** Removes the store's logo, which brings back the initials on the brand colour; the repository deletes its file. */
     fun removeLogo() {
         if (!canChange() || (found.value as? Found.Store)?.store?.logo == null) return
         progress.value = Progress(working = true)

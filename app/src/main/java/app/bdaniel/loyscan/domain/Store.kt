@@ -14,7 +14,7 @@ data class Store(
     val color: String,
     /**
      * The user's own logo for the store (#151): a file name in the card photos' private storage, never a URL (the app
-     * ships no logos). `null` shows the name on the brand colour.
+     * ships no logos). `null` shows the store's [initials] on the brand colour.
      */
     val logo: String?,
     /** Other names the store is searched by. */
