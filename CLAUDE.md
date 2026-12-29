@@ -31,6 +31,8 @@ type-safe route/Directions). Use it as the template. Each layer there starts wit
 
 ## Project quick facts
 
+- What is specific to one machine (install paths, emulator, phone, shell tools) lives in the git-ignored `CLAUDE.local.md`, not
+  here or in the wiki: `wiki/CLAUDE.md`, "Machine-neutral".
 - Single-module Android app (`:app`), Kotlin 2.4 + Jetpack Compose (Material 3), Hilt + Room via KSP,
   Navigation Compose with `@Serializable` routes, Coil 2 for images, Timber for logging.
 - Build: `./gradlew assembleDebug` · install: `./gradlew installDebug`. Versions live in `gradle/libs.versions.toml`.

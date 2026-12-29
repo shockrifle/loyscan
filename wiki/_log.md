@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-29 · New rule: docs are machine-neutral, one machine's details go in the git-ignored `CLAUDE.local.md`; `GitIgnoreTest` counts only `.gitignore` rules · [[CLAUDE]], [[tdd]] · #352
 - 2026-12-28 · Review of #85: a logo style that couldn't be saved keeps a share in Recents; "Find a logo online" after a finished share recorded · [[2026-12-28-share-task-listed-while-unfinished]] · #85
 - 2026-12-28 · A store logo share leaves Recents once its crop is saved or cancelled; the device check of the whole rule · [[2026-12-28-share-task-listed-while-unfinished]], [[store-logo]] · #85
 - 2026-12-28 · A share's task is in Recents only while its flow is unfinished; new decision, the "stays in Recents" consequence amended · [[2026-12-28-share-task-listed-while-unfinished]], [[2026-11-03-share-in-standard-launch-mode]], [[2026-11-03-share-into-the-sharing-apps-task]], [[decisions/_index]], [[index]], [[add-card]], [[android-app]], [[architecture]], [[tdd]] · #85
