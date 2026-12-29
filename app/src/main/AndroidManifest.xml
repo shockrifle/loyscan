@@ -59,9 +59,11 @@
              affinity: the launcher and a widget tap (MainActivity's own) never reach a share left open, so they neither
              stack on its flow nor replace it. Every share is a task of its own, whatever flags its sender sets, so it never
              stacks on another share's flow either (#189). Standard launch mode, so a share never replaces an open screen
-             (#83). -->
+             (#83). Closing a share takes its task out of recents: closed on the app lock's screen, it stayed there, empty
+             (#354). -->
         <activity
             android:name=".ShareActivity"
+            android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:exported="true"
             android:label="${appLabel}"

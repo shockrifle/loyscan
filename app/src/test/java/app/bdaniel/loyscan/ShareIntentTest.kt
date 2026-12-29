@@ -107,6 +107,17 @@ class ShareIntentTest {
     }
 
     @Test
+    fun aClosedShare_leavesNoEntryInRecents_whicheverTargetItCameThrough() { // #354
+        // Seen on a device: closed on the app lock's screen, a share left an empty task in recents.
+        for (target in listOf(ShareActivity::class.java.name, SHARE_AS_STORE_LOGO)) {
+            val share = packageManager.getActivityInfo(ComponentName(context, target), 0)
+
+            assertWithMessage(target).that(share.flags and ActivityInfo.FLAG_AUTO_REMOVE_FROM_RECENTS)
+                .isEqualTo(ActivityInfo.FLAG_AUTO_REMOVE_FROM_RECENTS)
+        }
+    }
+
+    @Test
     fun setAsStoreLogo_isAnAliasOfTheShareActivity() { // #151, #189: a logo share runs in a share task too
         val alias = packageManager.getActivityInfo(ComponentName(context, SHARE_AS_STORE_LOGO), 0)
 

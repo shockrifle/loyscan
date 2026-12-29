@@ -1,6 +1,6 @@
 # A share's task is in Recents only while its flow is unfinished
 
-**Status:** Active · **Date:** 2026-12-28 · **Commits:** see `git log --grep "#85"` · Amends
+**Status:** Active · **Date:** 2026-12-28 · **Commits:** see `git log --grep "#85"` and `--grep "#354"` · Amends
 [[2026-11-03-share-in-standard-launch-mode]] (Consequences)
 
 A share runs in a LoyScan task of its own ([[2026-11-25-launcher-stacked-on-a-share-task]], #189). That task is listed in
@@ -46,6 +46,9 @@ counts as unfinished, because that flow is still beneath it.
 `app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`) acts on it, with `ActivityManager.AppTask.setExcludeFromRecents` on
 its own task.
 
+A share that is closed leaves Recents whatever screen it was closed on: `android:autoRemoveFromRecents="true"` on
+`ShareActivity` (#354, 2026-12-29).
+
 ## Why
 
 A finished share has nothing to return to that LoyScan's own task doesn't show too. A half-filled form does, and Recents
@@ -57,17 +60,17 @@ death or a second flow all end on a screen that gives the answer.
 - **Android still shows an excluded task while it is the one in front.** Recents opened straight from the saved card
   shows it; after Home, or after switching to another app, it is gone. Accepted by the product owner on 2026-12-28 (Device
   check).
-- Being left out matters after the share is closed too. On the emulator, once Back had finished a share's activity, Android
-  still kept its task, empty (`Activities=[]`, `autoRemoveRecents=false` in `dumpsys activity recents`), left out of Recents
-  only by the flag. Back leaves through the card list, which sets it. A share closed on the app lock's screen never reaches
-  the list, so its entry may stay *(inferred; not checked,
-  [#354](https://github.com/shockrifle/loyscan/issues/354))*.
+- **A closed share needs the manifest attribute as well as the rule.** Without it Android keeps a closed share's task in its
+  list, empty (`Activities=[]`, `autoRemoveRecents=false` in `dumpsys activity recents`), and only the card list's flag hid
+  it. A share closed on the app lock's screen never reaches the list, so its entry stayed, and tapping it opened the card
+  list without the picture (#354, Device check).
 - A saved card in a share's task can't be returned to through Recents. It is in LoyScan's own list.
 - After a finished logo share, "Choose image" and "Find a logo online" open the system picker and the browser while the task
   is still out of Recents. It is listed again once a picture is picked. Back from the browser returns to the logo screen
   (seen with Chrome on 2026-11-25, [[2026-11-25-launcher-stacked-on-a-share-task]]), but Recents doesn't: a user who opened Recents there gets to the store's logo screen from LoyScan's own task, or shares the
   picture they found.
-- While the app lock is shown the app isn't composed, so the task keeps its last state: listed, for a new share.
+- While the app lock is shown the app isn't composed, so the task keeps its last state: listed, for a new share. Left there with
+  Home, it can be returned to; closed there, it is gone.
 - A save that ends after the user left the app opens the card only when they return, so the task stays listed until then.
 - Tests: `ShareToLoyScanTest.anUnfinishedShare_isInRecents_onEveryScreenOfItsFlow`,
   `ShareToLoyScanTest.savingASharedPicturesCard_takesTheShareOutOfRecents_andBackTwiceLeavesIt`,
@@ -75,8 +78,9 @@ death or a second flow all end on a screen that gives the answer.
   `ShareToLoyScanTest.aStoreLogoShare_isInRecents_untilItsCropIsSaved`,
   `ShareToLoyScanTest.aStoresLogoScreen_openedFromASharesPicker_isInRecents`,
   `StoreLogoViewModelTest.aPictureInTheRoute_isUnfinished_beforeAndInTheCrop_andNotOnceSaved`,
-  `AppNavigationTest.loyScansOwnTask_staysInRecents_onTheListAndOnACard`. What Recents shows is a device check: Robolectric
-  keeps the flag, not the list.
+  `AppNavigationTest.loyScansOwnTask_staysInRecents_onTheListAndOnACard`,
+  `ShareIntentTest.aClosedShare_leavesNoEntryInRecents_whicheverTargetItCameThrough` (the attribute). What Recents
+  shows is a device check: Robolectric keeps the flag, not the list.
 
 ## Device check
 
@@ -91,5 +95,16 @@ screen itself, and the task's `FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS` in `adb shell
 | "Add another", then Back to the card | listed, then left out |
 | Back twice from the saved card | the card list, then Google Photos |
 | "Set as store logo": store question, crop, Crop | listed, listed, then left out; Back twice returned to Google Photos |
+
+**With the app lock on** (#354): 2026-12-29, the same kind of emulator, launcher and build, with a PIN. The first Back on the
+lock screen cancels the prompt, the second closes the share.
+
+| Step | Shared with | Before the fix | With it |
+|---|---|---|---|
+| Picture, closed with Back on the lock screen | adb | stays, empty; tapping it and unlocking opens the card list, no picture | gone |
+| The same, and "Set as store logo" | Photos' share sheet | not run | gone; Back returned to Photos |
+| Left with Home on the lock screen, tapped in Recents | Photos' share sheet | listed (shared with adb; not tapped) | listed; unlocking opened the share's flow |
+| New-store form half filled, Home, process killed | adb | not run | listed; tapping it returned to the form, the typed name kept |
+| Card saved, Back twice | Photos' share sheet | the table above | the card list, then Photos; no entry |
 
 Not checked: other launchers, a real phone, or Android versions before 16.
