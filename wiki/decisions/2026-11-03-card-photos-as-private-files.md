@@ -52,7 +52,8 @@ by deleting its custom store, where `ON DELETE CASCADE` deletes the rows in SQLi
   `deleteAll(setOf(id))`, so a card has one delete path.
 - **A sweep catches what the rest misses:** `CardPhotoSweepCallback` runs on every database open and deletes photo
   files no card names that were last written over a day ago. A save drops a picked name whose file is gone
-  (`CardPhotos.exists`), so a form restored after more than a day doesn't name a swept file.
+  (`CardPhotos.exists`), so a form restored after more than a day doesn't name a swept file. (Updated 2026-12-29: the
+  sweep also keeps a file a store names as its logo, since #151, [[2026-11-13-user-supplied-store-logos]].)
 - An edit (`LoyaltyCardEdit`) now writes the photo columns. Before #10 it left them alone ([[edit-card]]).
 
 ## Why

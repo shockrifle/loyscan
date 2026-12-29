@@ -36,8 +36,10 @@ never the answer to copy.
 
 - **`id`:** the country code, then a slug of lowercase letters, digits and single hyphens. **It never changes once
   shipped**, because cards reference it. A new country's card from the same chain is a new entry (`sk-…`).
-- **`cardNumberRule`:** optional. Leave it `null` when the barcode is just the typed number. The **core** is the
-  number as printed on the card. Write the rule so that typing what is printed produces the barcode. Field meanings
+- **`cardNumberRule`:** optional, but give one whenever a rule can express the number, also when the barcode is just the
+  typed number: without a rule a typed number's length, start and check digit aren't checked, and the store is never
+  suggested for a scan. Leave it `null` only when no rule fits (`hu-ofotert`). The **core** is the number as printed on
+  the card. Write the rule so that typing what is printed produces the barcode. Field meanings
   and the format checks are in [[2026-10-09-card-number-rule-engine]]. For a fixed-length number, set
   `minLength == maxLength`. If the printed number has fixed leading digits that are part of the core (e.g. a full
   EAN-13 starting `999`), list them in `coreStartsWith` once confirmed, so other stores' cards don't match the rule.
@@ -58,5 +60,6 @@ never the answer to copy.
 ## Changing an existing entry
 
 Edit it in place. On the next app start every installed copy rewrites that store's row, and typed cards of that
-store get the new barcode ([[store-catalogue]]). Don't rename the id. To retire a store, remove its entry: existing
+store get the new barcode ([[store-catalogue]]), unless the rule's `format` changed: a saved card keeps its type, so the
+rule stops applying to it and its number is drawn as typed ([[2026-11-20-barcode-type-per-card]]). Don't rename the id. To retire a store, remove its entry: existing
 rows and their cards stay.

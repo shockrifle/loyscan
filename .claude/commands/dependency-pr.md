@@ -4,7 +4,7 @@ argument-hint: "[PR #n]"
 ---
 
 Handle Dependabot's pull requests for LoyScan. Target: `$ARGUMENTS` (empty: every open Dependabot PR,
-`gh pr list --author app/dependabot --state open`). The rules and why: `wiki/workflows/ci.md` → Dependabot. Running
+`gh pr list --author app/dependabot --state open`). The rules and why: `wiki/workflows/dependabot.md`. Running
 this command authorizes, for those PRs only: merging, commenting, pushing a wiki commit onto a Dependabot branch,
 and rebasing a Dependabot branch onto `master` with `git push --force-with-lease`. Anything else outward-facing (new
 issues, other PRs) needs my go-ahead.
@@ -39,8 +39,8 @@ and a watch left on it wakes you for nothing. If the push fails or Dependabot ig
      newer commit (`gh pr view <n> --json comments,commits`) means Dependabot ignored it → comment
      `@dependabot recreate` instead. A `recreate` ignored the same way → **rebase it yourself** (step 5).
    - **CI failed because the bump needs other bumps at the same time** (the coupling rules in
-     `wiki/workflows/build-and-run.md` → Dependencies, e.g. Kotlin / Hilt / AGP / Gradle) → find the open issue for
-     that joint upgrade (`gh issue list --state open`; #115 is the Kotlin / Hilt / AGP / Gradle one) and comment
+     `wiki/workflows/dependency-versions.md`, e.g. Kotlin / Hilt / AGP / Gradle) → find the open issue for
+     that joint upgrade (`gh issue list --state open`) and comment
      `Waits for #<issue>: <one line from the failing log>.` Leave the PR open. No such issue → ask me whether to open one.
    - **CI failed in the build or the tests otherwise** → diagnose it (the `diagnosing-bugs` skill). The fix
      goes in its own PR through `/next-task`, so leave this PR open and report it to me.
@@ -49,7 +49,7 @@ and a watch left on it wakes you for nothing. If the push fails or Dependabot ig
    has no issue: in place of the criteria, check
    - the release notes and changelog between the two versions, for breaking changes and behaviour changes that
      touch how LoyScan uses the library (search the code for its API)
-   - the coupling rules in `wiki/workflows/build-and-run.md` → Dependencies (KSP and serialization with Kotlin,
+   - the coupling rules in `wiki/workflows/dependency-versions.md` (KSP and serialization with Kotlin,
      `coroutinesTest` with the resolved coroutines version, ...)
    - wiki pages that name the old version (`grep -rn "<old version>" wiki/`)
 4. **Act on the review:**

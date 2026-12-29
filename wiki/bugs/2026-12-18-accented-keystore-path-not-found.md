@@ -1,6 +1,6 @@
 # A keystore path with an accent wasn't found by Gradle
 
-**Fixed in:** the PR for [#322](https://github.com/shockrifle/loyscan/issues/322) · **Date:** 2026-12-18 · **Area:** [[release]]
+**Fixed in:** a8729da, 3966e05 ([#322](https://github.com/shockrifle/loyscan/issues/322)) · **Date:** 2026-12-18 · **Area:** [[release]]
 
 ## Symptom
 

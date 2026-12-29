@@ -5,7 +5,7 @@ The skill-specific branch of [`writing-for-agents`](SKILL.md): what changes when
 ## In LoyScan
 
 - Skills live in `.claude/skills/<name>/SKILL.md`, companion files beside it (`scripts/`, extra `.md` reference). Slash commands live in `.claude/commands/<name>.md` and take `$ARGUMENTS`.
-- A slash command is the user-invoked case below: it never fires on its own. The three review commands are commands for that reason: each runs a long, outward-facing loop (a push, an issue comment) that only the user should start. A new user-invoked workflow can be either; a skill (`disable-model-invocation: true`) is the newer form and can carry companion files.
+- A slash command is the user-invoked case below: it never fires on its own. The four existing ones are commands for that reason: each is a long run that only the user should start, and `/next-task` and `/dependency-pr` act outward (a push, a merge, an issue comment). A new user-invoked workflow can be either; a skill (`disable-model-invocation: true`) is the newer form and can carry companion files.
 - A skill adapted from a third-party repo keeps a credit line at the end naming the source and licence (`.claude/skills/LICENSE-mattpocock-skills` for Matt Pocock's MIT skills).
 
 ## Invocation

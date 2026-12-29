@@ -4,12 +4,12 @@ The About screen shows the app's name, its version, and a note that LoyScan is n
 retailers whose cards it stores, and that their names and marks belong to their owners. The app shows retailers' names
 and brand colours to say whose card a card is, so the note is required before the first release
 ([[2026-11-12-no-bundled-store-logos]]). Issue [#150](https://github.com/shockrifle/loyscan/issues/150). The Play
-listing's own note is #75.
+listing ends with the same note ([[google-play]]).
 
 **Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `SettingsScreen.kt`: the "About" row on [[settings]], → `SettingsDirections.toAbout` → `navigate(About)` while Settings is
-  current (`settingsDirections` in `app/src/main/java/app/bdaniel/loyscan/Navigation.kt`). Until #19 (2026-12-03) it was
-  an Info (i) button in the card list's top bar.
+  current (`settingsDirections` in `app/src/main/java/app/bdaniel/loyscan/Navigation.kt`). The owner moved it there from
+  the card list's top bar when #19 built Settings (2026-12-03).
 - `AboutScreen.kt`: the screen; route `About`, `AboutDirections.toBack` → `navigateUp()` while About is current
   (`About` and `aboutDirections` in `app/src/main/java/app/bdaniel/loyscan/Navigation.kt`); registered in `AppNavigation`
   (`app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`).
@@ -27,9 +27,6 @@ listing's own note is #75.
   [[add-a-string]]). Hungarian note: "A LoyScan nem áll kapcsolatban az általa tárolt kártyák kereskedőivel, és azok nem
   támogatják az alkalmazást. A nevük és a védjegyeik a tulajdonosaikat illetik." The owner chose this wording on
   2026-11-17.
-- **The entry is a row on [[settings]].** On 2026-11-17 the owner put it beside the then no-op Settings gear on
-  [[card-list]], keeping the gear for a settings screen later; when #19 built that screen (2026-12-03), the owner moved
-  About into it.
 
 ## Tests
 

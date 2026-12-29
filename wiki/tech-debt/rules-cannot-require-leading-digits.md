@@ -9,7 +9,8 @@ EAN-13 until its prefix was confirmed on 2026-10-30
 ([#52](https://github.com/shockrifle/loyscan/issues/52), [[store-catalogue]]).
 
 ## What
-Until 2026-10-19 the shipped EAN-13 entries didn't require their store's leading digits; now only Auchan doesn't. (Until 2026-10-15 the rule model couldn't
+Until 2026-10-19 the shipped EAN-13 entries didn't require their store's leading digits; Auchan's
+didn't until 2026-10-30 (#52). (Until 2026-10-15 the rule model couldn't
 express it either; now it can, see below.) The EAN-13 catalogue stores (`hu-auchan`, `hu-dm`, `hu-penny`, `hu-rossmann`) print all 13 digits on the card, so
 their core is the full number: 13 digits, `GTIN_MOD10` `VERIFY`, no prefix. Their store-specific leading digits
 (`999…`, `994…`, …) were not checked anywhere.

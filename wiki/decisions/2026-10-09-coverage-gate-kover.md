@@ -38,15 +38,17 @@ The project is moving to test-first work (#13). Without a number, untested code 
   - kotlinx.serialization `$$serializer`.
   - `BuildConfig`.
   - Kover patterns match **fully-qualified** names, which is why the Hilt pattern is `*.Hilt_*`, not `Hilt_*`.
-- **The rule:** one line-coverage `minBound`, currently **90 %**. History:
+- **The rule:** one line-coverage `minBound`, **98 %** since 2026-11-26 (`bc6dcfb`; now `minBound(98)`
+  in `app/build.gradle.kts`). How it started:
   - 63 % at the start (2026-10-09): 273 of 432 lines. The domain code was close to 100 %; the screens, mapper,
     repository and DI modules were mostly untested.
   - 90 % after the safety-net backfill (#30): 390 of 432 lines. Still uncovered: the DI module bodies,
     `hiltImageLoader` and the unused `BrandRepository`.
+  - Then raised a point at a time as coverage rose: 95 % by 2026-10-22 (`421c7ec`), 97 % on 2026-11-03 (`3410504`).
 - **Targets:** about 80 % overall, and at least 90 % for `domain/`, `data/` and the ViewModels.
 - Only the debug variant runs unit tests. The other build types' test tasks are switched off
   (`tasks.withType<Test>` since #115; `androidComponents { }` before that), because the Compose UI tests need
-  `ui-test-manifest`, which is a debug-only dependency. Why the tasks still exist: [[build-and-run]] → Dependencies.
+  `ui-test-manifest`, which is a debug-only dependency. Why the tasks still exist: [[dependency-versions]].
 
 ## Why
 - **The ratchet:** whenever a change raises coverage, set `minBound` to the new measured value, rounded down to a

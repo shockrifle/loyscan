@@ -1,6 +1,6 @@
 # Sharing a card: a link with the card in its fragment, read into the card form
 
-**Status:** Active (slice 1) · **Date:** 2026-12-24 · **Issue:** [#25](https://github.com/shockrifle/loyscan/issues/25)
+**Status:** Active (slices 1 and 2; amended 2026-12-28, #349) · **Date:** 2026-12-24 · **Issue:** [#25](https://github.com/shockrifle/loyscan/issues/25)
 
 ## Context
 #25 asks for one card to be sent to someone else who uses LoyScan, as a snapshot copy: no server, no live shared

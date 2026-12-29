@@ -27,12 +27,12 @@ intent `MainActivity` reads, not through URI deep links (the share flow, [[add-c
    label, in one or two columns by width ([[2026-11-12-design-tokens-and-card-shape]]). Still no photo.
    *Amended 2026-11-24 (#181):* a tile of a store with a logo shows the logo, the first `Bitmap` in the widget's
    RemoteViews. The risk named above is handled by decoding each logo once, to the largest tile less its margin at the
-   screen's density (a 216dp tile since #216, whose layouts no longer include the largest tile), and keeping all the logos shown within a 4 MB budget (`WidgetLogos`, now `WidgetPictures`, [[card-widget]]). The label
+   screen's density (a 216dp tile since #216, whose layouts no longer include the largest tile), and keeping all the logos shown within a 4 MB budget (`WidgetLogos`, now `WidgetPictures`, [[widget-pictures]]). The label
    sits on a fade from clear to the My cards scrim colour behind the label alone, the owner's choice after device
    checks showed it hard to read straight on the brand colour over a logo, and a solid band covering too much of it.
    *Amended 2026-11-26 (#185):* a card can show its front photo on its tile, with a switch of its own, separate from
    My cards'; the photo is cut to the tile's shape at the same 216dp tile and shares the 4 MB budget with the logos,
-   and its label sits on the same fade (the owner's choice over My cards' band) ([[card-widget]]).
+   and its label sits on the same fade (the owner's choice over My cards' band) ([[widget-pictures]]).
 
 ## Why
 

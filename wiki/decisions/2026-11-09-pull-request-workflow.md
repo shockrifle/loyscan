@@ -1,6 +1,7 @@
 # Changes land through pull requests, rebase-merged by the agent after green CI
 
-**Status:** Active, CI runs amended by [[2026-11-23-ci-run-trims]] · **Date:** 2026-11-09 · **PR:** #117 (#116)
+**Status:** Active, CI runs amended by [[2026-11-23-ci-run-trims]], the per-commit gate by
+[[2026-11-30-gate-the-head]] · **Date:** 2026-11-09 · **PR:** #117 (#116)
 
 ## Context
 
@@ -34,9 +35,9 @@ and `master` is protected: [[2026-11-23-public-repository]].)
 - `/next-task` now confirms the plan with the user before any code is written: a read-only `plan-critic` subagent
   (`.claude/agents/plan-critic.md`) checks it first, and the plan names the seam each test goes through ([[tdd]]).
 - Dependabot PRs are reviewed **and merged by the agent** with `/dependency-pr`; a bump that needs a joint upgrade
-  waits for that upgrade's issue ([[ci]] → Dependabot). Since 2026-11-10 the command may also rebase a Dependabot
+  waits for that upgrade's issue ([[dependabot]]). Since 2026-11-10 the command may also rebase a Dependabot
   branch onto `master` and force-push it, when Dependabot ignores a `recreate` or the PR conflicts with `master`:
-  without it such a PR can't be finished (#114, [[ci]] → Dependabot).
+  without it such a PR can't be finished (#114, [[dependabot]]).
 - Without branch protection, "merge only after green CI and review" is a rule the commands follow, not something
   GitHub enforces. Superseded for CI on 2026-11-23: GitHub now requires the `test` check ([[code-review]]). On
   2026-12-02 (#120) GitHub also started enforcing "through a PR" and "rebase-merged": `master` requires a pull

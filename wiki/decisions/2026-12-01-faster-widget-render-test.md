@@ -85,7 +85,7 @@ JUnit XML times:
 | `theNarrowestWidget_atItsLowestHeight_showsOneWholeSquareTile` | the grid's vertical padding 2dp → 6dp: only its last assertion fails (bottom 110dp, at most 107) |
 
 - A tile height set on the tile's `Box` or on the `AndroidRemoteViews` modifier changed nothing measured: the tile's
-  height comes from the sizer pictures in `res/layout/widget_tile.xml` ([[card-widget]]), so the mutation that matters
+  height comes from the sizer pictures in `res/layout/widget_tile.xml` ([[widget-tile-layout]]), so the mutation that matters
   is the sizer's.
 
 ## Consequences

@@ -22,7 +22,8 @@ symbology a card can be stored in ([[zxing-core]] draws them), GS1 DataBar inclu
 ## Decision
 - zxing-cpp **3.1.1** with CameraX **1.5.3** (`camera-camera2`, `camera-lifecycle`, `camera-compose`); versions in
   `gradle/libs.versions.toml`. CameraX 1.5.x because zxing-cpp 3.1.1 is built against `camera-core` 1.5.2.
-- Kotlin **2.3.21**, because zxing-cpp 3.1.x is built on kotlin-stdlib 2.3.20 (`8ed8052`).
+- Kotlin **2.3.21**, because zxing-cpp 3.1.x is built on kotlin-stdlib 2.3.20 (`8ed8052`). (Update 2026-12-29: 2.4.21 now;
+  2.3.20 stays the lower bound, [[zxing-cpp]] → Quirks.)
 - *Correction (2026-10-19):* the first version of this decision chose zxing-cpp 3.0.2, to avoid raising Kotlin. On a
   device, 3.0.2 couldn't return any DataBar result: [[2026-10-19-zxing-cpp-3-0-databar]]. 3.1's `Format` enum
   reports variants (`DATA_BAR_OMNI`, `QR_CODE_MODEL_2`, …), which `ZxingCppFormats.kt` maps to their symbology.

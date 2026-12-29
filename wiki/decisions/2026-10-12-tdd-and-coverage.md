@@ -1,6 +1,6 @@
 # Test-first by default, JVM-first, fakes over mocks
 
-**Status:** Active · **Date:** 2026-10-12 · **Issue:** [#28](https://github.com/shockrifle/loyscan/issues/28) (part of #13)
+**Status:** Active, point 5 amended by [[2026-11-30-gate-the-head]] · **Date:** 2026-10-12 · **Issue:** [#28](https://github.com/shockrifle/loyscan/issues/28) (part of #13)
 
 All new logic in LoyScan, whether written by a person or a Claude session, starts with a failing test. Tests run
 on the JVM. Test doubles are hand-written fakes, not mocks. Bug fixes start with a failing regression test, and
@@ -48,7 +48,7 @@ get written, new code would go back to being tested afterwards, or not at all.
 
 ## Why
 - **Test-first** keeps tests about behaviour, and keeps code testable by construction: the seams in
-  [[architecture]] → Testing seams exist because a test needed them. *(Chosen for #13; these are the usual
+  [[testing-seams]] exist because a test needed them. *(Chosen for #13; these are the usual
   reasons for TDD, not something measured on this project.)*
 - **Seeing the test fail** proves it can fail. The #14 reproduction failed with two different exceptions
   before the fix, which also showed that the list screen had the bug too.

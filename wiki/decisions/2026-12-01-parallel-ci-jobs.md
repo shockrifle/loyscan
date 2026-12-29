@@ -61,4 +61,4 @@ For the Gradle home cache (setup-gradle's basic provider, one entry per hash of 
   `TestsWorkflowTest` fails on one.
 - Artifact names must be unique across the jobs (`test-reports`, `lint-report`, `wiki-test-reports`).
 - Dependabot bumps the actions in the composite action only because its folder is listed under `directories:`.
-- Wall time before and after: [[ci]] → Runtime.
+- Wall time before and after: [[ci-runtime]].

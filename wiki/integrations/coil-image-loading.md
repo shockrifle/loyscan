@@ -9,7 +9,7 @@ in #55 ([[seed-data]]).
 
 ## Contract
 
-- `Store.logo` is a file name in the card photos' directory, or `null` (the screens render the store name or initials
+- `Store.logo` is a file name in the card photos' directory, or `null` (the screens draw the store's initials
   instead). It was a URL until #151; nothing ever stored one but the removed demo stores.
 - Both a photo and a logo are shown as a `CardPhoto(name)` model, which only the app's loader maps to its file
   (`CardPhotoMapper`, `ui/CardPhoto.kt`).
@@ -24,9 +24,11 @@ in #55 ([[seed-data]]).
   (`io.coil-kt.coil3`) and packages, and needs an explicit network-fetcher artifact.
 - `AsyncImage` **without** `imageLoader =` silently uses Coil's own default singleton, which has no logging
   and no `CardPhotoMapper`, so a card photo fails on it. The list tiles did this until #10
-  ([[list-screen-bypasses-image-loader]], resolved); every `AsyncImage` now passes `hiltImageLoader()`.
+  ([[list-screen-bypasses-image-loader]], resolved); every `AsyncImage`, and the
+  crop screen's painter, now passes `hiltImageLoader()`.
 - No placeholder or error drawable is set. A tile or the card screen's band whose photo or logo can't load sets an
-  `onError` flag and falls back to the initials.
+  `onError` flag and falls back: a tile's photo to
+  the store's logo, a logo to the initials.
 - **No `INTERNET` permission** since #157 (2026-11-17), so a URL load fails at run time. Coil 2's `coil-base` still
   ships its OkHttp network fetcher; only the permission is gone. `AppPermissionsTest` fails if the permission comes
   back, from the app's manifest or a library's ([[android-app]] → Manifest facts). The SVG decoder (`coil-svg`) was

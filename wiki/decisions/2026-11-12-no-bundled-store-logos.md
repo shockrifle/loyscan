@@ -16,7 +16,8 @@ for the current text.
   and #109 asked whether bundling them is safe, especially with the repo going public (#107).
 - The app already lets the user's own front card photo replace the tile (`CardItem` and
   `CARD_TILE_PHOTO_TAG` in `app/src/main/java/app/bdaniel/loyscan/CardListScreen.kt`, [[card-photos]]). That is a photo of the whole card, not a
-  cropped logo.
+  cropped logo. (Updated 2026-12-29: the tag is in `app/src/main/java/app/bdaniel/loyscan/ui/CardTileFace.kt` since
+  `35175a4`, and the photo is the tile only when the card's switch is on, #184.)
 
 ## Findings
 
@@ -124,7 +125,8 @@ whenever a catalogue store is added. Checked 2026-11-12; "none found" means not 
 
 ## Consequences
 - Tiles stay the name on the brand colour unless the user adds a front photo ([[card-photos]]). A designed name
-  badge is visual polish (#108), not a logo.
+  badge is visual polish (#108), not a logo. (Updated 2026-12-29: since #183 a tile draws the store's initials, not its
+  name; the user's own logo, #151, or a front photo switched on for My cards, #184, takes their place, [[card-list]].)
 - Play screenshots must show no retailer logos, including on card photos (a #75 criterion since 2026-11-12).
 - `Store.logo`, the Coil SVG loader and the `INTERNET` permission stay as they are. No shipped store uses them
   ([[coil-image-loading]]). Removing them is out of scope here. *Amended 2026-11-17:* `Store.logo` became the user's

@@ -21,6 +21,7 @@ async gap is visible.
 - The shared element moved: the list tile's **colored box** ↔ the detail **`Scaffold`**; key `item/{id}` →
   `card/{id}`.
 - The detail header shows the brand name (contrast-colored) when there's no logo, matching the list tile.
+  (Updated 2026-12-29: both show the store's initials instead since #183 and #210, [[card-screen-band]].)
 
 ## Lessons
 - **Async ViewModel state + transitions = first-frame glitches.** Whatever a transition's first frame needs must

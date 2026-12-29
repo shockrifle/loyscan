@@ -24,7 +24,8 @@ reach Hilt singletons from composables, which can't use `@Inject`.
 
 ## Consequences
 - Every `AsyncImage` must pass `imageLoader = hiltImageLoader()`. Forgetting it silently falls back to Coil's
-  default loader — this already happened in the list screen: [[list-screen-bypasses-image-loader]].
+  default loader — this already happened in the list screen: [[list-screen-bypasses-image-loader]]
+  (resolved, #10).
 - An alternative that would remove that foot-gun: have `LoyScanApplication` implement Coil's
   `ImageLoaderFactory` returning the Hilt instance. Not done.
 - See [[coil-image-loading]].

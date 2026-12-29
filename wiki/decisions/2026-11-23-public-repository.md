@@ -1,6 +1,6 @@
 # The repository goes public, under the GPL
 
-**Status:** Active · **Date:** 2026-11-23 · **Issue:** #200 · **Commits:** c265b04
+**Status:** Active · **Date:** 2026-11-23 · **Issue:** #200 · **Commits:** 3af2c72, 4e23353, 8db05b4, 4f38239
 
 The repository is public since 2026-11-23, licensed GPL-3.0-or-later. Before the switch the history, the issues and
 PRs and the tracked files were swept for anything the public-safe rule ([[CLAUDE]], "Public-safe") forbids, and every

@@ -60,7 +60,8 @@ death or a second flow all end on a screen that gives the answer.
 - Being left out matters after the share is closed too. On the emulator, once Back had finished a share's activity, Android
   still kept its task, empty (`Activities=[]`, `autoRemoveRecents=false` in `dumpsys activity recents`), left out of Recents
   only by the flag. Back leaves through the card list, which sets it. A share closed on the app lock's screen never reaches
-  the list, so its entry may stay *(inferred; not checked)*.
+  the list, so its entry may stay *(inferred; not checked,
+  [#354](https://github.com/shockrifle/loyscan/issues/354))*.
 - A saved card in a share's task can't be returned to through Recents. It is in LoyScan's own list.
 - After a finished logo share, "Choose image" and "Find a logo online" open the system picker and the browser while the task
   is still out of Recents. It is listed again once a picture is picked. Back from the browser returns to the logo screen

@@ -48,7 +48,7 @@ number, which follows the shown number. The fields keep `value` / `onValueChange
   and reading `query` is seen reading one (`CardListViewModelTest.theQuery_isComposeState_writtenAndReadBackAtOnce`,
   `StorePickerViewModelTest.theQuery_isComposeState_writtenAndReadBackAtOnce`; [[tdd]]).
 - The store picker's search now survives process death too: it had been a plain `MutableStateFlow`
-  (`StorePickerViewModelRestoreTest.theQuery_isKeptInTheNavigationEntrysHandle_andRestoredFromIt`, [[add-card]]).
+  (`StorePickerViewModelRestoreTest.theQuery_isKeptInTheNavigationEntrysHandle_andRestoredFromIt`, [[store-picker]]).
 - A field that starts from a loaded store is seeded from it once (`CustomStoreViewModel.name`, #60): the first time
   the store is found, and only while the field's saved key is `null`. The key stays `null` until the user edits, so
   "untouched" still means `null` ([[2026-11-26-unsaved-changes-on-back]], [[edit-store]]), and a later store-list

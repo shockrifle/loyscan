@@ -17,9 +17,9 @@ All paths below are under `app/src/main/java/app/bdaniel/loyscan/` unless writte
 | **Repository** | `data/repository/` — `LoyaltyCardRepository`, `StoreRepository` and `UserPreferencesRepository` (interfaces) + `RoomLoyaltyCardRepository` / `RoomStoreRepository` / `DataStoreUserPreferencesRepository` (`@Singleton` impls; preferences: [[2026-10-28-datastore-for-user-preferences]]) | Exposes `Flow<domain>` | ViewModels depend on the **interface**, so tests pass a fake (see Testing seams). Reads return domain models. |
 | **Domain** | `domain/` — `LoyaltyCard`, `Store`, `BarcodeFormat`; `domain/cardnumber/` — card-number rule engine ([[2026-10-09-card-number-rule-engine]]) | Plain data classes with an `EMPTY` sentinel; pure-Kotlin logic. Barcode content and display number are derived on read (`LoyaltyCard`), never stored ([[2026-10-12-data-model-v2]]); the barcode format is stored per card since #187 ([[2026-11-20-barcode-type-per-card]]) | No Android/Room imports — unit-tested on the JVM. |
 | **Presentation state** | root package — one `*ViewModel` per screen, e.g. `CardListViewModel`, `DetailViewModel` (`ScannerViewModel` holds UI state only, no repository) | `@HiltViewModel`; turn repository Flows into `StateFlow` via `stateIn(viewModelScope, WhileSubscribed(5_000), initial)` | Route args read with `savedStateHandle.toRoute<Route>()`. A text field's text is a `MutableState` in the ViewModel, written through to the saved state ([[2026-12-19-text-field-state-in-the-viewmodel]]). |
-| **UI** | root package — one `*Screen` per destination, e.g. `CardListScreen`, `DetailScreen`; `ui/` — theme and the shared design values ([[design-system]]: `Spacing`, shapes, `CardShape`), icons, `hiltImageLoader()`; `ui/barcode/` — ZXing encoding and barcode drawing ([[zxing-core]]); `ui/scanner/` — camera, permission and zxing-cpp decoding for `ScannerScreen` ([[zxing-cpp]]) | Composables, extensions on `SharedTransitionScope` | Screens receive a `*Directions` object, never a `NavController`. Texts come from string resources (`stringResource`, `pluralStringResource`), English by default and Hungarian in `values-hu` ([[add-a-string]], #72), on every screen; `StringResourcesTest` checks each default string has a Hungarian one. |
+| **UI** | root package — one `*Screen` per destination, e.g. `CardListScreen`, `DetailScreen`; `ui/` — theme and the shared design values ([[design-system]]: `Spacing`, shapes, `CardShape`), icons, `hiltImageLoader()`; `ui/barcode/` — ZXing encoding and barcode drawing ([[zxing-core]]); `ui/scanner/` — camera, permission and zxing-cpp decoding for `ScannerScreen` ([[zxing-cpp]]) | Composables; the two that share the card's element, `CardListScreen` and `DetailScreen`, are extensions on `SharedTransitionScope` | Screens receive a `*Directions` object, never a `NavController`. Texts come from string resources (`stringResource`, `pluralStringResource`), English by default and Hungarian in `values-hu` ([[add-a-string]], #72), on every screen; `StringResourcesTest` checks each default string has a Hungarian one. |
 | **Navigation** | `Navigation.kt`, `MainActivity.kt` (`AppNavigation`) | `@Serializable` routes + `NavController.*Directions(entry)` factories | See [[2025-12-09-type-safe-navigation-directions]]. |
-| **DI** | `di/*Module.kt` (database, preferences, repositories, image loader, card photos, clock, elapsed time, picture reader, widget, user country, dispatchers; the app lock's `AuthenticatorModule` in `ActivityComponent`); the widget's logos and photos in `widget/glance/WidgetPicturesModule.kt` | `@Module @InstallIn(SingletonComponent)` providers; `@Binds` repository interface → Room / DataStore impl | Implementations use `@Inject constructor`. |
+| **DI** | `di/*Module.kt`, one module per concern (all in `SingletonComponent` but the app lock's `AuthenticatorModule`, in `ActivityComponent`); the widget's logos and photos in `widget/glance/WidgetPicturesModule.kt` | `@Module @InstallIn(SingletonComponent)` providers; `@Binds` repository interface → Room / DataStore impl | Implementations use `@Inject constructor`. |
 
 A backup archive (#19) is read and written by `Backup` (`data/backup/`, `RoomBackup`): it reads every row in one
 transaction (`StoreDao.all`, `LoyaltyCardDao.all`) and imports in one through `AppDatabase.withTransaction`, with the
@@ -28,38 +28,36 @@ photo files through `CardPhotos` ([[2026-12-03-card-backup-archive]]).
 Android's own backup (#24) runs `LoyScanBackupAgent` (`data/backup/`) without the app's `Application`, so without Hilt, Room or
 DataStore: it reads the database and the settings file itself ([[google-backup]]).
 
-Note: `LoyaltyCardRepository` also counts a store's cards (`countForStore`, a `Flow<Int>`, #53). Its writes are `recordUse(id)` (a card left open 2 s counts a use, #4, #292), `resetUsage(id)` and `restoreUsage(id, usage)` (Reset usage and its Undo, #292: one `UPDATE` of `useCount` and `lastUsedAt` each, `LoyaltyCardDao.resetUsage` reading the usage before in the same transaction), `resetUsages(ids)` and `restoreUsages(usages)` (the same for the cards selected on My cards: one `UPDATE … WHERE id IN`, and the Undo in one transaction), `delete(id)` and `update(card)` (#8), `deleteAll(ids)` (the list's
-multi-select, #7: one `DELETE … WHERE id IN (:ids)`), and
-`add(card)` (the add-card flow, #6), which maps the domain card to its row with `LoyaltyCard.toEntity()` (`data/mapper/LoyaltyCardMapper.kt`).
-`add` and `update` take an optional `newStore`, saved with the card in one transaction, both or neither, unless a store
-has its id already (`LoyaltyCardDao.insertStoreIfMissing`, #349).
-`update` writes only the columns an edit changes, through Room's partial `@Update(entity = …)` with `LoyaltyCardEdit`
-(`LoyaltyCard.toEdit()`), so usage and creation time are never overwritten from a stale copy ([[edit-card]]).
-`update`, `delete`/`deleteAll` and `StoreRepository.delete` also delete the photo files the write drops, after it: the
-DAO's `@Transaction` methods (`LoyaltyCardDao.deleteReturningPhotos` / `updateReturningDroppedPhotos`,
-`StoreDao.deleteCustomReturningCardPhotos`) return the names ([[card-photos]],
-[[2026-11-03-card-photos-as-private-files]]).
-`StoreRepository` reads every store (`getAll`), adds one (`add(store)`, a custom store, #6; mapped with
-`Store.toEntity()`), sets any store's logo (`setLogo(storeId, logo)`, #151: `StoreDao.setLogoReturningDropped`, which
-names the file to delete, [[2026-11-13-user-supplied-store-logos]]; a new logo is drawn as the contrast check chose, none As is) and how it is drawn (`setLogoTreatment`, #240) and edits or deletes a custom store (`update(store)`, `delete(id)`, #53: `StoreDao.updateCustom` / `deleteCustom`,
-`… AND isCustom = 1`, so a catalogue row is never touched; the cards go by `ON DELETE CASCADE`, [[edit-store]]), an
-interface with `RoomStoreRepository` behind it since #6; its
-unused entity-taking `insert` was dropped then, and `getById` once the card form needed every store (2026-10-22). `StoreDao.getById` stays: no production code
-reads it, but it is this page's single-row query example and tests use it to read a store back. When a feature needs more writes, add them to the interface in domain
-terms, with domain→entity mappers. Time comes from an injected `java.time.Clock`
-(`di/ClockModule.kt`), so tests pass `Clock.fixed(…)`. The clock is UTC; what a screen says in calendar days (the card's
-"last today", #292) uses the phone's `ZoneId`, provided beside it, and tests pass a fixed zone.
+Beside the app's own screens: `lock/` is the app lock's gate around the whole navigation ([[app-lock]]), `shortcuts/` the
+launcher shortcuts ([[launcher-shortcuts]]), and `widget/` the home-screen widget ([[card-widget]]).
+
+### Rules for writes
+
+- A new write goes on the repository interface in domain terms, with a domain → entity mapper (`LoyaltyCard.toEntity()`,
+  `Store.toEntity()`). A write that must land with another is one `@Transaction` DAO method: saving a card with the new
+  store it is for (`LoyaltyCardDao.insertWithStore`, #349).
+- An edit writes only the columns it changes, through Room's partial `@Update(entity = …)` with `LoyaltyCardEdit`, so usage
+  and creation time are never overwritten from a stale copy ([[edit-card]]). Usage has writes of its own, which leave
+  `updatedAt` alone: a use isn't an edit (#292).
+- A write that drops a photo or logo deletes its file after the row's transaction. The DAO's `…Returning…` methods return
+  the names to delete ([[card-photos]], [[2026-11-03-card-photos-as-private-files]], [[2026-11-13-user-supplied-store-logos]]).
+- Editing or deleting a custom store has `AND isCustom = 1` in its SQL, so a catalogue row is never touched; the store's
+  cards go by `ON DELETE CASCADE` ([[edit-store]]).
+- Time comes from an injected `java.time.Clock` (`di/ClockModule.kt`), so tests pass `Clock.fixed(…)`. The clock is UTC;
+  what a screen says in calendar days (the card's "last today", #292) uses the phone's `ZoneId`, provided beside it.
+
+`StoreDao.getById` has no production caller. It stays as the single-row query example below, and tests read a store
+back with it.
 
 ### Composition / DI
 
 - `LoyScanApplication` is `@HiltAndroidApp` (`app/src/main/java/app/bdaniel/loyscan/LoyScanApplication.kt`); `MainActivity` is `@AndroidEntryPoint`.
-- `DatabaseModule` provides the singleton `AppDatabase` (file `loyscan.db`, seeded on creation — see
-  [[store-catalogue]]) and unscoped DAO providers (`di/DatabaseModule.kt`). Two `RoomDatabase.Callback`s run
-  on every open through the raw database: `CatalogueDatabaseCallback` writes the catalogue rows, and
-  `CardPhotoSweepCallback` deletes old photo files no card names ([[card-photos]]). There are no debug-only demo
-  cards any more ([[seed-data]], #55); `DatabaseModuleTest` checks a new database holds only the catalogue. It adds
-  `AppDatabase.MIGRATIONS` (Room adds the `@Database` `autoMigrations`, v2 → v3 since #184, v3 → v4 since #185, v4 → v5 since #240; the hand-written v5 → v6, `CardBarcodeFormatMigration`, since #187) and no destructive fallback; schemas from v2 on are frozen
-  ([[2026-11-05-room-schema-frozen-from-v2]], [[database-schema-changes]]).
+- `DatabaseModule` provides the singleton `AppDatabase` (file `loyscan.db`) and unscoped DAO providers
+  (`di/DatabaseModule.kt`). Two `RoomDatabase.Callback`s run on every open through the raw database:
+  `CatalogueDatabaseCallback` writes the catalogue rows ([[store-catalogue]]), and `CardPhotoSweepCallback` deletes old
+  photo files no card names ([[card-photos]]). `DatabaseModuleTest` checks a new database holds only the catalogue. The
+  builder gets `AppDatabase.MIGRATIONS` (Room adds the `@Database` `autoMigrations` itself) and no destructive fallback;
+  schemas from v2 on are frozen ([[2026-11-05-room-schema-frozen-from-v2]], [[database-schema-changes]]).
 - `PreferencesModule` provides the singleton preferences `DataStore` (file `datastore/user_preferences.preferences_pb`,
   pinned by `PreferencesModuleTest`) behind `UserPreferencesRepository` ([[2026-10-28-datastore-for-user-preferences]]).
 - `CardPhotosModule` provides `FileCardPhotos` over `files/card_photos/`, bound as `CardPhotos` ([[card-photos]]).
@@ -68,97 +66,13 @@ terms, with domain→entity mappers. Time comes from an injected `java.time.Cloc
   See [[2025-12-12-singleton-image-loader]] and [[coil-image-loading]].
 - ViewModels are obtained with `hiltViewModel()` as a default parameter of each screen.
 - `DispatchersModule` provides `Dispatchers.Default` as the `@ComputationDispatcher` `CoroutineDispatcher`, for work
-  that keeps the CPU busy in a ViewModel (cutting a logo's background, #252): a ViewModel test passes its test
-  dispatcher, so the work runs at once.
+  that keeps the CPU busy (cutting a logo's background, #252; drawing the launcher shortcuts' icons, #23): a test passes its
+  test dispatcher, so the work runs at once.
 
 ### Testing seams
 
-Tests run on the JVM (`./gradlew testDebugUnitTest`, see [[build-and-run]]); shared helpers live in
-`app/src/test/java/app/bdaniel/loyscan/testing/`. The one exception is the on-device smoke test of the minified build
-(`app/src/androidTest/`, `MinifiedAppSmokeTest`): it drives the app from outside with UiAutomator, by visible text and
-content descriptions, so it needs no seam in the app ([[2026-11-05-r8-smoke-test-on-a-device]]). The release build's
-own configuration (version scheme and signing, #74) is checked by a shell script on CI, through Gradle's resolved values and its
-outputs ([[tdd]] → the layer table).
-
-- **ViewModels** are constructed directly with `FakeLoyaltyCardRepository` / `FakeStoreRepository` /
-  `FakeUserPreferencesRepository` (each a
-  `MutableStateFlow` of domain models)
-  and `MainDispatcherRule` in place of `Dispatchers.Main`. A route-reading ViewModel gets
-  `SavedStateHandle(route = Detail(…))` from navigation-testing. A text field's text, Compose state in the ViewModel,
-  is checked through `Snapshot.observe`'s read and write observers (`CardListViewModelTest.theQuery_isComposeState_writtenAndReadBackAtOnce`).
-- **Screens** take the ViewModel and a `*Directions` object as parameters, so a test passes a fake-backed
-  ViewModel and lambdas that record navigation (`CardListScreenTest`). What Robolectric can't run is a parameter too:
-  `ScannerScreen` takes a `CameraPermission` and a `ScannerCamera` composable lambda, which `ScannerScreenTest`
-  replaces with `FakeCameraPermission` and a recording fake ([[barcode-scanner]] → Tests). A system picker is a
-  `PicturePicker` parameter, and reading what it returns a `PictureReader` in the ViewModel (`FakePictureReader`); a
-  Wallet pass's reading is a `PassReader` (`FakePassReader`, [[wallet-pass-import]]). The
-  card form makes one picker per photo side, so it takes a `photoPicker` factory; copying a picked picture in is
-  `CardPhotos` (`FakeCardPhotos`, [[card-photos]]). The camera app that takes a card photo is a `photoCamera` factory
-  returning a `PhotoCamera` (`FakePhotoCamera`); the real `rememberPhotoCamera` is tested over a test
-  `ActivityResultRegistry` (`PhotoCameraTest`).
-- **A document the user picks** (a backup archive, #19) is read and written through `Documents` (`data/device/Documents.kt`),
-  so a ViewModel test passes `FakeDocuments`; the system pickers are `ExportPicker` / `ImportPicker` parameters of
-  `SettingsScreen` ([[backup-and-restore]]).
-- **Another app opened for the user** (the browser for "Find a logo online", #151) is a `fun interface LogoSearch`
-  parameter, so a screen test passes a recording lambda; the real `rememberLogoSearch` (`ui/LogoSearch.kt`) is tested on
-  Robolectric through the started intent, and with `checkActivities(true)` for no browser (`LogoSearchTest`). The share
-  sheet for "Share card" (#25) is the same: `fun interface CardShare` (`ui/CardShare.kt`), `CardShareTest`.
-- **System Back** is the activity's `OnBackPressedDispatcher`, and a dialog's own while one shows: a screen test
-  presses it through `testing/SystemBack.kt` ([[tdd]] → Fixtures, #209), so a screen's `BackHandler` needs no seam.
-- **Layout at a large font scale** is checked through the screen's semantics: `testing/Layout.kt`
-  (`WithFontScale`, `assertTextFitsAndDoesNotOverlap`) reads every text node's bounds and text layout, under
-  `@GraphicsMode(NATIVE)` so text is measured for real ([[tdd]], [[design-system]], #108).
-- **The phone's prompt** (the app lock, #20) is an `Authenticator` (`lock/Authenticator.kt`), so a screen test passes a
-  `FakeAuthenticator` and answers its prompts; `@HiltAndroidTest`s get one singleton through `FakeAuthenticatorModule`.
-  Time away is an `ElapsedTime` (`FakeElapsedTime`, `FakeElapsedTimeModule`), not the injected `Clock` ([[app-lock]]).
-- **Android's launcher shortcuts** (#23) are a `CardShortcutPublisher` (`shortcuts/`), so the updater is tested with
-  `FakeCardShortcutPublisher`; the real one is tested on Robolectric's `ShortcutManager` ([[launcher-shortcuts]], [[tdd]]).
-- **Device facts behind a seam.** The user's country is a `fun interface UserCountry` (`data/device/UserCountry.kt`), so
-  a ViewModel test passes a lambda (`StorePickerViewModel(repository) { "HU" }`) and only `DeviceUserCountry` reads
-  the phone, tested on Robolectric's telephony shadow (`DeviceUserCountryTest`).
-- **Hardware behind a seam.** The CameraX glue takes a `CameraOpener` and a `FrameReader`, so the camera lifecycle
-  is tested with fakes (`CameraXScannerTest`) and only the few lines that call the real camera or native code are
-  untested. A permission request is answered by an `ActivityResultRegistry` provided through
-  `LocalActivityResultRegistryOwner` (`CameraPermissionTest`).
-- **DAOs and the repository** are tested against `Room.inMemoryDatabaseBuilder` (`LoyaltyCardDaoTest`,
-  `RoomLoyaltyCardRepositoryTest`, `RoomStoreRepositoryTest`; the backup over two of them, one per phone,
-  `RoomBackupTest`), with a real `FileCardPhotos` over a `TemporaryFolder`
-  so a test can check which photo files are left. Database callbacks are tested on a real database too: an on-disk one that is
-  closed and reopened for the catalogue loader (`CatalogueDatabaseCallbackTest`). A database an older release left
-  behind is built from its exported schema (`testing/ExportedSchemas.kt`) and opened through the app's builder
-  (`DatabaseMigrationTest`); `FrozenSchemaTest` pins each released schema's hash.
-- **Pixels changed in code** (a store logo's treatment, #240) are a pure function over an ARGB `IntArray`
-  (`inSingleColour`, `recoloured`), tested in plain JUnit on pictures written out by hand; the image loader and the widget call it through
-  a `Bitmap` wrapper ([[tdd]]).
-- **The Glance widget** ([[card-widget]], #11) keeps its logic out of the composable: which tiles, in what order and
-  their colour is a pure function (`toWidgetTiles`, `WidgetTile`) tested in plain/Robolectric JUnit, and the composable
-  is asserted with Glance's JVM unit test (`runGlanceAppWidgetUnitTest`, `glance-appwidget-testing`) without inflating
-  RemoteViews. Where a tile lands and how big it is, which depends on the layout the launcher picks and the widget's real
-  width, is measured on the real RemoteViews inflated in a host view (`widget/WidgetRender.kt`, #216). The widget
-  picker's preview, a static layout, is applied as RemoteViews the same way and compared with that render
-  (`widget/WidgetPreviewTest`, #155). The
-  `GlanceAppWidget`/receiver glue runs only on a real home screen and is excluded from coverage.
-- **The wired-up app** (`MainActivity`, Hilt, navigation) runs in `@HiltAndroidTest`s on Robolectric.
-  `testing/TemporaryPreferencesModule` swaps `PreferencesModule` for a new preferences file per test, and
-  `testing/InMemoryDatabaseModule` (`@TestInstallIn`) swaps `DatabaseModule` for an empty in-memory database
-  that the test injects and fills (`AppNavigationTest`). `testing/FakePictureReaderModule` swaps the zxing-cpp
-  `PictureReader` for one injected `FakePictureReader`. An activity started by an intent (a share, #77) is launched
-  with `ActivityScenario.launch(intent)` under `createEmptyComposeRule()` (`ShareToLoyScanTest`). A Wallet pass there
-  is read by the real `ContentPassReader` from a zip the test builds (`aPassFile`) and serves through the content
-  resolver; that stream is served once, so a second read would show "not a pass" (#22). Whether a share's task is in
-  Recents (#85) is read from Robolectric's `ShadowAppTask`, on tasks the test registers (`testing/AppTasks.kt`).
-- **Language.** Screen tests run in English, Robolectric's default locale, and assert English literals. A screen's
-  Hungarian is checked by one test at `@Config(qualifiers = "+hu")` that collects every text it shows (`ShownTexts`) and
-  fails on any that isn't the fixture's data or a `values-hu` value; `StringResourcesTest` checks `values-hu` covers
-  every default string ([[2026-11-09-ui-language]], [[add-a-string]]).
-- **Waits.** Every Compose `waitUntil*` passes the shared `WAIT_TIMEOUT_MS` (`testing/Waits.kt`), never the 1 s default
-  that timed out on CI; `WaitTimeoutsTest` reads the test sources and fails on a wait that doesn't ([[tdd]], #59). A
-  pixel test waits for the pixel with `pixelOnceDrawn`, not for the image loader's cache (#330).
-- **Play's listing texts** (`play/listing/`, #75) are files, so `StoreListingTest` reads them as the owner pastes them
-  into Play Console and checks them against the app's own strings and the shipped catalogue ([[google-play]]). The
-  privacy policy (`play/privacy-policy/`) is read the same way by `PrivacyPolicyTest`, each statement tied to its tests,
-  and Play's App content answers (`play/app-content.md`) by `AppContentTest`, each tied to the policy bullets it rests on.
-- Fixture builders (`aLoyaltyCard()`, `aStoreEntity()`, …) give every field a default; `cardId(n)` makes distinct UUID-shaped card ids.
+Everything a JVM test can't run or control (Android's pickers and prompts, the camera, time, dispatchers) is a parameter or an
+injected interface with a fake: [[testing-seams]].
 
 ### Build tooling
 
@@ -255,8 +169,8 @@ Each step is red → green → refactor: the test is written and seen failing be
    navigates only while its own back-stack entry is current (`whileCurrent(entry)` in `Navigation.kt`; the factory
    takes the composable's entry, `cardFormDirections(it)`). The write must not be cancelled with `viewModelScope`
    ([[2026-10-28-save-navigates-after-back]]).
-5. Screen composable as `SharedTransitionScope.XScreen(animatedVisibilityScope, directions, viewModel = hiltViewModel())`,
-   with `Scaffold(containerColor = Color.Transparent)` (the app background comes from `MainActivity`,
+5. Screen composable `XScreen(directions, viewModel = hiltViewModel())`; only one that shares an element is an extension on
+   `SharedTransitionScope` and takes the `animatedVisibilityScope`. With `Scaffold(containerColor = Color.Transparent)` (the app background comes from `MainActivity`,
    [[card-transition]]). Test: `createComposeRule()`, a fake-backed ViewModel, recording directions.
 6. Anything the first frame needs (e.g. colors for a transition) goes in the route, not just the ViewModel.
 7. Images: always pass `imageLoader = hiltImageLoader()` to `AsyncImage`.

@@ -31,8 +31,7 @@ fails on a non-zero `.dp` literal or a `RoundedCornerShape` outside `ui/theme/` 
 
 `CardShape` is `RoundedCornerShape(6%)`: an ID-1 card has 3.18 mm corners on a 53.98 mm short side
 (`CARD_CORNER_FRACTION`). Every depiction of the physical card in the app uses it with the card's ratio (`CARD_ASPECT_RATIO`,
-`ui/CardPhoto.kt`), so the card looks the same at every size. The widget's tiles keep the ratio but take their
-corners from the widget's background (#182, below).
+`ui/CardPhoto.kt`), so the card looks the same at every size. The widget's tiles are the exception (below).
 
 ## A colour that blends into the screen
 
@@ -48,8 +47,8 @@ picker's badge (`StoreBadge`), the card form's store dot (`StoreDot`), the Remov
 swatches (`ColourSwatch`, ahead of `alwaysOutlined`'s `outlineVariant` ring). Not over a tile's photo, which covers the
 colour (`CardListScreenTest.aWhiteStoresTile_showingItsPhoto_hasNoOutline`, review of #340). Not the card screen's band,
 which spans the top of the screen, nor the widget's tiles: the owner's choice when scoping #340. The widget's background
-(`GlanceTheme.colors.widgetBackground`) is the theme's surface too, so a white tile on a light widget blends in; a known
-gap (found in review). Tests, pixels at `xxhdpi` so 1dp is
+(`GlanceTheme.colors.widgetBackground`, a pale tint in light mode) is nearly white, so a white tile on a light widget
+blends in; a known gap (found in review). Tests, pixels at `xxhdpi` so 1dp is
 3px: `CardListScreenTest.onALightTheme_aWhiteTileIsOutlined_aBlueOneIsNot`, `onADarkTheme_aBlackTileIsOutlined_aWhiteOneIsNot`,
 `StorePickerScreenTest.onALightTheme_aWhiteBadgeIsOutlined`, `onADarkTheme_aBlackBadgeIsOutlined`, `onALightTheme_aBlueBadgeIsNotOutlined`,
 `CustomStoreScreenTest.onALightTheme_theWhiteSwatchIsOutlined_theRedOneIsNot`, `onADarkTheme_theBlackSwatchIsOutlined_theWhiteOneIsNot`,
@@ -61,19 +60,16 @@ gap (found in review). Tests, pixels at `xxhdpi` so 1dp is
 The scanner's viewfinder and the crop frame are a card cut-out (`ui/CardCutOut.kt`): `scrimAround` dims a node's
 area with `CUT_OUT_SCRIM` (black at 60%) except a `CardShape` hole where `cardCutOut` lays out the cut-out, which gets a
 2dp white outline (`CUT_OUT_OUTLINE`). The two nodes record their place in the root in a shared `CardCutOutState`, so
-the hole follows the layout. Robolectric doesn't run draw code, so the scrim and the outline are checked by hand; the
+the hole follows the layout. No test draws the scrim and the outline, so they are checked by hand; the
 cut-out's size and place are tested through its node ([[barcode-scanner]]).
 
 ## The widget
 
 The widget reads `Spacing` too, since it can't read the app's theme. Its edge and the gap between its tiles are both
-`xs` (4dp, `WIDGET_SPACING`), on purpose tighter than the `m` gap between the list's tiles: a widget is small, and the
-tiles nest in its rounded background (#182). Glance has no grid spacing, so half of it pads the grid and half each tile.
-Its tiles have the card ratio. Their corners are not `CardShape`'s: from Android 12 the widget rounds its background
-with `WIDGET_CORNER_RADIUS` (12dp, `Shapes.kt`) and the tiles with that less the 4dp edge (8dp), so they nest
-concentrically; before Android 12 the widget and its tiles are square (`widget/WidgetLayout.kt`, [[card-widget]]).
-The platform's widget radius isn't used: it is 28dp on some devices, too round for small tiles, and launchers draw
-their own radius anyway.
+`xs` (4dp), on purpose tighter than the `m` gap between the list's tiles: a widget is small, and the tiles nest in its
+rounded background (#182). A tile is the card's shape only from about 190dp of width, and its corners follow the widget's
+background, not `CardShape`: 8dp inside `WIDGET_CORNER_RADIUS` (12dp, `Shapes.kt`), square before Android 12. How and why:
+[[widget-tile-layout]].
 
 ## Type and buttons
 
@@ -82,8 +78,9 @@ screen (on a form, the last item of the scroll, not pinned); secondary actions a
 
 ## Checking a layout
 
-There is no screenshot testing. Every screen has a test at font scale 2 on a 320dp-wide screen
-(`assertTextFitsAndDoesNotOverlap`, [[tdd]]), and geometry the design names is asserted through nodes' bounds: the list
+There is no screenshot testing, but a colour that matters can be read as pixels with `@GraphicsMode(NATIVE)`, as the
+outline tests above do ([[tdd]]). Every screen but the shared picture's and the shared logo's
+reading screens has a test at font scale 2 on a 320dp-wide screen (`assertTextFitsAndDoesNotOverlap`, [[tdd]]), and geometry the design names is asserted through nodes' bounds: the list
 grid's insets and gaps, the barcode surface's group gap, the viewfinder's and crop frame's ratio, the widget's columns
-and tile size. Colours, the scrim and corner rounding (the widget's concentric corners too) are checked by hand (light and dark, a 360×640 and a large phone,
-font scale 2), since Robolectric doesn't draw.
+and tile size. The overall look, the scrim and corner rounding (the widget's concentric corners too) are checked by hand:
+light and dark, a 360×640 and a large phone, font scale 2.

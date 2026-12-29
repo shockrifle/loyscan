@@ -23,7 +23,7 @@ survive rotation and process death.
 Option 2. `CardFormState.hasChanges` compares the values as a save would store them with the opening ones: the store,
 the number and its scanned format, the label and note (trimmed, as save trims them), the photos and the two "Show
 photo on …" switches (they are saved with the card). `CustomStoreState.hasChanges` does the same for the name
-(trimmed), colour and format; an edited store's logo isn't part of it, since the logo screen saves on crop. *Amended
+(trimmed), colour and format (no format since #187, 2026-11-27: the form doesn't ask for it); an edited store's logo isn't part of it, since the logo screen saves on crop. *Amended
 2026-11-30 (#188):* a logo held by the new-store form is a change, and Discard deletes it
 (`CustomStoreViewModel.discard`), as the card form's Discard deletes its picked photos; so on that form a logo alone
 makes Back ask first, a step the issue's "Back deletes the temporary logo" doesn't name ([[store-logo]]). *Amended

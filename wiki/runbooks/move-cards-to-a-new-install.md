@@ -2,8 +2,7 @@
 
 **Use when** a phone has LoyScan installed under the old ID, `com.bdaniel.loyscan`, from before #323, and the app now
 installs under the new one ([[2026-12-18-app-id-from-our-own-domain]]): `app.bdaniel.loyscan` for a release, and
-`app.bdaniel.loyscan.debug` for a debug build since #322 ([[2026-12-18-debug-installs-beside-release]]; this page said
-`installDebug` gave `app.bdaniel.loyscan` until then). The two are different apps to Android: the new one installs
+`app.bdaniel.loyscan.debug` for a debug build since #322 ([[2026-12-18-debug-installs-beside-release]]). The two are different apps to Android: the new one installs
 beside the old one and starts empty. The same steps move cards between any two installs with different IDs.
 
 For two installs with the **same ID but different signing keys**, such as a debug install from before #322 and a
@@ -18,7 +17,7 @@ release, see [the next section](#from-an-old-debug-install-to-a-release): the ne
 3. In the new app: Settings → **Import cards**, and pick the file. The result says how many cards were added.
 4. Open a few cards in the new app: the number, the barcode, the photos and the store's logo.
 5. Set up again what the export doesn't carry: the app lock and its time, the Google backup switch, the list's sort, and
-   any home-screen widgets (remove the old app's widgets and add the new app's).
+   any home-screen widgets and pinned card shortcuts ([[launcher-shortcuts]]): remove the old app's and add the new app's.
 6. Uninstall the old app: from the phone, or `adb uninstall com.bdaniel.loyscan`. Its cards and settings go with it.
 
 ## From an old debug install to a release
@@ -37,7 +36,7 @@ and the order is: export, check, uninstall, install, import.
 5. In the release: Settings → **Import cards**, and pick the file. Open a few cards to check them (step 4 of the
    steps above).
 6. Set up again what the export doesn't carry: the app lock and its time, the Google backup switch, the list's sort,
-   and any home-screen widgets (the old app's widgets went with it).
+   and any home-screen widgets and pinned card shortcuts (the old app's went with it).
 
 The debug build can be installed again beside the release at any time (`./gradlew installDebug`); it starts empty.
 
