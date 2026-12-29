@@ -41,6 +41,6 @@ A vector is text, reviewable, and needs no rendering step; the old Android versi
 ## Consequences
 
 - Only the tiles' shape and the colours are held to the widget by tests (`WidgetPreviewTest`); a change to the
-  widget's text size, padding or tile face isn't caught there and must be copied by hand ([[card-widget]]).
+  widget's text size, padding or tile face isn't caught there and must be copied by hand ([[widget-preview]]).
 - How a launcher shows the preview (its size, its scaling) wasn't checked on a device: [#347](https://github.com/shockrifle/loyscan/issues/347),
   a `needs-field-check` follow-up of #155.

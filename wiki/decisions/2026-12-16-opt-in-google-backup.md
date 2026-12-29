@@ -52,12 +52,13 @@ left an opt-in to #24. The owner settled the open points on 2026-12-16 and chose
   widget updater, which could open the database while a restore replaces it. Not checked on an Android 16 device, and
   the phone check (Android 15, a build without logs) couldn't show whether the updater starts. It is a
   documented setting doing what it is for, so it has no page under `hacks/`; if Android drops it, the updater has to stay
-  out of a backup's process some other way.
+  out of a backup's process some other way. Open: [#319](https://github.com/shockrifle/loyscan/issues/319).
 - The old copy goes at the next backup, about a day later, not at once.
 - The agent copies the database's files as they are, with the write-ahead log, as the platform's default does. A write in
   the middle of a backup could tear the copy. The transfer to a new phone has always had this risk, but it runs once; a
   daily backup meets it more often. Accepted, because Android runs backups on an idle phone. The next
-  backup replaces a bad copy, but a phone lost before that restores it, and the cards in it may be lost.
+  backup replaces a bad copy, but a phone lost before that restores it, and the cards in it may be lost. Open:
+  [#318](https://github.com/shockrifle/loyscan/issues/318).
 - Checked on an Android 15 phone with the local transport (2026-12-17): never on sends nothing, on comes back whole, and
   turning it off replaces the copy ([[test-backup-on-a-device]]). Not checked: Google's own transport.
 - A restored card whose photo didn't fit shows as having none (#87, [[card-photos]]).

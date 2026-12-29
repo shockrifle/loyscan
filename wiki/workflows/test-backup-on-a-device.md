@@ -48,7 +48,8 @@ back up before restoring.
   `@pm@` record for it. Back up `@pm@` (above) and restore again; the app's data from the earlier backup is still there.
 - **A card shows no photo after the restore** but `card_photos/` was in the backup: check the photo was saved on the
   card before the backup (its tile shows the picture). A picked photo that was never saved stays in `card_photos/`
-  until the orphan sweep ([[card-photos]], #95), so it is backed up without any card naming it.
+  until the orphan sweep ([[card-photos]], #95), so a device transfer carries it without any card naming it (the Google backup takes only the files a
+  card or a store names).
 - **`Error -1002`** in a cloud-mode run means the app offered no data. That is right while "Back up to Google" was never
   turned on. A rejected backup leaves an earlier copy in place, so restore only after a backup that succeeded.
 - `uiautomator dump` can fail with "null root node" (it did on 2026-12-17): go by screenshots.

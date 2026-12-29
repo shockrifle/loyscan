@@ -33,4 +33,4 @@ for Compose skipping.
   navigates only while that entry is current ([[2026-10-28-save-navigates-after-back]]). `CardListDirections.toCard` returns
   whether it navigated, so the list records the opened tile only then ([[card-transition]]).
 - Naming the route `List` shadowed `kotlin.collections.List` — [[list-route-shadows-kotlin-list]]. Renamed to
-  `CardList` in #17.
+  `CardList` in #17. `Detail`'s `cardId` is a `String` now (noted 2026-12-29).

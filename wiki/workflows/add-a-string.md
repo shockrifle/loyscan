@@ -9,7 +9,7 @@ follows these steps.
 ## Steps
 
 1. **Add the English string** to `values/strings.xml`. Name it by what it says or where it is
-   (`card_list_title`, `delete_card_question`), lower case with underscores.
+   (`card_list_title`, `delete_cards_question`), lower case with underscores.
 2. **Add the Hungarian translation** to `values-hu/strings.xml` under the same name. `StringResourcesTest` fails
    until it is there, and it checks the format arguments match.
 3. **Use it**: `stringResource(R.string.x)` in a composable. Text used outside composition (a toast shown from a

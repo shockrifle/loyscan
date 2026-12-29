@@ -73,5 +73,7 @@ LoyScan activity on LoyScan's own task, and Back from its flow returns to the fo
 - A share task stayed in Recents until it was closed with Back, so several LoyScan tasks could be listed at once
   (one per chooser share). *(Amended 2026-12-28, #85: it is listed only while its flow is unfinished,
   [[2026-12-28-share-task-listed-while-unfinished]].)*
+- *(Added 2026-12-29.)* The forward also covers what `ShareActivity` has taken since: Wallet passes (#22) and shared cards'
+  links (#25), in the same `onNewIntent` listener.
 - The device-check details (flags per sender, the task each share landed in) stay on
   [[2026-11-03-share-into-the-sharing-apps-task]] → Device check.

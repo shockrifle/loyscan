@@ -1,6 +1,6 @@
 # A save that ended after Back still opened the card
 
-**Fixed in:** #64; the same bug on the custom store and card screens in #65, and on the other directions in #66, #68, #69 · **Date:** 2026-10-28 · **Area:** [[add-card]], [[edit-card]]
+**Fixed in:** #64; the same bug on the custom store and card screens in #65, and on the other directions in #66, #68, #69 · **Date:** 2026-10-28 · **Area:** [[card-form]], [[edit-card]]
 
 ## Symptom
 If Back was pressed on the card form while its save was still running, the form closed. When the save then ended,

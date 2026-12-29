@@ -17,7 +17,7 @@ researched again on 2026-11-12 and the answer kept: [[2026-11-12-no-bundled-stor
   - a `cardNumberRule` must have the store's id, and it is validated like any rule
     ([[2026-10-09-card-number-rule-engine]]);
   - `frequentlyAdded` is optional (`false` by default): `true` offers the store first in the store picker to a user
-    in one of its `countryCodes` ([[2026-10-30-frequently-added-stores]], [[add-card]]).
+    in one of its `countryCodes` ([[2026-10-30-frequently-added-stores]], [[store-picker]]).
 - **Loading:** `CatalogueDatabaseCallback.onOpen`
   (`app/src/main/java/app/bdaniel/loyscan/data/local/db/CatalogueDatabaseCallback.kt`), registered first in
   `DatabaseModule.provideAppDatabase`. `CatalogueEntry.toStoreEntity` (`data/mapper/CatalogueMapper.kt`) builds the
@@ -59,7 +59,8 @@ researched again on 2026-11-12 and the answer kept: [[2026-11-12-no-bundled-stor
   and drugstores): Auchan, Coop, dm, Lidl Plus (added once it shipped with #44), Penny, Rossmann, Tesco. Pinned by
   `ShippedCatalogueTest.theFrequentlyAddedHungarianStores_areTheEditorialPick`
   ([[2026-10-30-frequently-added-stores]]).
-- **23 Hungarian stores, 22 with a card-number rule. Some number facts are still provisional.** 16 shipped on
+- **23 Hungarian stores, 22 with a card-number rule**, each rule's number facts confirmed on a real card or in the
+  retailer's own material (#31, closed 2026-11-02; most from one card per store). 16 shipped on
   2026-10-13; seven found on real cards were added on 2026-10-30 (#44): Brendon, KiK (myKiK), Lidl Plus, Líra,
   Möbelix, Ofotért and Unix Autó. The
   retailers' public pages confirm that each programme exists, and most of the colours. The first barcode formats and
@@ -122,10 +123,11 @@ researched again on 2026-11-12 and the answer kept: [[2026-11-12-no-bundled-stor
 - **SuperShop is drawn as a QR code** (since 2026-10-30): SuperShop's own app shows the 16-digit number as a QR code,
   and its old chip cards have no barcode.
 - **Tesco's barcode leaves out the first six printed digits.** The Clubcard prints 18 digits starting `634009`, with a
-  Luhn check digit, and its barcode is GS1-128 holding `9799` + the last 12 of them (one card seen, 2026-10-19, #31).
+  Luhn check digit, and its barcode is GS1-128 holding `9799` + the last 12 of them (two cards seen, 2026-10-19 and
+  2026-10-30, #31).
   `hu-tesco`'s rule (since 2026-10-20, #43) builds that from the typed number with `dropLeading`, and a scan reads back
-  as the printed number ([[2026-10-09-card-number-rule-engine]]). Unconfirmed, both from that one card: whether `99`
-  after AI `97` and the start `634009` are the same on every card. With a different `99` pair, a scan doesn't match
+  as the printed number ([[2026-10-09-card-number-rule-engine]]). Both cards had `99` after
+  AI `97` and the start `634009`; whether every card does isn't known. With a different `99` pair, a scan doesn't match
   `hu-tesco`, and a typed card validates but is drawn with `9799`, which isn't its barcode. With a different start,
   the barcode doesn't hold it, so a scan gets `634009` put back, and when the difference is two digits or more the
   Luhn check can still pass (about 1 in 10). The card then shows a printed number that isn't the one on it, though its

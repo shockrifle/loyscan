@@ -18,5 +18,5 @@ format can't hold, so the set showed the barcode renderer's fallbacks (#4); `Bar
 
 ## On an existing debug install
 
-The seed ran only when the database was created, so an install made before #55 keeps the demo stores and cards. The
-cards can be deleted in the app, the stores can't: clear the app's data once ([[reset-local-database]]).
+A debug install made before #55 has the old application ID (it changed in #323), so today's build installs beside it as a
+separate app with a database of its own, and shows no demo data. Uninstall the old app to be rid of it.

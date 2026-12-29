@@ -1,6 +1,6 @@
 # The debug build is its own app, installed beside the release
 
-**Status:** Active · **Date:** 2026-12-18 · **Commits:** the PR for [#322](https://github.com/shockrifle/loyscan/issues/322)
+**Status:** Active · **Date:** 2026-12-18 · **Commits:** 43becf1, 979564d · **Issue:** [#322](https://github.com/shockrifle/loyscan/issues/322)
 
 Each build type is a different app to Android, with its own ID, name, icon and version name:
 

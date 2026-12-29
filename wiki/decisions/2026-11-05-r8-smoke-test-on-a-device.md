@@ -45,6 +45,8 @@ own consumer rules: Room, Hilt, kotlinx.serialization, Coil, CameraX, Glance, an
   - edit its label;
   - delete it.
 
+  *(Update 2026-12-29: since #188 "Other card" scans first, so the scanner now comes before the new store.)*
+
   *(Update 2026-11-05, #105: a second test shares a picture of an EAN-13 to the app and checks the card form shows
   its number. The camera's empty frames never make zxing-cpp build a result, so its result classes went unchecked
   under R8. The picture is drawn with the platform's graphics and shared through the app's own FileProvider:

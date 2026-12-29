@@ -42,10 +42,9 @@ Code: `app/src/main/java/app/bdaniel/loyscan/ui/scanner/ZxingCppFrameReader.kt` 
   `GS1_DATA_MATRIX` / `GS1_QR_CODE` (#45, [[2026-10-21-gs1-mark-as-barcode-format]]), so they are drawn back with
   their FNC1 ([[zxing-core]]). Aztec and PDF417 keep their own format with the mark, which a saved card loses (ZXing
   core can't write them in GS1 mode). DataBar is always GS1, so a DataBar
-  scan is marked too; the interim dialog doesn't repeat "GS1" after a name that already starts with it (DataBar,
-  GS1-128). Tests: `ZxingCppResultsTest.aGs1Code128Result_isAGs1_128Scan`, `aPlainCode128Result_isNotGs1`,
+  scan is marked too. Tests: `ZxingCppResultsTest.aGs1Code128Result_isAGs1_128Scan`, `aPlainCode128Result_isNotGs1`,
   `ZxingCppFormatsTest.scannedBarcode_code128MarkedGs1_isGs1_128`, `scannedBarcode_dataMatrixAndQrMarkedGs1_areTheirGs1Formats`. Checked on a device (2026-10-20): a GS1-128 barcode reads as Code 128 marked GS1, a
-  plain Code 128 unmarked, DataBar marked (shown in the interim dialog).
+  plain Code 128 unmarked, DataBar marked.
 - **Reading a picture** (#76, `ui/scanner/PictureReader.kt`). `read(Bitmap)` takes the same `ZXING_CPP_OPTIONS` and
   goes through the same `firstScannedBarcode`, so a picture's scan is exactly a camera scan (content, format, GS1
   mark). The JNI side locks the bitmap's pixels, so a hardware bitmap can't be read, and the upstream Android

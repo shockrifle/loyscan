@@ -1,6 +1,6 @@
 # ZXing core (barcode drawing)
 
-Barcodes on the detail screen are encoded with **ZXing core 3.5.4** (`com.google.zxing:core`, Apache-2.0): pure
+The barcode on the detail screen, and a shared card's link as a QR code ([[share-card]]), are encoded with **ZXing core 3.5.4** (`com.google.zxing:core`, Apache-2.0): pure
 Java, no Android or network code. Only its writers are used, in `BarcodeEncoder`
 (`app/src/main/java/app/bdaniel/loyscan/ui/barcode/BarcodeEncoder.kt`); Compose draws the result
 (`app/src/main/java/app/bdaniel/loyscan/ui/barcode/Barcode.kt`). Scanning is a separate library: [[zxing-cpp]].
@@ -61,7 +61,7 @@ Java, no Android or network code. Only its writers are used, in `BarcodeEncoder`
   check digit, computed as ZXing does (GTIN mod 10, over the UPC-A expansion for UPC-E, `UPCEReader.convertUPCEtoUPCA`);
   for any other content it is the input as given, without the GS1 mark (a leading FNC1, a GS1 QR code's `%%`).
   `BarcodeEncoder.holdsAsIs` is true only when the format drawn is the card's and `content` is the input; the card form
-  uses it for stores without a rule ([[add-card]]), the card screen compares `content` to say what the
+  uses it where no store rule applies ([[card-form]]), the card screen compares `content` to say what the
   barcode holds ([[card-detail]] → Encoded number note). Found in review, 2026-10-22. Tests: `BarcodeEncoderTest.holdsAsIs_…`,
   `aNumberOneDigitShort_isDrawnWithTheCheckDigitZxingAdds` (read back with ZXing's reader), `contentDrawnAsIs_isTheContent`.
 - **GS1-128 needs an escape character, not a hint.** ZXing has no GS1-128 format: it is Code 128 with a leading FNC1.

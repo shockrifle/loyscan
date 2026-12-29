@@ -70,6 +70,8 @@ shows it. The catalogue sync never touches that column.
 ## Consequences
 - The name in `logo` is a file name like a photo's, so `CardPhotos.exists` and the loader's `CardPhotoMapper` work for
   it unchanged. The tile and the detail header show it as a `CardPhoto`; one that can't be loaded or whose file is
-  missing falls back to the initials or the name ([[card-list]], [[card-detail]]).
+  missing falls back to the initials or the name ([[card-list]], [[card-detail]]). (Updated 2026-12-29: to the initials
+  on every surface since #183 and #210; a store without a logo shows them too, not its name.)
+- (Updated 2026-12-29: cloud backup can be turned on since #24, and logos then go with it: [[2026-12-16-opt-in-google-backup]].)
 - The Coil SVG decoder and the `INTERNET` permission no longer serve any store field ([[coil-image-loading]]). *Amended
   2026-11-17:* both were removed in [#157](https://github.com/shockrifle/loyscan/issues/157).

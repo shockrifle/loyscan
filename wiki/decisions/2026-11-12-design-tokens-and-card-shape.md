@@ -1,6 +1,8 @@
 # Design tokens: a spacing object, M3 shapes, and one card shape
 
-**Status:** Active · amends [[2026-11-04-home-screen-widget]] (tile shape and layout) · **Date:** 2026-11-12 ·
+**Status:** Active · amends [[2026-11-04-home-screen-widget]] (tile shape and layout) · the widget's
+tiles amended by #182, [[2026-11-25-widget-tile-height-from-its-real-width]] and
+[[2026-12-16-widget-tile-shape-from-its-real-width]] · **Date:** 2026-11-12 ·
 **Issue:** [#108](https://github.com/shockrifle/loyscan/issues/108)
 
 Before the first release the UI gets a polish pass. It is built on shared values, not a `.dp` literal on every
@@ -60,7 +62,7 @@ For the widget, the choices were **square tiles** or **card-ratio tiles**.
     since #236 one from 120 to 190dp is 120dp tall ([[2026-12-16-widget-tile-shape-from-its-real-width]]). *Implementation note (2026-11-12, on a device):* the sizes come from
     `SizeMode.Responsive` with a fixed set of widths, not `SizeMode.Exact`, and a tile fills its cell's width. With
     `Exact` a launcher's reported sizes decided the layout, and one that reported sizes the widget didn't have got a
-    layout cut in half ([[card-widget]]).
+    layout cut in half ([[widget-tile-layout]]).
   - There is one column below 240dp of widget width and two from 240dp (`LazyVerticalGrid`).
   - A tile shows the store's initials and the card's label, like the list's plain tile.
   - The widget background uses `appWidgetBackground()`, and its padding comes from `Spacing`.
@@ -69,7 +71,7 @@ For the widget, the choices were **square tiles** or **card-ratio tiles**.
   - Corners are square on API 29–30.
   - *Amended by [#182](https://github.com/shockrifle/loyscan/issues/182) (2026-11-24):* from Android 12
     the widget rounds its background with a fixed 12dp and the tiles with 8dp (12dp less the 4dp edge), so they nest
-    in the widget's corners, not `CardShape`'s proportion; the widget's edge and the gap between tiles are 4dp, not 8dp ([[card-widget]]).
+    in the widget's corners, not `CardShape`'s proportion; the widget's edge and the gap between tiles are 4dp, not 8dp ([[widget-tile-layout]]).
 
 ## Why
 
@@ -93,7 +95,8 @@ For the widget, the choices were **square tiles** or **card-ratio tiles**.
 - New screens use `Spacing`, `MaterialTheme.shapes` and `CardShape`, not `.dp` literals, apart from named one-off
   constants. [[design-system]] says which step to use where.
 - The widget's tiles are no longer full-width label strips, so the "brand-colour tiles" part of
-  [[2026-11-04-home-screen-widget]] now reads as card-ratio tiles. Photo tiles and an empty-state message were
+  [[2026-11-04-home-screen-widget]] now reads as card-ratio tiles (2026-12-29: at the
+  card's ratio only from about 190dp of tile width since #236). Photo tiles and an empty-state message were
   follow-ups then; they came in #185 and #103.
 - There is no screenshot testing. The before/after screenshots for #108 are manual and go in the PR, with made-up
   cards only. Tests pin the theme values and the geometry the criteria name: grid side padding, barcode inset, no

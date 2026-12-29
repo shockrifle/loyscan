@@ -83,15 +83,16 @@ Check the change against the "Layers" table and the "Checklist for a new screen/
 in the finding.
 
 ### Data layer
-- Entity or DAO change → every step of `wiki/workflows/database-schema-changes.md` is done (the missing
-  migration strategy, `wiki/tech-debt/no-room-migrations.md`, is a known gap, not a finding by itself).
-- Seed SQL still matches the schema and follows `wiki/hacks/line-based-sql-seed-parser.md`.
+- Entity or DAO change → every step of `wiki/workflows/database-schema-changes.md` is done, the
+  migration included.
+- A change to the store catalogue (`app/src/main/assets/catalogue/stores.json`) follows
+  `wiki/workflows/add-a-catalogue-store.md`.
 - Card-number rule JSON follows `wiki/decisions/2026-10-09-card-number-rule-engine.md` (strict parsing, rules
   authored by us).
 
 ### Known traps
-For every Open item in `wiki/hacks/_index.md` and `wiki/tech-debt/_index.md`: does the change run into it (e.g.
-an unqualified `List<…>` in the root package) or copy the pattern into new code?
+For every Open item in `wiki/hacks/_index.md` and `wiki/tech-debt/_index.md`: does the change run into it or
+copy the pattern into new code?
 
 ### Checks: CI's run for the head, or a local one
 CI gates the PR's head on every push (`wiki/decisions/2026-11-30-gate-the-head.md`): the gate, `assembleDebug`, and a
@@ -103,7 +104,7 @@ check that the build left `app/schemas/` untouched (`wiki/workflows/ci.md`). Rea
   `.claude/commands/next-task.md` step 7, and report its whole-number part against `minBound` (equal holds, higher
   is a missed ratchet). Only the command and the comparison apply here: you don't commit or wait on CI. Compiler warnings: the `w: ` lines of `gh run view <id>
   --log` for the touched files are worth a mention. If the run's Decide step skipped the gate (a wiki-only change:
-  only "Wiki checks (wiki-only PR)" ran), report that, and that step's result.
+  only the **wiki-checks** job ran), report that, and that job's result.
 - **Still running or queued:** don't wait for it and don't start a background watch (a task of your own would keep you
   running after your report, #207). Report "CI pending for `<sha>`" under Checks. The session that asked for the review
   waits on CI.

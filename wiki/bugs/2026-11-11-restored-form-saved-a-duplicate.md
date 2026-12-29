@@ -1,6 +1,6 @@
 # A card form restored mid-save could save the card twice
 
-**Fixed in:** #99 (its photo case: #141) · **Date:** 2026-11-11 · **Area:** [[add-card]], [[card-photos]]
+**Fixed in:** #99 (its photo case: #141) · **Date:** 2026-11-11 · **Area:** [[card-form]], [[card-photos]]
 
 ## Symptom
 

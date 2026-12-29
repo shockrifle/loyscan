@@ -23,6 +23,7 @@ the import broke on the BOM bump. `material-icons-extended` is large and depreca
 Symbols, and three icons don't justify a dependency.
 
 ## Consequences
+- The object has grown past the first three icons, by the same rule (12 as of 2026-12-29).
 - New icons: add another lazy property to `Icons.Default` (copy the path data from Material Symbols / Android
   Studio's Vector Asset tool). Don't add the extended icons artifact casually.
 - The name `Icons` clashes with Material's `Icons` if both are imported — import only ours.

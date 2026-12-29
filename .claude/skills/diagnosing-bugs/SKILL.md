@@ -40,8 +40,8 @@ Run Gradle as root `CLAUDE.md` says ("Running Gradle as an agent"); a failing te
    `./gradlew testDebugUnitTest --tests '*DetailViewModelTest'`.
 2. **Replay a captured input through a test.** The thing that broke is usually data: a scanned value, a shared
    picture, a catalogue entry, a database file from an older version. Turn it into a redacted fixture (a drawn
-   barcode picture as in `FileCardPhotosTest`, an exported schema as in `DatabaseMigrationTest`) and drive the
-   code path with it.
+   barcode picture as `ean13Picture` in `MinifiedAppSmokeTest` draws, an exported schema as in
+   `DatabaseMigrationTest`) and drive the code path with it.
 3. **Property / fuzz loop in plain JUnit.** For "sometimes wrong output" (card-number rules, barcode encoding,
    layout maths): run thousands of generated inputs and look for the failure mode.
 4. **Differential loop.** Same input, two configurations, diff the result:
@@ -49,7 +49,8 @@ Run Gradle as root `CLAUDE.md` says ("Running Gradle as an agent"); a failing te
      `RouteKeepRulesTest` and `wiki/decisions/2026-11-05-r8-smoke-test-on-a-device.md`);
    - two Android versions: `@Config(sdk = [29])` on a Robolectric test;
    - Windows vs CI (Linux). Some Robolectric paths behave differently on Windows (`FileProvider` roots,
-     `ImageDecoder`, open files that can't be deleted; `wiki/workflows/tdd.md` lists the known ones). A test that
+     `ImageDecoder`, open files that can't be deleted; the harness pages linked from the table in
+     `wiki/workflows/tdd.md` list the known ones). A test that
      passes locally and fails on CI may be this.
 5. **Bisection harness.** If it worked at a known commit, `git bisect run` with the single test class as the
    check.

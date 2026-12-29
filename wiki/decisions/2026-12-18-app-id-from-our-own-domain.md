@@ -1,6 +1,6 @@
 # The app ID comes from a domain the project holds
 
-**Status:** Active · **Date:** 2026-12-18 · **Commits:** the PR for [#323](https://github.com/shockrifle/loyscan/issues/323)
+**Status:** Active · **Date:** 2026-12-18 · **Commits:** 15f2eba, 23dbaf7 · **Issue:** [#323](https://github.com/shockrifle/loyscan/issues/323)
 
 The app's ID, its Kotlin package and Room's schema folder are `app.bdaniel.loyscan`, the reverse of the project's own
 domain `bdaniel.app`. Until #323 they were `com.bdaniel.loyscan`, the reverse of a domain the project doesn't hold. This

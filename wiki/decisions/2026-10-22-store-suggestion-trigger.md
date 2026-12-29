@@ -37,7 +37,7 @@ read as plain Code 128 under the picked Tesco, which #47 rules out (found in the
 
 Every matching store is offered, ranked by `matchingScan` (`domain/StoreSearch.kt`): exact format, then the same
 symbology, then the rest, each by name. The user picks; nothing is switched automatically. Picking one makes the form
-that store's and keeps the scan and the label ([[add-card]]).
+that store's and keeps the scan and the label ([[card-form]]).
 
 ## Why
 The exact format is the strongest evidence a scan gives: the GS1 mark is printed on purpose, while a missing one
@@ -53,9 +53,9 @@ every match instead of the best one avoids guessing between stores whose rules r
   Auchan's rule read any EAN-13 (#52). Now Auchan requires `2097`.
 - Until 2026-10-30 a store without a rule got false hints from catch-all rules: a card whose length fit was offered
   SuperShop (16 digits), Praktiker (9–10), Shell ClubSmart (17), mömax (10-digit ITF) or Auchan (any valid EAN-13).
-  Found in review. Since then every rule except Coop's requires its confirmed leading digits ([[store-catalogue]],
-  #52), so a hint names a store whose start the scan has. A new catalogue store needs the same, e.g. Möbelix, whose
-  cards share mömax's 10-digit ITF (#44).
+  Found in review. Since then every rule except Coop's and Líra's requires its confirmed leading digits
+  ([[store-catalogue]], #52), so a hint names a store whose start the scan has. A new catalogue store needs the same, as
+  Möbelix (`112`) did, whose cards share mömax's 10-digit ITF (#44).
 - A typed number never gets a suggestion.
 - Tests: `CardFormViewModelTest` (each case above; `aCardFormAfterTheNewStoreForm_doesntSuggestTheStoresPassedOverThere`), `StoreSearchTest` (ranking),
   `ShippedCatalogueTest.aTescoScan_isNotOfferedAsSuperShop`, `CardFormScreenTest`.

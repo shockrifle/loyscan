@@ -32,7 +32,7 @@ deletion of `master` ([[2026-11-23-public-repository]]). Rebase merging is the o
 (since 2026-12-02, #120). No approving review is required (a sole owner can't approve their own PR): the review is a
 rule the commands follow.
 
-Dependabot's PRs have no issue and go through `/dependency-pr` instead ([[ci]] → Dependabot).
+Dependabot's PRs have no issue and go through `/dependency-pr` instead ([[dependabot]]).
 
 ## The end-to-end loop: `/next-task`
 

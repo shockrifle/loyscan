@@ -1,9 +1,9 @@
 # Google Play (Play Console)
 
 Where LoyScan is published. There is **no API integration**: no service account, no upload from CI. The owner
-uploads each AAB by hand in Play Console ([[release]], #74), and pastes the store listing texts in by hand too (below).
-The privacy policy's text is written (below), but not yet published. The App content answers, the Data safety form's
-among them, are written down (below) for the owner to type in. Screenshots and the feature graphic are still open in #75.
+uploads each AAB by hand in Play Console ([[release]], #74), and copies in the store listing texts and the App content
+answers kept in the repo (below). Nothing had been uploaded by 2026-12-29. Still open in #75:
+publishing the privacy policy, the screenshots and the feature graphic.
 
 ## Contract
 
@@ -126,8 +126,7 @@ bullets (App content, below), so changing a cited bullet fails `AppContentTest`.
 `play/app-content.md`: what the owner enters under Play Console's **App content**: the Data safety form, ads and the
 advertising ID, app access, target audience, the app's category, the content rating questionnaire and the other
 declarations (government, financial, health, news). English only: the forms are filled in once, not per listing
-language. The answers were chosen by the owner on 2026-12-08 ([[2026-12-08-play-app-content]]). The privacy policy URL
-field is still open (Privacy policy, above), and the file says so.
+language. The owner chose the answers on 2026-12-08 ([[2026-12-08-play-app-content]]).
 
 **Why "nothing collected, nothing shared" holds.** Play counts data as *collected* when it is sent off the phone, and
 *shared* when it goes to a third party; data handled only on the phone is neither (Play Console help, "Provide
@@ -137,6 +136,8 @@ What else could look like it leaves the phone doesn't go through LoyScan:
   doing ([[backup-and-restore]]);
 - **"Find a logo online"** opens the browser, another app ([[store-logo]]); a **card photo** is taken by the camera
   app, which writes it into LoyScan's private storage;
+- a **shared card** goes as a link to the app the user picks in Android's share sheet, and that app sends it
+  ([[share-card]], #25);
 - a **transfer to a new phone** is Android's;
 - the **Google backup** is off until the user turns it on, and then Android, not LoyScan, copies the data to the user's own
   Google account, which the developer can't see ([[google-backup]], #24).
@@ -157,9 +158,7 @@ not asked. If LoyScan ever gains the `INTERNET` permission, the advertising ID, 
   answer too. Which bullets an answer cites is in `APP_CONTENT_ANSWERS`, not in the table below;
 - every test is named in this section; no email address, URL or number of 7 or more digits (`personalDetails`).
 
-What `READ_BY_HAND` holds is checked by reading: the target age groups (13 and over), "not appealing to children",
-the Tools category, the questionnaire's category and content answers (no violence, sexuality, bad language,
-controlled substances or gambling), the other declarations, and the open privacy policy URL.
+What `READ_BY_HAND` holds, the answers no test can back, is checked by reading.
 
 **To change an answer**: edit `play/app-content.md`, update `APP_CONTENT_ANSWERS` or `READ_BY_HAND` and this table, run
 `AppContentTest`, then change it in Play Console. A change to the policy's bullets runs `AppContentTest` too.
@@ -200,8 +199,9 @@ The cited policy bullets' tests: `AppPermissionsTest.theApp_doesNotAskForNetwork
 ## Quirks
 
 - **R8 mapping.** AGP puts the R8 mapping inside the AAB (`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`),
-  so Play deobfuscates crash reports without a separate upload (seen in our AAB, 2026-11-17). It also means the AAB is as revealing as `mapping.txt`: keep both private. The `mapping.txt` on the draft release is for
-  retracing by hand ([[release]] → Where release files are kept).
+  so Play deobfuscates crash reports without a separate upload (seen in our AAB, 2026-11-17). It also means the AAB is
+  as revealing as `mapping.txt`: keep both private. The `mapping.txt` on the draft release is for retracing by hand
+  ([[release]] → Where release files are kept).
 - **Self-signed certificates.** Every upload key is self-signed, so `jarsigner -verify -strict` fails on any of our
   AABs; Play doesn't care. Our checks use `jarsigner -verify` and compare the signer's SHA-256
   (`check-release-build.sh`, [[ci]]).

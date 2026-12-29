@@ -47,6 +47,9 @@ the architecture review were skipped; dependency updates went to Dependabot ([[c
 
 ## Consequences
 
+*(2026-12-29: six skills are adapted now, with `to-tickets` and `wizard`; the current list and who invokes each:
+[[agent-skills]]. The plan critic is `.claude/agents/plan-critic.md`, added 2026-11-09 in `00e4874`.)*
+
 - The copies don't follow upstream; [[agent-skills]] says how to port an upstream change by hand.
 - `diagnosing-bugs`, `writing-for-agents` and `grilling` are model-invoked, so their descriptions are in every
   session's context. `retro` and `to-tickets` are user-invoked only.

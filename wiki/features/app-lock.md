@@ -24,8 +24,8 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
 
 - **On Settings**, the "App lock" switch asks the phone first ("Confirm it's you") and changes only for a recognised
   user, on or off; a cancel leaves it. While it is on and the phone can authenticate, a second line under the switch
-  says "LoyScan is hidden in recent apps and screenshots are blocked". While it is on, "Lock after" shows the time and opens a dialog of the four. On a
-  phone that can't authenticate the switch is off and disabled, saying "Set a screen lock on your phone to use this";
+  says "LoyScan is hidden in recent apps and screenshots are blocked". While it is on, "Lock after" shows the time and
+  opens a dialog of the four. On a phone that can't authenticate the switch is off and disabled, saying "Set a screen lock on your phone to use this";
   if the lock is on there, it says "Your phone has no screen lock, so LoyScan opens unlocked" and turns off without
   asking. Whether the phone can authenticate is read again each time Settings resumes. A setting that fails to save
   stays as it was.
@@ -79,3 +79,6 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
   a phone that can't authenticate; a phone that can't authenticate, with the lock off and on; 2× font with the dialog
   and with the lock on; Hungarian. `SettingsViewModelTest`: the setting read, stored, and a failed save. End to end:
   `AppLockFlowTest.theAppLockSwitchInSettings_asksThePhone_thenTurnsTheLockOn`.
+- On a phone (Android 15, fingerprint and screen lock, 2026-12-07, #20): the real prompt from the switch, on a fresh start,
+  on a return with Immediately and from "Unlock" after a cancel; recents blank and a screenshot black with the lock on, both
+  back to normal with it off.

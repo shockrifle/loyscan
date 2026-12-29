@@ -45,7 +45,8 @@ Moving cards into it from an older install: [[move-cards-to-a-new-install]].
 
 ## Each release
 
-1. **Smoke-test the minified build** on a phone: `./gradlew connectedSmokeAndroidTest` ([[build-and-run]] → Tests).
+1. **Smoke-test the minified build** on a phone or an emulator: `./gradlew connectedSmokeAndroidTest`
+   ([[build-and-run]] → Tests).
 2. **Bump the version** in a PR: `loyscan.versionName=X.Y.Z` in `gradle.properties`, the only place it is set. Merge it
    when CI is green ([[code-review]]).
 3. **Tag the merged commit** on `master` and push the tag:
@@ -85,8 +86,7 @@ The three secrets are repository secrets, so any workflow run with access to sec
 anyone with write access, who could also push a tag on a branch whose `release.yml` skips the "on `master`" check.
 That check guards against mistakes (a tag on the wrong commit), not against a collaborator. Pull requests from forks
 get no secrets. Limiting an Actions environment to `v*` tags would not close this alone, since a collaborator can tag
-any commit; an environment with required reviewers, or rules on who may create `v*` tags, would. None is set up. (Until
-2026-11-23 the repo was private and environments needed a paid plan; public repos have them.)
+any commit; an environment with required reviewers, or rules on who may create `v*` tags, would. None is set up (#169).
 
 ## Checks
 
@@ -94,5 +94,5 @@ any commit; an environment with required reviewers, or rules on who may create `
   an `env:` entry, nothing echoes, traces (`set -x`) or runs Gradle with `--info`/`--debug`, the trigger is a `v*` tag,
   the tag must be on `master`, the release is created as a draft.
 - `check-release-build.sh` (CI, [[ci]]) runs `release-bundle.sh` with a throwaway key on every PR that runs the gate
-  (not a wiki-only one, [[ci]] → What runs): the signed AAB,
-  the version check and the logs. The workflow itself first runs for real on the first tag.
+  (not a wiki-only one, [[ci]] → What runs): the built APK's ID, name and version, the signed AAB, the version check
+  and the logs. The workflow itself first runs for real on the first tag.

@@ -25,8 +25,8 @@ phone, offline (#19). The format and the import rules, and why: [[2026-12-03-car
   phone" (`import_result` joins the plurals `cards_added` and `cards_already_here`); a newer backup ("Update the app to
   import it"); a file that isn't a backup or is damaged; a document that can't be written or read. Any exception
   other than a cancel is a failure message, not a crash.
-- An export runs to the end once started (`NonCancellable`), even if Settings closes, so the document is never left
-  half-written. An import is cancelled with the screen; `RoomBackup.import` then adds nothing and deletes what it copied.
+- An export runs to the end once started (`NonCancellable`), even if Settings closes, so leaving the screen
+  never leaves the document half-written; an export that fails midway does (#297). An import is cancelled with the screen; `RoomBackup.import` then adds nothing and deletes what it copied.
 - What an import adds and skips: [[2026-12-03-card-backup-archive]]. Its files land in the card photos' directory
   ([[card-photos]]); a logo applied to a store is the store's logo ([[store-logo]]).
 - Texts are string resources in English and Hungarian ([[add-a-string]]). The privacy policy says the export exists

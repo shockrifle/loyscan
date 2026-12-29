@@ -14,7 +14,7 @@ The agent documents here, from most to least always-loaded:
 - **Root `CLAUDE.md`**: loaded every turn. Quick facts and pointers into the wiki only; anything longer belongs in a wiki page it points at.
 - **Skill descriptions** in `.claude/skills/*/SKILL.md`: loaded every turn for model-invoked skills.
 - **`wiki/CLAUDE.md`**: the wiki's schema, read at the start of every non-trivial task (root `CLAUDE.md` says so). It already sets the rules for writing wiki pages (one concept per page, lead with the answer, provenance); for a wiki page, its rules win where they differ from this one.
-- **`.claude/commands/*.md`** (`/next-task`, `/review-changes`, `/review-fix`) and skill bodies: loaded when invoked. They point at wiki pages instead of copying them (`wiki/workflows/code-review.md`, "Why it looks this way"), which is this reference's single-source-of-truth rule applied.
+- **`.claude/commands/*.md`** (`/next-task`, `/review-changes`, `/review-fix`, `/dependency-pr`) and skill bodies: loaded when invoked. They point at wiki pages instead of copying them (`wiki/workflows/code-review.md`, "Why it looks this way"), which is this reference's single-source-of-truth rule applied.
 - **Subagent prompts** written inside a command (the reviewer prompt in `/next-task`): the subagent sees only that prompt, so every pointer it needs must be in it.
 
 A change to a command or skill is recorded in the wiki like any workflow change (`wiki/CLAUDE.md`, "When to update"): `wiki/workflows/code-review.md` for the review commands, `wiki/workflows/agent-skills.md` for skills.

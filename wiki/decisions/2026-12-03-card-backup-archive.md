@@ -56,7 +56,8 @@ merge without clashes. The owner settled the open points in a grilling session o
   by hand. A change to the shape needs `formatVersion` 2 and a reader for 1.
 - The archive leaves the app's private storage ([[2026-11-03-card-photos-as-private-files]]) by the user's choice. It
   doesn't change [[2026-11-05-no-cloud-backup-in-v1]]: nothing goes to a cloud unless the user saves the file there. The
-  privacy policy says so ([[google-play]]).
+  privacy policy says so ([[google-play]]). (Update 2026-12-29: or unless they turn on the Google backup, since #24:
+  [[2026-12-16-opt-in-google-backup]].)
 - The files an import keeps are recorded inside its transaction: a cancel as it commits throws on the transaction's
   return with the rows already in, and deleting their files then left cards without photos (found in review, test
   `RoomBackupTest.anImportCancelledAsItsTransactionEnds_keepsTheFilesItsRowsName`). The other way round, a commit

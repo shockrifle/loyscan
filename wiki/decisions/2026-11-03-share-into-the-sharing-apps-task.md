@@ -99,4 +99,4 @@ half-filled card form was open in LoyScan's own task during each share.
   own task. They share the database, so a card saved in one shows in the others.
 - The intent is handled only on a fresh `onCreate` (`savedInstanceState == null`) and in `onNewIntent`, and an intent
   reopened from recents (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`) is ignored, so a recreated activity doesn't start the
-  flow again ([[add-card]] → Share → LoyScan).
+  flow again ([[share-picture]]).

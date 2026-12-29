@@ -26,4 +26,5 @@ while the schema is still changing.
 ## Consequences
 - The seed runs only on DB creation, and the SQL must track column renames by hand — [[database-schema-changes]].
 - The ad-hoc line parser imposes formatting rules — [[line-based-sql-seed-parser]].
-- The seed also ships in release builds. Revisit once real user data exists.
+- The seed also ships in release builds. Revisit once real user data exists. (Update 2026-12-29: no seed ships since
+  2026-10-13; the demo cards went in #55, [[seed-data]].)

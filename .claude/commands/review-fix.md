@@ -22,7 +22,7 @@ The review is input to check, not a list of orders. Reviewers (human or AI) misr
 
 For each claim, read the code it refers to — the current version, not only the diff hunk — and whatever it depends on: callers, the other layers of the same flow (entity/DAO → mapper → repository → ViewModel → screen, see `wiki/architecture.md`), tests, and the relevant `wiki/` page (start from `wiki/index.md`).
 
-- A claim about the data layer (a column, a type, a nullability, a default) → check the Room entity, the exported schema in `app/schemas/` and the seed SQL `app/src/main/assets/database/loyscan.sql`, not from memory. See `wiki/workflows/database-schema-changes.md` and `wiki/features/seed-data.md`.
+- A claim about the data layer (a column, a type, a nullability, a default) → check the Room entity, the exported schema in `app/schemas/` and the store catalogue `app/src/main/assets/catalogue/stores.json`, not from memory. See `wiki/workflows/database-schema-changes.md` and `wiki/features/store-catalogue.md`.
 - A claim about an external library's behaviour (Coil, Navigation, Hilt, Room) → check the version in `gradle/libs.versions.toml` and `wiki/integrations/`; don't assume the behaviour of a different version.
 - A claim about requirements or scope → check the GitHub issue (`gh issue view <n>`, read-only) and the `wiki/features/` / `wiki/decisions/` page for the area. A known shortcut may already be recorded in `wiki/hacks/` or `wiki/tech-debt/`.
 - A claim about behaviour → trace it through the code; run the relevant unit tests if that settles it.
@@ -41,7 +41,7 @@ Don't soften an invalid claim into a fix just to satisfy the reviewer.
 If the claim comes with a proposed fix (a code suggestion, a "use X instead", a described approach), verify the fix separately from the claim — a valid problem often comes with a wrong fix:
 
 - does it actually remove the failure the claim describes, in every path that leads to it?
-- does it break anything else — other callers, the Room schema (a version bump needs a migration and a new exported schema), the seed data, Hilt bindings, type-safe navigation routes, shared-element transitions, the layering in `wiki/architecture.md`?
+- does it break anything else — other callers, the Room schema (a version bump needs a migration and a new exported schema), the store catalogue, Hilt bindings, type-safe navigation routes, shared-element transitions, the layering in `wiki/architecture.md`?
 - does it hold for the edge cases: null / missing values, empty lists, a missing or failing image URL, an unknown card format, configuration change and process death?
 - does it fit the codebase's existing patterns (repository + mapper, `@HiltViewModel` exposing flows to the screen, the card-number rule engine), or is there an existing mechanism it should use instead?
 

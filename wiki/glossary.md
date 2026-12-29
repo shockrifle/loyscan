@@ -12,9 +12,6 @@ required by `Modifier.sharedElement`. See [[card-transition]].
 the photo and logo files. Its format and import rules: [[2026-12-03-card-backup-archive]]; the feature:
 [[backup-and-restore]].
 
-**Google backup** — The optional copy Android makes in the user's own Google account (#24), off until they turn it on. Not
-the backup archive, which is a file the user keeps: [[google-backup]].
-
 **Barcode content** — The exact string a card's barcode encodes. Derived from the core number by the store's
 card-number rule (`CardNumberEngine.barcodeContent`); equals the raw number when there is no rule.
 See [[2026-10-09-card-number-rule-engine]].
@@ -37,27 +34,6 @@ Drives card tile and card screen band backgrounds; text on it is black or white,
 ratio (`contrastingTextColor()`; black above a luminance of about 0.18).
 Also travels in the `Detail` route — see [[2025-12-12-brand-color-in-route]].
 
-**Store logo** — `Store.logo`: the user's own picture for a store, a file name in the card photos' directory
-([[store-logo]], #151); never a URL, and no shipped store has one. `null` shows the store's name (or initials) on its
-colour. Loaded with Coil — [[coil-image-loading]].
-
-**Logo treatment** — `Store.logoTreatment` (`LogoTreatment` in `app/src/main/java/app/bdaniel/loyscan/domain/LogoTreatment.kt`):
-how a store's logo is drawn on its brand colour, chosen on the logo screen (#240, [[store-logo]],
-[[2026-11-26-logo-treatments]]). **As is** draws the file unchanged (null style, the default); **Single colour** draws
-it in one colour, each pixel's opacity from its brightness; **Recolour** draws the parts in (about) the brand colour in
-the chosen colour and leaves the others alone. A new logo that blends into its brand colour is saved Recoloured, or
-in Single colour, by the contrast check. **Outline** draws a ring around the logo's shape, in white or black, whichever contrasts
-more with the brand colour, with any style.
-
-**Catalogue store** — A store from the shipped catalogue `app/src/main/assets/catalogue/stores.json`
-(`CatalogueEntry` in `app/src/main/java/app/bdaniel/loyscan/domain/catalogue/StoreCatalogue.kt`): slug id like `hu-ikea-family`, shipped with no logo, `isCustom = false`. Its row is
-rewritten from the catalogue on every DB open, except `logo`: the user may give it one, which the sync never touches
-(#151). See [[store-catalogue]].
-
-**Card-number rule** — `domain/cardnumber/CardNumberRule`: per-store JSON rule for validating, formatting and
-building barcode content from a core number, and matching scanned content back to one.
-See [[2026-10-09-card-number-rule-engine]].
-
 **Card code** — Old name of `LoyaltyCard.number` (was `cardNumber` before `4cbc71d`, `code` until #1).
 
 **Card link** — A shared card as a link (#25): `https://bdaniel.app/loyscan/add#<card>`, the card versioned JSON in base64url in the fragment (`CardLink`, `app/src/main/java/app/bdaniel/loyscan/data/share/CardLink.kt`). [[share-card]].
@@ -65,11 +41,20 @@ See [[2026-10-09-card-number-rule-engine]].
 **Card number** — `LoyaltyCard.number`: the raw input, as typed or exactly as scanned (`scannedFormat` set).
 Barcode content and display number are derived from it on read ([[2026-10-12-data-model-v2]]).
 
+**`card/{id}`** — The shared-content key that links a list tile to the detail screen in the shared-element transition.
+Was `item/{id}` before `45a33e1`.
+
 **CardList** — Navigation route `object CardList` (`app/src/main/java/app/bdaniel/loyscan/Navigation.kt`), the start destination: "My Cards".
 Was `object List` until #17, which shadowed `kotlin.collections.List` — [[list-route-shadows-kotlin-list]].
 
-**`card/{id}`** — The shared-content key that links a list tile to the detail screen in the shared-element transition.
-Was `item/{id}` before `45a33e1`.
+**Card-number rule** — `domain/cardnumber/CardNumberRule`: per-store JSON rule for validating, formatting and
+building barcode content from a core number, and matching scanned content back to one.
+See [[2026-10-09-card-number-rule-engine]].
+
+**Catalogue store** — A store from the shipped catalogue `app/src/main/assets/catalogue/stores.json`
+(`CatalogueEntry` in `app/src/main/java/app/bdaniel/loyscan/domain/catalogue/StoreCatalogue.kt`): slug id like `hu-ikea-family`, shipped with no logo, `isCustom = false`. Its row is
+rewritten from the catalogue on every DB open, except `logo`: the user may give it one, which the sync never touches
+(#151). See [[store-catalogue]].
 
 **Core number** — The card number as the user types it or as it's printed, after normalisation (whitespace and
 separators removed, letter case applied). Rules turn it into barcode content. See [[2026-10-09-card-number-rule-engine]].
@@ -78,35 +63,39 @@ separators removed, letter case applied). Rules turn it into barcode content. Se
 
 **Detail** — Navigation route `data class Detail(val cardId: String, val color: String, val countUse: Boolean = true, val added: Boolean = false)` (`app/src/main/java/app/bdaniel/loyscan/Navigation.kt`).
 
-**Display number** — `LoyaltyCard.displayNumber`: the number formatted by the store rule's display pattern
-(`CardNumberEngine.displayNumber`); the trimmed number when there is no rule. Shown on the detail screen.
-
 **Directions** — Per-screen data class of navigation lambdas (`CardListDirections`, `DetailDirections`), created by
 `NavController.cardListDirections(entry)` / `detailDirections(entry)` (`Navigation.kt`). Screens depend on Directions, never on
 `NavController`. Every direction navigates only while the screen's own back-stack entry is current
 (`whileCurrent`, [[2026-10-28-save-navigates-after-back]]), so each factory takes that entry. See [[2025-12-09-type-safe-navigation-directions]].
 
-**Domain model** — Plain Kotlin data classes in `domain/` (`LoyaltyCard`, `Store`) that the UI consumes.
+**Display number** — `LoyaltyCard.displayNumber`: the number formatted by the store rule's display pattern
+(`CardNumberEngine.displayNumber`); the trimmed number when there is no rule. A scan shows the core number the rule recovers from it, else the scanned
+content as text (**GS1 HRI** for GS1 data). Shown on the detail screen.
 
-**`EMPTY`** — Companion sentinel (`LoyaltyCard.EMPTY`, `Store.EMPTY`) with id `""` and empty or null fields; used as
-`stateIn` initial value so screens never deal with `null`. Its empty id is why the detail screen's shared key comes from the route ([[shared-element-key-from-async-state]]).
+**Domain model** — Plain Kotlin data classes in `domain/` (`LoyaltyCard`, `Store`) that the UI consumes.
 
 **ECI** — Extended Channel Interpretation: a segment in a 2D barcode that names the character set of the data after
 it (ECI 26 is UTF-8). Printed loyalty cards carry none, so LoyScan draws none ([[zxing-core]] → Contract, #214).
+
+**`EMPTY`** — Companion sentinel (`LoyaltyCard.EMPTY`, `Store.EMPTY`) with id `""` and empty or null fields; used as
+`stateIn` initial value so screens never deal with `null`. Its empty id is why the detail screen's shared key comes from the route ([[shared-element-key-from-async-state]]).
 
 **Entity** — Room table class in `data/local/db/entity/` (`StoreEntity`, `LoyaltyCardEntity`). Stays inside `data/`.
 
 **Frequently added** — Catalogue stores flagged `frequentlyAdded`, offered first in the store picker to a user in one
 of their countries (#6). An editorial pick: [[2026-10-30-frequently-added-stores]].
 
-**GS1-128** — Code 128 with a leading FNC1, which tells the reader the content is GS1 data (Application
-Identifiers such as `90` or `97`). `BarcodeFormat.GS1_128`: scanned as a Code 128 marked GS1 ([[zxing-cpp]]),
-drawn with the FNC1 ([[zxing-core]]). See [[gs1-128-drawn-as-code-128]]. `GS1_DATA_MATRIX` and `GS1_QR_CODE` are
-the same for Data Matrix and QR ([[2026-10-21-gs1-mark-as-barcode-format]]).
+**Google backup** — The optional copy Android makes in the user's own Google account (#24), off until they turn it on. Not
+the backup archive, which is a file the user keeps: [[google-backup]].
 
 **GS1 HRI** — Human-readable interpretation: GS1 data as printed under its barcode, each Application Identifier in
 brackets, `(01)09501101020917(10)12AB`. `Gs1.humanReadable` (`domain/Gs1.kt`) builds it for the display number of a
 GS1 scan; the separator GS (U+001D) between fields isn't shown. See [[2026-10-21-gs1-scans-shown-as-hri]].
+
+**GS1-128** — Code 128 with a leading FNC1, which tells the reader the content is GS1 data (Application
+Identifiers such as `90` or `97`). `BarcodeFormat.GS1_128`: scanned as a Code 128 marked GS1 ([[zxing-cpp]]),
+drawn with the FNC1 ([[zxing-core]]). See [[gs1-128-drawn-as-code-128]]. `GS1_DATA_MATRIX` and `GS1_QR_CODE` are
+the same for Data Matrix and QR ([[2026-10-21-gs1-mark-as-barcode-format]]).
 
 **hiltImageLoader()** — Composable in `ui/ImageLoader.kt` that returns the app-wide Coil `ImageLoader` from Hilt
 via `ImageLoaderEntryPoint`. See [[2025-12-12-singleton-image-loader]].
@@ -120,6 +109,14 @@ until #1.
 **Launcher shortcut** — A card in the long-press menu of LoyScan's launcher icon, or one the user dragged from it to the
 home screen (a pinned shortcut): the three most-used cards, each opening its card (#23). Not the widget's tiles:
 [[launcher-shortcuts]].
+
+**Logo treatment** — `Store.logoTreatment` (`LogoTreatment` in `app/src/main/java/app/bdaniel/loyscan/domain/LogoTreatment.kt`):
+how a store's logo is drawn on its brand colour, chosen on the logo screen (#240, [[store-logo]],
+[[2026-11-26-logo-treatments]]). **As is** draws the file unchanged (null style, the default); **Single colour** draws
+it in one colour, each pixel's opacity from its brightness; **Recolour** draws the parts in (about) the brand colour in
+the chosen colour and leaves the others alone. A new logo that blends into its brand colour is saved Recoloured, or
+in Single colour, by the contrast check. **Outline** draws a ring around the logo's shape, in white or black, whichever contrasts
+more with the brand colour, with any style.
 
 **Loyalty card** — The core entity: a user's membership card for one store. `domain/LoyaltyCard.kt`; table
 `loyalty_cards`. UUID string id; fields per [[2026-10-12-data-model-v2]].
@@ -162,8 +159,11 @@ classes and `DataStoreUserPreferencesRepository`, bound in `di/RepositoryModule.
 (`isCustom`, UUID id). `domain/Store.kt`; table `stores`. Several cards can share one store. Carries the optional
 card-number rule. Was `Brand` until #1 — [[2026-10-12-data-model-v2]].
 
-**Timber** — Logging library; `DebugTree` planted in debug builds only (`LoyScanApplication.onCreate`).
+**Store logo** — `Store.logo`: the user's own picture for a store, a file name in the card photos' directory
+([[store-logo]], #151); never a URL, and no shipped store has one. `null` shows the store's name (or initials) on its
+colour. Loaded with Coil — [[coil-image-loading]].
 
+**Timber** — Logging library; `DebugTree` planted in debug builds only (`LoyScanApplication.onCreate`).
 
 **Upload key** — The PKCS12 keystore that signs the AABs uploaded to Play; outside the repo, in Actions secrets for
 CI, resettable by Play when it leaks ([[release]], [[leaked-signing-secret]]).

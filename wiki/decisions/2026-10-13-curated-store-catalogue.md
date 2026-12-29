@@ -37,9 +37,12 @@ logos. The SQL demo seed was removed, and the demo cards were left in debug buil
   entries' default barcode format) come only from the checklist catalogue. The user accepted shipping them as provisional facts, to be reviewed later. They stay
   provisional until confirmed on real cards ([#31](https://github.com/shockrifle/loyscan/issues/31)). A rule was
   kept even where unconfirmed, because no rule is just as unconfirmed: it asserts that the barcode is the typed number.
+  (Update 2026-12-29: confirmed since, on real cards or in the retailers' own material; #31 closed on 2026-11-02,
+  [[store-catalogue]].)
 - **No bundled logos.** `logo` is `null` for catalogue stores, and tiles show the name on the brand colour.
   (Amended 2026-11-12: re-examined after research into trademark law, Play policy and the retailers' press kits, and
-  kept, with a non-affiliation note required before release: [[2026-11-12-no-bundled-store-logos]].)
+  kept, with a non-affiliation note required before release: [[2026-11-12-no-bundled-store-logos]]. Since then a tile
+  shows the store's initials, or a logo the user gave it: [[2026-11-13-user-supplied-store-logos]], [[card-list]].)
 - **Country-prefixed slug ids** (`hu-ikea-family`): the same chain can issue a different card in each country, and
   each needs its own entry and rule. The id never changes once shipped, because cards reference it.
 - **Synced in `onOpen`, synchronously, in one transaction.** Rows are inserted or updated by id, and `updatedAt`
@@ -66,5 +69,6 @@ logos. The SQL demo seed was removed, and the demo cards were left in debug buil
   through custom stores.
 - Removing an entry from the catalogue doesn't remove its row, so cards keep their store.
 - A new release with a changed rule changes typed cards' barcodes for that store, which is intended. Scanned cards
-  keep their scanned content ([[2026-10-12-data-model-v2]]).
+  keep their scanned content ([[2026-10-12-data-model-v2]]). (Update 2026-12-29: since #187 not when the rule's format
+  changed; those cards keep their type and are drawn as typed, [[2026-11-20-barcode-type-per-card]].)
 - The release build has no cards and no way to add one until #6. (Update 2026-11-25, wiki sweep: cards can be added since #6, [[add-card]].)

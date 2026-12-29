@@ -32,7 +32,7 @@ to improve future runs. Target: `$ARGUMENTS`
 - **Review rules**: should the reviewer be given a new rule to enforce, or an existing rule removed or clarified?
   The reviewer's rules are `.claude/commands/review-changes.md` plus the wiki pages it points at. Default to a
   check (above) for mechanical violations; keep the review file for genuine **judgement calls**. _Use when_ the
-  independent review (`/next-task` step 4) failed to catch a mistake, or flagged something the project had
+  independent review (`/next-task` step 5) failed to catch a mistake, or flagged something the project had
   already decided.
 - **Steering files**: should instructions move out of the root `CLAUDE.md` into a wiki page it points at, or into
   a check? The root `CLAUDE.md` is loaded every turn and should hold quick facts and pointers only. Same question

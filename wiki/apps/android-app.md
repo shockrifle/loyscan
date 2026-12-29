@@ -1,7 +1,9 @@
 # Android app (`:app`)
 
-The only runtime surface: a single-Activity Compose app, package/applicationId `app.bdaniel.loyscan` (from the project's own domain, [[2026-12-18-app-id-from-our-own-domain]]),
-versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.properties`, [[2026-11-17-release-versioning]]). minSdk 29, targetSdk 36, compileSdk 37, Java/JVM 21 (`app/build.gradle.kts`).
+The app itself: one Compose UI in `MainActivity` and its subclass `ShareActivity`, package/applicationId
+`app.bdaniel.loyscan` (from the project's own domain, [[2026-12-18-app-id-from-our-own-domain]]). Its other surface is the
+home-screen [[card-widget]]. versionName `1.0.0`, versionCode 10000 (`loyscan.versionName` in `gradle.properties`,
+[[2026-11-17-release-versioning]]). minSdk 29, targetSdk 36, compileSdk 37, Java/JVM 21 (`app/build.gradle.kts`).
 
 ## Entry points
 
@@ -14,11 +16,13 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
   [[app-lock]]) — the `Surface` is the
   only opaque app background; screens are transparent ([[card-transition]])
   (`MainActivity.onCreate` in `app/src/main/java/app/bdaniel/loyscan/MainActivity.kt`).
-- `AppNavigation` — opens each picture shared to the activity (`sharedPictures`, #77), each picture shared as a store logo
-  (`sharedLogos`, #151), each Wallet pass opened with or shared to it (`sharedPasses`, [[wallet-pass-import]], #22) and each card a widget tile asks for (`openCards`, [[card-widget]]); holds a phone in portrait on every screen but the card (`ScreenOrientation`,
-  [[2026-10-28-portrait-on-phones]]); start destination [[card-list]]; also [[card-detail]], the [[add-card]] screens (store picker, custom
-  store, [[barcode-scanner]], card form, shared picture, shared pass), the [[store-logo]] screens and [[about]]. (The interim scan-result
-  dialog, [[scanner-result-dialog-until-add-card-flow]], was removed in `67d98fa`.)
+- `AppNavigation` — opens what an intent brought: each shared picture (`sharedPictures`, #77), picture shared as a store
+  logo (`sharedLogos`, #151), Wallet pass (`sharedPasses`, [[wallet-pass-import]], #22), shared card's link (`sharedLinks`,
+  [[share-card]], #25) and card a widget tile or a launcher shortcut asks for (`openCards`, [[card-widget]],
+  [[launcher-shortcuts]]). It holds a phone in portrait on every screen but the card (`ScreenOrientation`,
+  [[2026-10-28-portrait-on-phones]]). Start destination [[card-list]]; also [[card-detail]], the [[add-card]] screens (store
+  picker, custom store, [[barcode-scanner]], card form, and the shared picture, pass and link), the [[store-logo]]
+  screens, [[settings]] and [[about]].
 
 ## Manifest facts
 
@@ -30,8 +34,10 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
   network access.
 - `MainActivity` (the launcher's and the widget's) and `ShareActivity`, a subclass of it, both have the default
   `standard` launch mode. `ShareActivity` takes `ACTION_SEND` for `image/*` (Share → LoyScan, and the "Set as store
-  logo" alias of it) and `ACTION_VIEW` and `ACTION_SEND` for `application/vnd.apple.pkpass` and `application/vnd.apple.pkpasses` (a Wallet pass or a bundle of them, not on the
-  alias; [[wallet-pass-import]], #22), with no task affinity and `documentLaunchMode="always"`, so every share runs in a task the
+  logo" alias of it) and `ACTION_VIEW` and `ACTION_SEND` for `application/vnd.apple.pkpass` and
+  `application/vnd.apple.pkpasses` (a Wallet pass or a bundle of them, [[wallet-pass-import]], #22), and `ACTION_VIEW` for a
+  shared card's link, `https://bdaniel.app/loyscan/add` ([[share-card]], #25); the alias takes only pictures. It is declared
+  with no task affinity and `documentLaunchMode="always"`, so every share runs in a task the
   launcher and the widget never reach ([[add-card]], [[2026-11-03-share-in-standard-launch-mode]],
   [[2026-11-25-launcher-stacked-on-a-share-task]], #77, #83, #189). `ShareActivity` takes its task out of Recents while
   nothing in it is unfinished ([[2026-12-28-share-task-listed-while-unfinished]], #85).
@@ -57,17 +63,14 @@ versionName `1.0.0` (versionCode 10000; `loyscan.versionName` in `gradle.propert
   stand beside it: `data_extraction_rules.xml` (Android 12+) lets the cloud have the database and the files, which a
   restore checks; `backup_rules.xml` (10–11, one rule set for both) gates every domain to device transfers
   ([[2026-11-05-no-cloud-backup-in-v1]], #71). `PROPERTY_USE_RESTRICTED_BACKUP_MODE` keeps `LoyScanApplication` from
-  starting for a backup. `allowBackup` stays `true` because `="false"` also drops D2D on some devices. #71 closed
-  the 2026-11-03 install-crash path: a fresh `installDebug` had got a `loyscan.db` restored from the Google account's
-  backup at install (`BackupManagerService: restoreAtInstall`), written by an older debug build with the same
-  `version = 2` but another schema, and the app crashed on launch with Room's identity-hash `IllegalStateException` until
-  `pm clear` ([[reset-local-database]], [[no-room-migrations]], #12).
+  starting for a backup. `allowBackup` stays `true` because `="false"` also drops D2D on some devices. The install crash
+  that led to these rules: [[2026-11-05-no-cloud-backup-in-v1]].
 
 ## Theme
 
-`LoyScanTheme` is the Android Studio template: Material 3 with dynamic color on API 31+, purple fallback palette
+`LoyScanTheme` has the Android Studio template's colours: Material 3 with dynamic color on API 31+, purple fallback palette
 on API 29–30 (`LoyScanTheme` in `app/src/main/java/app/bdaniel/loyscan/ui/theme/Theme.kt`). Card colors come from brand
-data, not the theme. Icons are hand-written `ImageVector`s — [[2025-12-08-hand-rolled-icons]].
+data, not the theme; spacing and shapes are on [[design-system]]. Icons are hand-written `ImageVector`s — [[2025-12-08-hand-rolled-icons]].
 
 ## Build types
 

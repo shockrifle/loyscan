@@ -91,4 +91,6 @@ dark backgrounds) visible without asking the user a question they can't easily a
 - Coil caches a treated logo under a key with its style and tint, the brand colour for Recolour and the Outline's
   colour when outlined, so a change draws again; the widget's bitmap is reused only when the size it was drawn for and
   the same key are unchanged (an outlined bitmap is larger than that size by its ring).
+- (Corrected 2026-12-29: the Decision calls a logo always square. The crop's frame is, but **Use whole image** keeps the
+  picture's own shape, `PhotoCrop.WHOLE`; the ring is 4% of the longer side either way.)
 - A treated bitmap is a new ARGB_8888 copy: the image loader's cached input is never changed.
