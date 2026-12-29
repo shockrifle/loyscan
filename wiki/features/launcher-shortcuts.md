@@ -2,7 +2,7 @@
 
 Long-pressing LoyScan's launcher icon shows the user's three most-used cards; tapping one opens that card over My
 cards, as a widget tile does (#23). A shortcut dragged to the home screen (pinned) follows its card's edits, and is
-greyed out with "This card is no longer available." once the card is deleted. The why of each choice:
+greyed out once the card is deleted. The why of each choice:
 [[2026-12-20-launcher-shortcuts]].
 
 All paths are under `app/src/main/java/app/bdaniel/loyscan/` unless written in full.
@@ -39,7 +39,8 @@ don't show (a note, a number) does nothing. A sync, on the computation dispatche
 2. the long-press menu is set only when its shortcuts differ from those last set;
 3. a pinned shortcut whose card's shortcut differs from what was last published for it is updated (a pinned card
    outside the top 3 too), keeping its place in the menu ([[2026-12-29-pinned-update-reordered-the-menu]]);
-4. a pinned shortcut whose card is gone is disabled with `card_gone` ("This card is no longer available.").
+4. a pinned shortcut whose card is gone is disabled with `card_gone` ("This card is no longer available."),
+   which the launcher may replace with its own text (Checked on a device).
 
 What was last published is kept in the `@Singleton`, so it survives the activity stopping, not the process: after a
 restart the first sync publishes again. A publish Android refuses (`false`, its rate limit) isn't recorded, so the next
@@ -60,7 +61,7 @@ with the widget's `openCardIntent` plus `FLAG_ACTIVITY_NEW_TASK`, which brings L
 running `MainActivity`'s `onNewIntent` (`SINGLE_TOP`), and finishes. From there it is a widget tap ([[card-widget]] →
 Opening a card): the card opens over My cards, Back returns to the list (#213), and with the lock on, the lock shows
 first. With no card in its intent it opens LoyScan as it is. Not exported: a launcher starts a shortcut as the app that
-published it (inferred from the platform's `LauncherApps` behaviour; to be confirmed on a device, #344).
+published it (seen on a device, #344).
 
 ## Tests
 
@@ -89,5 +90,14 @@ published it (inferred from the platform's `LauncherApps` behaviour; to be confi
 - `RoomLoyaltyCardRepositoryTest.getAllWithStore_emitsAgain_onAUse_aResetAndItsUndo_anEdit_andADelete` — the real card
   flow emits on each write the updater relies on (it passed at once: it pins Room's behaviour, not new code).
 
-**Not checked on a device yet** (#344): the long-press menu, its order and icons on a real launcher, a tap from a cold
-start and with LoyScan open, a pinned shortcut's edit and delete.
+## Checked on a device
+
+2026-12-29, on an Android 16 emulator with its Pixel Launcher, debug build, in English (#344):
+- **Menu:** the three most-used cards in order, a tie broken by name, with their long labels and brand-colour icons.
+  Pinning a card could change the order, now fixed ([[2026-12-29-pinned-update-reordered-the-menu]]).
+- **Tap:** opens its card, and Back returns to My cards, from a cold start and with LoyScan running (the same activity
+  stays). With the app lock on, the lock came first on a cold start and on a return after its 30 seconds.
+- **Pinned:** opens its card, takes a new label, and goes grey when the card is deleted. Tapped then, Pixel Launcher says
+  "Shortcut isn't available", also after a restart of the launcher, although Android has our text (`dumpsys shortcut`).
+
+No other launcher was checked, so whether another one shows our text isn't known.
