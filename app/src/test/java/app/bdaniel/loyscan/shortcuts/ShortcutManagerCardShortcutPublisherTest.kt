@@ -126,6 +126,17 @@ class ShortcutManagerCardShortcutPublisherTest {
         assertThat(shortcut.longLabel.toString()).isEqualTo("Big Market, New")
     }
 
+    @Test
+    fun anUpdateOfSomeMenuShortcuts_keepsTheMenusOrder() { // #344: a pinned one took the place it had in the update's list
+        publisher.setDynamic(listOf(shortcut("e"), shortcut("b"), shortcut("c", "Old")))
+
+        publisher.update(listOf(shortcut("c", "New"), shortcut("e")))
+
+        val shortcuts = ShortcutManagerCompat.getDynamicShortcuts(context)
+        assertThat(shortcuts.associate { it.id to it.rank }).containsExactly("e", 0, "b", 1, "c", 2)
+        assertThat(shortcuts.single { it.id == "c" }.shortLabel.toString()).isEqualTo("New")
+    }
+
     /** Pins [shortcut] as a user would, dragging it to the home screen. */
     private fun pin(shortcut: CardShortcut) {
         val info = ShortcutInfoCompat.Builder(context, shortcut.cardId).setShortLabel(shortcut.shortLabel)
