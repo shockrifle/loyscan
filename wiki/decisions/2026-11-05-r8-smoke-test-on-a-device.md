@@ -6,8 +6,9 @@ The release build runs R8 (`isMinifyEnabled`, `isShrinkResources`). It is checke
 - CI builds it on every run that runs the gate (not a wiki-only PR or an already-tested `master` push,
   [[2026-11-23-ci-run-trims]]).
 - A JVM test pins the one keep rule the app needs.
-- `MinifiedAppSmokeTest`, a UiAutomator test, drives the minified app on a device or emulator. It runs by hand before a
-  release, not on CI (#73).
+- `MinifiedAppSmokeTest`, a UiAutomator test, drives the minified app on a real device. It runs by hand before a
+  release, not on CI (#73). (Update 2026-12-29, #352: an emulator counts too. The test needs nothing only a phone has,
+  and it passed on an Android 16 emulator.)
 
 ## Context
 
@@ -77,7 +78,8 @@ own consumer rules: Room, Hilt, kotlinx.serialization, Coil, CameraX, Glance, an
 
 - R8 breakage is a runtime failure, so only running the minified app catches it. On its first run, the smoke test
   found a crash no JVM test could see.
-- The user chose a device over CI to keep Actions minutes down.
+- The user chose a device over CI to keep Actions minutes down. (Until #352 this also gave the usual dev setup, a
+  physical phone, as a reason.)
 - UiAutomator over Compose test APIs: in-process tests of a minified app fail on whatever R8 stripped. Black-box
   driving reduces that to the test runner's own libraries.
 
