@@ -63,6 +63,7 @@ address in its own config before the first commit: `git config user.email "<id>+
 A check on a device (an issue's on-device criterion, the smoke test below) runs on an **emulator or a phone**. Only
 these need real hardware:
 - scanning a real card with the camera;
+- showing a card to a till's scanner;
 - behaviour of a particular manufacturer or launcher (its gallery's share, its widget sizes).
 
 Record the kind of device, the Android version and the date with the result. With more than one device connected, name the
