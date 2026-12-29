@@ -56,8 +56,8 @@ fun CardTileFace(
     label: String? = null,
 ) {
     val cardColor = color.toBrandColorOrNull() ?: MaterialTheme.colorScheme.surfaceVariant
-    // A photo that can't be loaded (a broken file) falls back to the initials, not a bare brand-colour box. While it
-    // loads, the brand colour shows: initials there would flash on every tile that has a photo.
+    // A photo that can't be loaded (a broken file) falls back to the store's logo, else the initials, not a bare
+    // brand-colour box. While it loads, the brand colour shows: either would flash on every tile that has a photo.
     var photoFailed by remember(photo) { mutableStateOf(false) }
     val shownPhoto = photo?.takeUnless { photoFailed }
     // The store's logo (#151) when it loads; one that can't be loaded shows the initials, as a missing one does.

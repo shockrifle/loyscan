@@ -8,7 +8,7 @@ import org.junit.Test
 /**
  * Dependabot's update PRs each cost a CI run, and a Gradle one a cold run (#199). They come monthly, and Dependabot
  * doesn't rebase them on every change to master: `/dependency-pr` rebases the one it is about to merge. Kotlin and KSP
- * stay one PR, since their versions are coupled. wiki/workflows/ci.md -> Dependabot
+ * stay one PR, since their versions are coupled. wiki/workflows/dependabot.md
  */
 class DependabotConfigTest {
 

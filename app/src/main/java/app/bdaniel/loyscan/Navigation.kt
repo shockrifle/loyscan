@@ -355,7 +355,8 @@ private fun addCardStep(
  * Opens the card [cardId] (its store colour [color]) from the home-screen widget (#11), in place of whatever was open
  * above the list, so Back from it returns to the list (#213). A tap for the card already on top leaves it as it is.
  * Not `launchSingleTop`: over another card's screen it kept that entry, with its view model still showing the other
- * card, and only updated the entry's arguments (#213). Opening a card is a use at a till, as tapping it in the list is (#4).
+ * card, and only updated the entry's arguments (#213). As from the list, the card counts a use once it has stayed open for
+ * 2 s (#292).
  */
 fun NavController.openCard(cardId: String, color: String) {
     val top = currentBackStackEntry

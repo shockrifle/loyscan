@@ -1,5 +1,5 @@
 # Monthly dependency update PRs, rebased only when /dependency-pr is about to merge one (#199). Why and how they are
-# handled: wiki/workflows/ci.md → Dependabot
+# handled: wiki/workflows/dependabot.md
 version: 2
 updates:
   - package-ecosystem: gradle
@@ -11,7 +11,7 @@ updates:
     rebase-strategy: disabled
     open-pull-requests-limit: 5
     groups:
-      # Kotlin, its serialization plugin and KSP are coupled (wiki/workflows/build-and-run.md → Dependencies):
+      # Kotlin, its serialization plugin and KSP are coupled (wiki/workflows/dependency-versions.md):
       # bump them in one PR so the build is checked with the combination that would ship.
       kotlin:
         patterns:

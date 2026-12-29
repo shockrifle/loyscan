@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks the release build's version scheme and signing (#74), and the built APK's ID, name and version (#322), through
-# what Gradle resolves and what it builds, as a release would. Run from the repo root: on CI (tests.yml, "Release build"), and locally in Git Bash.
+# what Gradle resolves and what it builds, as a release would. Run from the repo root: on CI (tests.yml, "Release build checks"), and locally in Git Bash.
 # wiki/workflows/release.md
 set -euo pipefail
 
