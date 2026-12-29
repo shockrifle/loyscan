@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-29 · Review of #106: the stale-cache finding moved to a postmortem of its own, with what it leaves open for TalkBack · [[2026-11-10-uiautomator-read-a-stale-tree]], [[bugs/_index|bugs]], [[2026-11-05-r8-smoke-test-on-a-device]], [[test-harnesses-repo]], [[index]] · #106
 - 2026-12-29 · Top-bar nodes missing after a delete were UiAutomator 2.3.0's stale cache, not LoyScan's tree; TalkBack reaches them; how to check with TalkBack on an emulator · [[2026-11-05-r8-smoke-test-on-a-device]], [[test-harnesses-repo]], [[build-and-run]] · #106
 - 2026-12-29 · Docs audit: every page checked against the code; stale facts, dead commit SHAs and statuses corrected (coverage minimum, seed SQL, resolved debt), indexes sorted and completed, agent commands and skills re-pointed · [[architecture]], [[glossary]], [[index]], [[CLAUDE]], [[decisions/_index]], [[2026-10-09-coverage-gate-kover]], [[2026-11-23-public-repository]] and dated notes on other decisions · docs cleanup
 - 2026-12-29 · Docs audit, CI and test pages split: run times, Dependabot, version coupling, test doubles and per-layer harness detail on pages of their own · [[ci]], [[ci-runtime]], [[dependabot]], [[dependency-versions]], [[build-and-run]], [[tdd]], [[test-doubles]], [[testing-seams]], [[test-harnesses-data]], [[test-harnesses-ui]], [[test-harnesses-launcher]], [[test-harnesses-repo]] · docs cleanup

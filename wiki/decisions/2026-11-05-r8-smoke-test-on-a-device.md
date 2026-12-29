@@ -97,23 +97,5 @@ own consumer rules: Room, Hilt, kotlinx.serialization, Coil, CameraX, Glance, an
   `kotlin-reflect` (checked 2026-11-05). So the warning is harmless today (inferred). Recheck it after an AGP bump,
   or if kotlin-reflect is added. *Rechecked 2026-11-10 (#115):* AGP 9.5.1's R8 doesn't print it for Kotlin 2.4.21
   (release and smoke minification rerun).
-- **UiAutomator 2.3.0 missed top-bar nodes after a delete; LoyScan's tree was right (#106).** After a card was deleted,
-  UiAutomator sometimes didn't find the title ("Choose store", "Edit store"), Back or Delete on the next store picker and
-  Edit store screens, though they were drawn; R8 made no difference. It was reading a stale copy: each time, clearing the
-  accessibility cache (`UiAutomation.clearCache`) brought the nodes back. Checked on 2026-12-29 on an Android 16 emulator,
-  with a throwaway test that deleted a card and looked for those nodes on both screens (`cffe39e` as a debug build,
-  `d8c1820` as the smoke build):
-
-  | App | UiAutomator | Deletes followed by missing nodes |
-  |---|---|---|
-  | `cffe39e` (2026-11-05) | 2.3.0 | 3 of 6 |
-  | `cffe39e` | 2.4.1 | 0 of 6 |
-  | `d8c1820` (2026-12-29) | 2.3.0 | 5 of 9 |
-  | `d8c1820` | 2.4.1 | 0 of 22 |
-
-  UiAutomator 2.4.0-alpha01 "reduced flakiness from accessibility node staleness on certain UIs by periodically
-  invalidating the accessibility cache" ([release notes](https://developer.android.com/jetpack/androidx/releases/test-uiautomator));
-  the project moved to 2.4 on 2026-11-10 (`bec6a36`). Why the delete leaves the cache stale wasn't looked into.
-- **TalkBack reaches those nodes after a delete (#106).** Checked on 2026-12-29 on an Android 16 emulator with TalkBack
-  16.0, debug build of `d8c1820`: in three of three walks, swiping reached Back and "Choose store" on the picker, and
-  Back, "Edit store" and Delete on a custom store's Edit store. How: [[build-and-run]] → Device checks.
+- **UiAutomator missed later screens' top-bar nodes after a delete (#106).** UiAutomator 2.3.0 read a stale cache; gone
+  since 2.4.1, and TalkBack reached the nodes when checked: [[2026-11-10-uiautomator-read-a-stale-tree]].
