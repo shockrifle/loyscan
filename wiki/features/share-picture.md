@@ -17,7 +17,8 @@ store logo", sets a store's logo instead ([[store-logo]], #151).
   and the widget never reach it ([[2026-11-25-launcher-stacked-on-a-share-task]], #189). One that still reaches an open
   activity through `onNewIntent` is passed on to a new task ([[2026-11-03-share-in-standard-launch-mode]], #83). Back from a
   share's task returns to the sharing app ([[2026-11-03-share-into-the-sharing-apps-task]] → Device check).
-- The task is in Recents only while its flow is unfinished ([[2026-12-28-share-task-listed-while-unfinished]], #85).
+- The task is in Recents only while its flow is unfinished ([[2026-12-28-share-task-listed-while-unfinished]], #85),
+  and never once it is closed, on the app lock's screen too (#354).
 - With two share targets, a share sent to the app by the app or a test must name the activity, or Android asks which of the
   two first ([[2026-12-18-smoke-share-hit-the-resolver]], #325).
 

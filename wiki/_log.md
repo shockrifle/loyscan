@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-29 · A share closed on the app lock's screen stayed in Recents, empty; closing a share now removes its task (`autoRemoveFromRecents`); checked on an Android 16 emulator · [[2026-12-28-share-task-listed-while-unfinished]], [[share-picture]], [[decisions/_index]] · #354
 - 2026-12-29 · Review of #344: Android renumbers shortcut ranks and a changed one wins a tie; Robolectric doesn't · [[2026-12-29-pinned-update-reordered-the-menu]], [[test-harnesses-launcher]] · #344
 - 2026-12-29 · Launcher shortcuts checked on an Android 16 emulator: menu, taps, app lock, pinned; Pixel Launcher shows its own text for a deleted card's shortcut, accepted · [[launcher-shortcuts]], [[2026-12-20-launcher-shortcuts]], [[test-harnesses-launcher]] · #344
 - 2026-12-29 · Postmortem: updating a pinned launcher shortcut reordered the long-press menu; an update keeps the rank now · [[2026-12-29-pinned-update-reordered-the-menu]], [[bugs/_index|bugs]], [[launcher-shortcuts]], [[test-harnesses-launcher]], [[index]] · #344
