@@ -13,8 +13,9 @@ which layer; this page is its detail. Paths are under `app/src/test/java/app/bda
   keeps `isEnabled` and has no message, and an update drops its pinned flag, so a disable or an enable is read from
   the calls `RecordingShortcutManager` saw (`@Config(shadows = …)`, [[test-doubles]]), and what a launcher shows is
   checked on a device ([[launcher-shortcuts]], #344). A shortcut's icon is a bitmap checked pixel by pixel (`@GraphicsMode(NATIVE)`).
-- Robolectric keeps whatever rank an update passes, as Android does, so a test of an update reads the ranks back
-  ([[2026-12-29-pinned-update-reordered-the-menu]]).
+- Robolectric stores the ranks as passed, ties and gaps included. Android renumbers the menu from 0 after each publish, and
+  on a tie the shortcut whose rank just changed goes first. So a test of an update reads the ranks back and expects the
+  exact ones, not only the order ([[2026-12-29-pinned-update-reordered-the-menu]]).
 - Above it, `FakeCardShortcutPublisher` stands in for Android in `CardShortcutUpdaterTest`; end to end,
   `AppShortcutsTest` reads Robolectric's manager after a `waitUntil` that idles the main looper itself
   (`ShadowLooper.idleMainLooper()`), where the updater collects.
