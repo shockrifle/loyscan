@@ -37,7 +37,8 @@ store logo", sets a store's logo instead ([[store-logo]], #151).
 - **Rotation and process death:** the scan lives in the picker's route, and what the read found is kept in the
   `SharedPicture` entry's `SavedStateHandle`, so the picture isn't read again (a read still running at process death is).
   The activity opens the flow only on a fresh `onCreate`, and ignores a share reopened from Recents, so a recreated
-  activity doesn't start the flow again.
+  activity doesn't start the flow again. A share still waiting behind the app lock hasn't been opened yet: it is kept in
+  the activity's saved state and opens after the unlock ([[app-lock]], #364).
 
 ## Device check
 

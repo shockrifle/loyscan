@@ -87,8 +87,11 @@ open class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // A recreated activity (rotation, process death) has the launch intent again, but its flow is already open.
-        if (savedInstanceState == null) {
+        // A recreated activity (rotation, process death) has the launch intent again, but its flow is already open, or
+        // still waits behind the app lock and comes back from the saved state (#364).
+        if (savedInstanceState != null) {
+            restoreWaiting(savedInstanceState)
+        } else {
             intent.sharedPicture()?.let { picture ->
                 if (intent.sharesAsStoreLogo()) sharedLogos.trySend(picture) else sharedPictures.trySend(picture)
             }
@@ -146,6 +149,31 @@ open class MainActivity : FragmentActivity() {
         }
     }
 
+    /**
+     * Keeps what still waits behind the app lock for the activity Android makes in place of this one (#364). What
+     * [AppNavigation] has opened no longer waits, so it isn't opened again. The items themselves are kept, not read from
+     * the intent again: a widget tap that reached the running activity isn't in it.
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(WAITING_PICTURES, sharedPictures.waiting().mapTo(ArrayList(), Uri::toString))
+        outState.putStringArrayList(WAITING_LOGOS, sharedLogos.waiting().mapTo(ArrayList(), Uri::toString))
+        outState.putStringArrayList(WAITING_PASSES, sharedPasses.waiting().mapTo(ArrayList(), Uri::toString))
+        outState.putStringArrayList(WAITING_LINKS, ArrayList(sharedLinks.waiting()))
+        val cards = openCards.waiting()
+        outState.putStringArrayList(WAITING_CARD_IDS, cards.mapTo(ArrayList(), OpenCard::cardId))
+        outState.putStringArrayList(WAITING_CARD_COLORS, cards.mapTo(ArrayList(), OpenCard::color))
+    }
+
+    private fun restoreWaiting(state: Bundle) {
+        fun saved(key: String): List<String> = state.getStringArrayList(key).orEmpty()
+        saved(WAITING_PICTURES).forEach { sharedPictures.trySend(Uri.parse(it)) }
+        saved(WAITING_LOGOS).forEach { sharedLogos.trySend(Uri.parse(it)) }
+        saved(WAITING_PASSES).forEach { sharedPasses.trySend(Uri.parse(it)) }
+        saved(WAITING_LINKS).forEach(sharedLinks::trySend)
+        saved(WAITING_CARD_IDS).zip(saved(WAITING_CARD_COLORS), ::OpenCard).forEach(openCards::trySend)
+    }
+
     /** Told on every screen opened whether it holds an [unfinished] flow: nothing to do in LoyScan's own task (#85). */
     protected open fun onUnfinishedFlow(unfinished: Boolean) = Unit
 
@@ -199,6 +227,17 @@ open class MainActivity : FragmentActivity() {
         }
     }
 }
+
+/** What waits in this channel, oldest first. It goes on waiting: an activity that is only stopped still opens it. */
+private fun <T> Channel<T>.waiting(): List<T> =
+    generateSequence { tryReceive().getOrNull() }.toList().onEach(::trySend)
+
+private const val WAITING_PICTURES = "waiting_pictures"
+private const val WAITING_LOGOS = "waiting_logos"
+private const val WAITING_PASSES = "waiting_passes"
+private const val WAITING_LINKS = "waiting_links"
+private const val WAITING_CARD_IDS = "waiting_card_ids"
+private const val WAITING_CARD_COLORS = "waiting_card_colors"
 
 /**
  * LoyScan started by a share (#77, #151): the same app as [MainActivity], in a task the launcher and the widget never

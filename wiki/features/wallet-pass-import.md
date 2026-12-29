@@ -25,7 +25,8 @@ slice: [[2026-12-19-wallet-pass-import]].
 
 - **What reaches LoyScan.** Opening a file of type `application/vnd.apple.pkpass` (`VIEW`; its data, with or without
   a type in the intent) or sharing one (`SEND`; its stream). Only a `content://` URI is taken, and an intent reopened
-  from recents or a recreated activity doesn't start the flow again. A bundle (`application/vnd.apple.pkpasses`) reaches
+  from recents or a recreated activity doesn't start the flow again; a pass still waiting behind the app lock is opened
+  after the unlock all the same ([[app-lock]], #364). A bundle (`application/vnd.apple.pkpasses`) reaches
   it the same ways (below); `application/octet-stream` doesn't. Tests:
   `ShareIntentTest.openingOrSharingAPass_resolvesToTheShareActivity_only`, `anOctetStreamFile_doesNotResolveToLoyScan`, `anOpenedPass_isItsData_withOrWithoutAType`,
   `aSharedPass_isItsStream`, `aPassIsNoPicture_andAPictureIsNoPass`, `aPassAtAFileUri_isNoPass`,

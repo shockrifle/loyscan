@@ -42,8 +42,11 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
 - **While locked the app isn't composed.** No card, dialog or keyboard can show or take Back. Its state (the back stack,
   a half-filled form) is kept by a `SaveableStateHolder` and comes back on unlock, as do its screens' ViewModels.
   A widget tap or a share that arrives meanwhile waits in `MainActivity`'s channels, which `AppNavigation` reads once it
-  is composed again. Known bug: one that is still waiting when the activity is recreated, e.g. by a rotation, is lost
-  ([#364](https://github.com/shockrifle/loyscan/issues/364)).
+  is composed again. One still waiting when Android recreates the activity (a rotation, or the app killed in the
+  background) is kept in the activity's saved state and opens after the unlock (`MainActivity.onSaveInstanceState`,
+  `restoreWaiting`, #364); one already opened has left its channel, so it isn't opened again. The items themselves are
+  kept, rather than the intent read again: a widget tap that reached the running activity isn't in its intent, and an
+  intent reopened from recents is ignored.
 - **Recents and screenshots.** While the lock is on and the phone can authenticate, locked or not, the window has
   `FLAG_SECURE` (`MainActivity` and `ShareActivity`): recents shows a blank picture and screenshots and screen recording
   are blocked, on every Android version. Turning the lock on or off on Settings sets or clears it at once. With the lock
@@ -70,7 +73,8 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
 - `lock/PendingAnswerTest`: the prompt's answer reaches its caller once, across a rotation's new activity.
 - `AppLockFlowTest` (end to end, real Hilt, navigation and Room): a fresh start, a cancel, lock off, a phone that
   can't authenticate, a return after and before the chosen time (the open card is back after unlocking), a rotation
-  unlocked and locked, a widget tap and a share that arrive while locked, a trip to the browser and to a picker (not
+  unlocked and locked, a widget tap and a share that arrive while locked, also when the activity is then recreated or the
+  app killed (each kind of share, and a tap; none opens twice, #364), a trip to the browser and to a picker (not
   time away), and one that failed to start (the next time away locks); `FLAG_SECURE` with the lock on (`MainActivity`
   and `ShareActivity`), clear with it off and on a phone that can't authenticate, and set and cleared at once by the
   switch on Settings.
@@ -83,3 +87,9 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
 - On a phone (Android 15, fingerprint and screen lock, 2026-12-07, #20): the real prompt from the switch, on a fresh start,
   on a return with Immediately and from "Unlock" after a cancel; recents blank and a screenshot black with the lock on, both
   back to normal with it off.
+- On an Android 16 emulator (2026-12-29, #364, debug build, a PIN as the screen lock): a picture shared from Google
+  Photos, the phone turned on the lock screen, unlocked → the store picker; Back and turned again → still the card list.
+  The same picture with Home, the process killed (`am kill`) and a return through Recents → the picker with the picture's
+  barcode, so its read grant outlives the process. A launcher shortcut's tap, turned while locked → its card. A logo
+  share after a kill opened its own flow, but its picture couldn't be read: it was sent with adb, whose pictures LoyScan
+  couldn't read without a kill either (#354). A Wallet pass, a card link and the widget itself weren't tried there.
