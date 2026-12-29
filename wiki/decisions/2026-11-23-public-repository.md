@@ -57,7 +57,7 @@ still leave doubt.
   requires a pull request (with 0 approvals), and the repo allows only rebase merging.
 - Secret scanning with push protection, and Dependabot alerts, are on.
 - Workflows on PRs from outside contributors wait for a maintainer's approval ([[ci]]).
-- New commits use the GitHub noreply address as the author email: the owner's clone sets it as its repo-local
+- New commits use the GitHub noreply address as the author email: a clone sets it as its repo-local
   `user.email` ([[build-and-run]]).
 
 ## Consequences

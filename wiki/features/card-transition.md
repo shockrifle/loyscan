@@ -76,7 +76,7 @@ moves tiles under the user; skipping the shared element when the tile is off scr
 
 ## On-device check (#90)
 
-Checked on a device (ASUS AI2302, Android 15, 2026-11-05). Opening and leaving a card whose tile is a **photo**
+Checked on an Android 15 phone (2026-11-05). Opening and leaving a card whose tile is a **photo**
 (the front photo stands in for the tile, [[card-photos]]) was screen-recorded and stepped through frame by frame at
 30–60 fps. Opening: the tile grows into the brand-coloured detail over ~3 frames (~100 ms); the photo crossfades to
 the brand colour as it expands, so the photo itself is not stretched. Returning: the detail — showing the front photo

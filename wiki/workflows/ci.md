@@ -230,11 +230,10 @@ With `gh`:
 
 ## Reproduce a failure locally
 
-Run the gate (root `CLAUDE.md`) with `JAVA_HOME` set to Android Studio's JBR (see [[build-and-run]]). It is JDK 25
-since 2026-11-18 while CI uses 21; a failure that only CI shows can also come from that difference.
+Run the gate (root `CLAUDE.md`; the JDK: [[build-and-run]]). CI uses Temurin 21 on Linux, while a local build may run
+on a newer JDK and on Windows, so a failure that only CI shows can come from either difference.
 
-CI uses Linux and Temurin, while local builds use Windows and the JBR. A test that passes locally but fails only
-in CI usually depends on the platform: path separators, line endings (`core.autocrlf` gives Windows checkouts
+A test that passes locally but fails only in CI usually depends on the platform: path separators, line endings (`core.autocrlf` gives Windows checkouts
 CRLF), the default time zone or locale, or timing in Robolectric/Compose tests. Read the `test-reports` artifact
 for the failing assertion before changing the test.
 

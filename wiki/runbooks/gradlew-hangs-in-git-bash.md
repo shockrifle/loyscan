@@ -50,8 +50,8 @@ use since #262 is a plain `./gradlew …` with no pipe ([[build-and-run]], [[202
 ```
 
 ```powershell
-# Or from PowerShell, which has no MSYS layer:
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; .\gradlew.bat testDebugUnitTest koverVerify lintDebug
+# Or from PowerShell, which has no MSYS layer (JAVA_HOME is optional, [[build-and-run]]):
+$env:JAVA_HOME = "<JDK 17+ folder>"; .\gradlew.bat testDebugUnitTest koverVerify lintDebug
 ```
 
 ## If it still hangs

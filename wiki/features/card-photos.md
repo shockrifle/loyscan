@@ -62,7 +62,7 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   [[2026-11-03-card-photos-as-private-files]], [[2026-11-04-card-photos-interactive-crop]].
   The orientation is read with androidx's `ExifInterface` (`androidx.exifinterface`), not the platform's, which reads
   a PNG's or WebP's EXIF only from API 30: on Android 10 such a picture was stored unrotated (#92). Orientation of a
-  HEIF picture is read through it too. Checked on a device (ASUS AI2302, Android 15, 2026-11-05, #93): a HEIC carrying
+  HEIF picture is read through it too. Checked on an Android 15 phone (2026-11-05, #93): a HEIC carrying
   an EXIF orientation tag (portrait, tag 6; landscape, tag 8) imports upright — the stored JPEG comes out 900×1200 /
   1600×900 with its EXIF stripped and the rotation baked into the pixels (pulled from `files/card_photos/` and
   inspected), so `ExifInterface` reads the HEIF EXIF and `BitmapFactory` leaves it unapplied, turning it once. Caveat:
@@ -211,8 +211,8 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
 - `ui/PhotoCameraTest` (the real glue, a test `ActivityResultRegistry` answering the dialog and the camera app):
   allowed → the camera app on the target; `allowed` reads a grant made since, on the same object
   (`allowed_readsThePermissionAfresh_soAGrantInTheSettingsIsSeen`, #97); asked first, then opened; a denial, then one for good; a dialog answered
-  after a rotation still opens the camera; available only with an `IMAGE_CAPTURE` activity. Checked on a device
-  (ASUS AI2302, Android 15, 2026-11-05, #96): the system camera app stores the photo upright in the slot; a capture
+  after a rotation still opens the camera; available only with an `IMAGE_CAPTURE` activity. Checked on
+  an Android 15 phone (2026-11-05, #96): the system camera app stores the photo upright in the slot; a capture
   taken with "Don't keep activities" on still lands back in the form; a denial shows the reason and a denial for good
   offers "Open settings", which opens LoyScan's app settings.
 - A missing file (#87): `DetailViewModelTest.aPhotoWhoseFileIsMissing_isLeftOffTheCard`,

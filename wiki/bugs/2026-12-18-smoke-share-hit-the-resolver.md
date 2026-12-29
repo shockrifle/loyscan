@@ -27,7 +27,7 @@ The app itself was right: the system share sheet names the target the user picks
   the namespace's name, and R8 keeps the names of manifest activities.
 - A failed wait now names the package in front. Run with the old share line, the message read
   `Not on screen: BySelector [TEXT='\QOther card\E']. In front: android. On screen:` (empty).
-- After the fix all three smoke tests passed on the same phone (ASUS Zenfone 10, Android 15, in English).
+- After the fix all three smoke tests passed on the same phone (Android 15, in English).
 
 Not covered: the share to the "Set as store logo" alias, and the resolver itself, are still not driven on a device;
 the alias's flow has its JVM tests ([[store-logo]]).

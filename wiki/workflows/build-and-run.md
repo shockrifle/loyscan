@@ -5,13 +5,13 @@ release and CI scripts are listed in [[scripts/_index|scripts]].
 
 **Gradle runs on JDK 17 or newer** (AGP 9's minimum). Since AGP 9 (#115) Kotlin takes its JVM target (21) from
 `compileOptions`, so the JDK that runs Gradle no longer decides the bytecode: a terminal build on JDK 19 works
-(checked 2026-11-10), and so does one on Android Studio's bundled JBR 25 (the gate and `assembleDebug`, checked
-2026-11-18; until then the JBR was 21). CI uses JDK 21. Before #115 any JDK other than 21 failed the build —
+(checked 2026-11-10), and so does one on JDK 25 (the gate and `assembleDebug`, checked 2026-11-18). Android Studio's
+bundled JDK (its `jbr` folder) is a safe choice. CI uses JDK 21. Before #115 any JDK other than 21 failed the build —
 [[cli-build-jvm-target-mismatch]].
 
 ```sh
-export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"   # optional: Android Studio's JDK (25; CI uses 21)
-./gradlew assembleDebug        # build (verified passing 2026-10-08 with JAVA_HOME as above)
+export JAVA_HOME="<JDK 17+ folder>"   # optional, e.g. Android Studio's bundled JDK
+./gradlew assembleDebug        # build
 ./gradlew installDebug         # install on the connected device/emulator, as app.bdaniel.loyscan.debug (#322)
 adb shell am start -n app.bdaniel.loyscan.debug/app.bdaniel.loyscan.MainActivity
 ./gradlew testDebugUnitTest                                          # every test, on the JVM
@@ -39,24 +39,35 @@ On Windows, use `gradlew.bat` or Git Bash. In Git Bash, `./gradlew … 2>&1` pip
 SDK path) is git-ignored and must exist locally.
 
 **An agent** runs a plain `./gradlew …` in the Bash tool, alone in its call: no inline `JAVA_HOME=…` prefix, no pipe,
-no heredoc or other commands beside it. An output-filtering hook in the agent's shell (such as `rtk`) only rewrites
-that shape; it prints the result and the failures (each failing test's message on one line, [[tdd]]), and ends
-with `[full output: rtk recall <hash>]` when it cut something.
+no heredoc or other commands beside it. An output-filtering hook in the agent's shell may only handle that
+shape; it prints the result and the failures (each failing test's message on one line, [[tdd]]), and its last line says
+how to see the rest when it cut something.
 
 `JAVA_HOME` is optional: without it, Gradle uses the first `java` on the `PATH`, which must be 17 or newer (a full
-build and the unit tests passed this way on JBR 25, 2026-12-17). To pin the JDK on a machine, set it as `env` in
+build and the unit tests passed this way on JDK 25, 2026-12-17). To pin the JDK on a machine, set it as `env` in
 `settings.local.json` in the `.claude` folder (Claude Code's per-machine settings, git-ignored, never committed, #262),
 with a forward-slash path:
 
 ```json
-{ "env": { "JAVA_HOME": "C:/Program Files/Android/Android Studio/jbr" } }
+{ "env": { "JAVA_HOME": "<JDK 17+ folder>" } }
 ```
 
 Why: [[2026-11-30-gate-the-head]].
 
 **Commit email.** The repo is public, and a commit's author email is public with it. A clone sets a GitHub noreply
 address in its own config before the first commit: `git config user.email "<id>+<login>@users.noreply.github.com"`
-(the owner's clone has it since 2026-11-23, [[2026-11-23-public-repository]]).
+([[2026-11-23-public-repository]]).
+
+## Device checks
+
+A check on a device (an issue's on-device criterion, the smoke test below) runs on an **emulator or a phone**. Only
+these need real hardware:
+- scanning a real card with the camera;
+- behaviour of a particular manufacturer or launcher (its gallery's share, its widget sizes).
+
+Record the kind of device, the Android version and the date with the result. With more than one device connected, name the
+target: `adb -s <serial> …`, and for Gradle `export ANDROID_SERIAL=<serial>;` before the command, since
+`connectedSmokeAndroidTest` and `installDebug` otherwise run on every connected device. `adb devices -l` lists the serials.
 
 ## IDE settings
 
@@ -102,16 +113,17 @@ tasks (Dependencies, below). HTML report:
 `app/src/androidTest/`: `MinifiedAppSmokeTest`.
 - **What it does.** On a connected device it adds a card by typing (with a new custom store, keeping the scanner's camera
   running for 3 s on the way), opens it, edits it and deletes it. A second test shares a picture of an EAN-13 to
-  `ShareActivity` and checks that the card form shows its number (#105); a third checks the smoke app's own ID (#323).
+  `ShareActivity` and checks that the card form shows its number (#105); a third checks the smoke app's own ID (#323), a fourth
+  that WorkManager's default input merger survives R8.
   All run on the `smoke` build: release's R8 config, signed with the debug key.
 - **Needs an unlocked screen.** With the lock screen showing, the first wait fails with none of the app's texts listed
   on screen; the package in front is another app's.
   `adb shell svc power stayon usb` keeps an unlocked phone awake on USB (`svc power stayon false` undoes it).
 - **When to run it.** Before a release, and after a change to R8 rules, routes, or a library that ships keep rules.
   CI only builds it.
-- **Last run.** 2026-12-18 on an ASUS Zenfone 10 (ASUS_AI2302), Android 15 (API 35), set to English: all three tests
-  passed (#325). The Hungarian run wasn't repeated; it last passed on 2026-11-12 (#139). Since #72 the test finds every
-  text it taps by resource name, so the phone's language doesn't matter.
+- **Last run.** 2026-12-29 on an Android 16 emulator (API 36), set to English: all four tests passed (#352). On a
+  phone: 2026-12-18, Android 15 (API 35), in English, the three tests there were then passed (#325). The Hungarian run
+  wasn't repeated; it last passed on 2026-11-12 (#139). Since #72 the test finds every text it taps by resource name, so the phone's language doesn't matter.
 - **How.** `./gradlew connectedSmokeAndroidTest`. The smoke app installs as `app.bdaniel.loyscan.smoke` ("LoyScan Smoke"), so a
   phone's own LoyScan and its cards aren't touched, and it's uninstalled after the run. It also checks the smoke app's
   name and that its version name has no `-debug` (#322).

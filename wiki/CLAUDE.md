@@ -19,7 +19,7 @@ a checklist for the task at hand. Pattern: Karpathy's LLM Wiki
      person you're working with; for later work, also check PRs/issues with `gh`.
    - `wiki/assets/` — raw human-dropped material (notes, screenshots, transcripts). Read-only:
      compile it into pages, never edit the files themselves.
-   - Prior Claude Code session transcripts under `~/.claude/projects/C--workspace-LoyScan/`.
+   - Prior Claude Code session transcripts under `~/.claude/projects/<project>/`.
 2. **The wiki — writable, compiled artifact.** Everything under `wiki/` except `assets/`.
    Cross-linked Markdown using Obsidian-style `[[page-name]]` links (file name without `.md`).
    Page names must be unique across folders; the only exception is the per-folder `_index.md`, which

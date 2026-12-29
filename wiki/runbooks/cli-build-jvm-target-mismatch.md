@@ -16,18 +16,18 @@ while the same project builds fine in Android Studio. Found 2026-10-08.
 `app/build.gradle.kts` sets Java `sourceCompatibility/targetCompatibility = 21` but sets no Kotlin `jvmTarget` or
 `jvmToolchain`. The `kotlinOptions { jvmTarget = "11" }` block was removed in `d0d171a`. Kotlin therefore targets
 the JDK that runs Gradle. Android Studio runs Gradle on its bundled JBR 21 (`.idea/gradle.xml` →
-`#GRADLE_LOCAL_JAVA_HOME`), so the two targets match there. A terminal uses `JAVA_HOME`/`PATH` — on the main dev
-machine that's JDK 19.0.1 — so they don't.
+`#GRADLE_LOCAL_JAVA_HOME`), so the two targets match there. A terminal uses `JAVA_HOME`/`PATH`; where
+this was found that was JDK 19.0.1, so they didn't.
 
 ## Steps
 
 ```sh
-# Git Bash: run Gradle on Android Studio's JDK 21
-export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
+# Git Bash: run Gradle on a JDK 21 (only 21 works before #115; Android Studio's bundled JDK may be newer)
+export JAVA_HOME="<JDK 21 folder>"
 ./gradlew assembleDebug        # verified passing 2026-10-08
 ```
 
-PowerShell: `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; .\gradlew.bat assembleDebug`
+PowerShell: `$env:JAVA_HOME = "<JDK 21 folder>"; .\gradlew.bat assembleDebug`
 
 ## Permanent fix (not applied)
 
