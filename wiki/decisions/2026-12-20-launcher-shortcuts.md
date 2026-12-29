@@ -56,13 +56,15 @@ locked; no setting.
 - **Kept while locked:** as the widget: the lock guards the cards' numbers; their names are already on the home screen
   ([[2026-12-04-app-lock]]). A tap while locked waits behind the lock.
 - **Disabling a deleted card's pinned shortcut:** a dead icon on the home screen that opens "card gone" is worse than a
-  greyed one that says why.
+  greyed one that can say why (whether it does is the launcher's choice, below).
 - **No setting:** nothing in the issue asked for one; a user who wants no card shortcuts can reset the cards' usage.
 
 ## Consequences
 - A new user sees no card shortcuts until a card has been open for 2 s.
 - The shortcuts are as fresh as the last time LoyScan was on screen; Android's backup restore (#24) writes cards with
   LoyScan closed, and the shortcuts catch up on its next start.
-- The device check of the menu, the icons and the taps is #344.
-- The trampoline is one more manifest entry, not exported; that a launcher may start it rests on the platform starting
-  a shortcut as the app that published it (#344 checks it).
+- The menu, the icons and the taps were checked on a device in #344: [[launcher-shortcuts]] → Checked on a device.
+- The trampoline is one more manifest entry, not exported; a launcher may start it, since the platform
+  starts a shortcut as the app that published it (seen on a device, #344).
+- LoyScan gives Android the text for a deleted card's shortcut, but the launcher decides what to show: Pixel Launcher
+  shows its own. Accepted by the owner, 2026-12-29 (#344).

@@ -12,7 +12,7 @@ which layer; this page is its detail. Paths are under `app/src/test/java/app/bda
 - A pinned shortcut is `requestPinShortcut`. Robolectric 4.17 doesn't model a pinned shortcut's state: a disabled one
   keeps `isEnabled` and has no message, and an update drops its pinned flag, so a disable or an enable is read from
   the calls `RecordingShortcutManager` saw (`@Config(shadows = …)`, [[test-doubles]]), and what a launcher shows is
-  the device check (#344). A shortcut's icon is a bitmap checked pixel by pixel (`@GraphicsMode(NATIVE)`).
+  checked on a device ([[launcher-shortcuts]], #344). A shortcut's icon is a bitmap checked pixel by pixel (`@GraphicsMode(NATIVE)`).
 - Robolectric keeps whatever rank an update passes, as Android does, so a test of an update reads the ranks back
   ([[2026-12-29-pinned-update-reordered-the-menu]]).
 - Above it, `FakeCardShortcutPublisher` stands in for Android in `CardShortcutUpdaterTest`; end to end,
