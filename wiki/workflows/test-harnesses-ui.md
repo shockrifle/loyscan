@@ -170,6 +170,10 @@ screens; call the `*Directions()` factory and check the back stack.
 - As above, but `createEmptyComposeRule()` and `ActivityScenario.launch(intent)`, closed after the test; `onNewIntent`
   through `InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent`, an activity it starts through
   `shadowOf(application).nextStartedActivity`, rotation through `scenario.recreate()`.
+- `recreate()` keeps the activity's ViewModels, so it isn't process death. For that, `killedAndReopened` in
+  `AppLockFlowTest` saves and destroys one activity through `Robolectric.buildActivity`, passes its state through a `Parcel` and sets up a
+  new activity with it. A scenario moved to `CREATED` doesn't save the state either: call the instrumentation's
+  `callActivityOnSaveInstanceState` for that (#364).
 - What the manifest declares is checked on Robolectric's package manager (`queryIntentActivities`; the permissions
   through `getPackageInfo(…, GET_PERMISSIONS).requestedPermissions`, read from the unit-test merged manifest, so a
   library's permission shows up too: `AppPermissionsTest`, #157). A cold `launch(intent)` is the dead-process case

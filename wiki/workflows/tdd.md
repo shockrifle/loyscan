@@ -115,6 +115,7 @@ Detail and traps: [[test-harnesses-ui]].
 | Where directions navigate | `TestNavHostController` over the app's routes with empty screens | Robolectric | `AddCardDirectionsTest` |
 | App wiring / navigation | `@HiltAndroidTest`, `createAndroidComposeRule<MainActivity>()`, `InMemoryDatabaseModule` | Robolectric + `HiltTestApplication` | `AppNavigationTest` |
 | App started by an intent (a share, a widget tap) | As above, with `createEmptyComposeRule()` and `ActivityScenario.launch(intent)` | Robolectric + `HiltTestApplication` | `ShareToLoyScanTest`, `ShareIntentTest`, `WidgetTapOpensCardTest` |
+| An activity recreated after process death (#364) | Its saved state, through a `Parcel`, into a new `ActivityController` | Robolectric + `HiltTestApplication` | `AppLockFlowTest` |
 
 ### The launcher and the widget
 

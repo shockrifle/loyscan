@@ -75,7 +75,8 @@ pattern. A launcher shortcut's tap takes the same path, handed on by a trampolin
 - `Intent.openCard()` reads them back, returning `null` for an intent without a card or one reopened from recents
   (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`). The colour may be empty; the [[card-detail]] route tolerates it.
 - `MainActivity` sends each `openCard()` into an `openCards` `Channel`: on a cold start in `onCreate`
-  (`savedInstanceState == null`, the **dead-process** case) and on a warm tap through `addOnNewIntentListener`.
+  (`savedInstanceState == null`, the **dead-process** case) and on a warm tap through `addOnNewIntentListener`. A tap still
+  waiting behind the app lock when the activity is recreated comes back from its saved state ([[app-lock]], #364).
   `MainActivity` is the only activity in its task (shares run in `ShareActivity` tasks of their own, which the tap never
   reaches, #189), so `SINGLE_TOP` makes a warm tap reach the running instance rather than stack a second one.
 - `AppNavigation` collects the channel and calls `NavController.openCard(cardId, color)` (`Navigation.kt`), which opens

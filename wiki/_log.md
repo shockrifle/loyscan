@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-29 · A share or widget tap waiting behind the app lock survives a rotation and process death (kept in the activity's saved state); checked on an Android 16 emulator; how to test process death of an activity · [[app-lock]], [[android-app]], [[card-widget]], [[share-picture]], [[wallet-pass-import]], [[2026-11-03-share-into-the-sharing-apps-task]], [[2026-12-28-share-task-listed-while-unfinished]], [[test-harnesses-ui]], [[tdd]] · #364
 - 2026-12-29 · Review of #354: a share waiting behind the app lock is lost when the activity is recreated (#364, open); the app page names `autoRemoveFromRecents` · [[2026-12-28-share-task-listed-while-unfinished]], [[app-lock]], [[android-app]] · #354
 - 2026-12-29 · A share closed on the app lock's screen stayed in Recents, empty; closing a share now removes its task (`autoRemoveFromRecents`); checked on an Android 16 emulator · [[2026-12-28-share-task-listed-while-unfinished]], [[share-picture]], [[decisions/_index]] · #354
 - 2026-12-29 · Review of #344: Android renumbers shortcut ranks and a changed one wins a tie; Robolectric doesn't · [[2026-12-29-pinned-update-reordered-the-menu]], [[test-harnesses-launcher]] · #344

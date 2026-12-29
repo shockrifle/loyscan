@@ -19,7 +19,8 @@ home-screen [[card-widget]]. versionName `1.0.0`, versionCode 10000 (`loyscan.ve
 - `AppNavigation` — opens what an intent brought: each shared picture (`sharedPictures`, #77), picture shared as a store
   logo (`sharedLogos`, #151), Wallet pass (`sharedPasses`, [[wallet-pass-import]], #22), shared card's link (`sharedLinks`,
   [[share-card]], #25) and card a widget tile or a launcher shortcut asks for (`openCards`, [[card-widget]],
-  [[launcher-shortcuts]]). It holds a phone in portrait on every screen but the card (`ScreenOrientation`,
+  [[launcher-shortcuts]]). What still waits behind the app lock survives a recreated activity ([[app-lock]], #364).
+  It holds a phone in portrait on every screen but the card (`ScreenOrientation`,
   [[2026-10-28-portrait-on-phones]]). Start destination [[card-list]]; also [[card-detail]], the [[add-card]] screens (store
   picker, custom store, [[barcode-scanner]], card form, and the shared picture, pass and link), the [[store-logo]]
   screens, [[settings]] and [[about]].
