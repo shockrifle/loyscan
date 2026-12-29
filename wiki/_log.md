@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-29 · Top-bar nodes missing after a delete were UiAutomator 2.3.0's stale cache, not LoyScan's tree; TalkBack reaches them; how to check with TalkBack on an emulator · [[2026-11-05-r8-smoke-test-on-a-device]], [[test-harnesses-repo]], [[build-and-run]] · #106
 - 2026-12-29 · Docs audit: every page checked against the code; stale facts, dead commit SHAs and statuses corrected (coverage minimum, seed SQL, resolved debt), indexes sorted and completed, agent commands and skills re-pointed · [[architecture]], [[glossary]], [[index]], [[CLAUDE]], [[decisions/_index]], [[2026-10-09-coverage-gate-kover]], [[2026-11-23-public-repository]] and dated notes on other decisions · docs cleanup
 - 2026-12-29 · Docs audit, CI and test pages split: run times, Dependabot, version coupling, test doubles and per-layer harness detail on pages of their own · [[ci]], [[ci-runtime]], [[dependabot]], [[dependency-versions]], [[build-and-run]], [[tdd]], [[test-doubles]], [[testing-seams]], [[test-harnesses-data]], [[test-harnesses-ui]], [[test-harnesses-launcher]], [[test-harnesses-repo]] · docs cleanup
 - 2026-12-29 · Docs audit, feature pages split: one page per add-card step, the card's band and usage, logo background removal · [[add-card]], [[store-picker]], [[new-store-form]], [[card-form]], [[share-picture]], [[card-detail]], [[card-screen-band]], [[card-usage]], [[store-logo]], [[logo-background-removal]], [[card-photos]] · docs cleanup

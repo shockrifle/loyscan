@@ -72,6 +72,16 @@ Record the kind of device, the Android version and the date with the result. Wit
 target: `adb -s <serial> …`, and for Gradle `export ANDROID_SERIAL=<serial>;` before the command, since
 `connectedSmokeAndroidTest` and `installDebug` otherwise run on every connected device. `adb devices -l` lists the serials.
 
+**With TalkBack, on an emulator** (first done for #106, 2026-12-29). An Android 16 Google APIs image has it installed.
+- Turn it on with `adb shell settings put secure enabled_accessibility_services
+  com.google.android.marvin.talkback/.TalkBackService` and `adb shell settings put secure accessibility_enabled 1`.
+  Afterwards, `settings delete` the first and set the second to 0.
+- `adb shell input tap` and `input swipe` go past TalkBack straight to the app. Touches made in the emulator's window, or
+  sent through its console (`event mouse <x> <y> 0 <1 down, 0 up>`), do reach it: a quick swipe right or left moves to the
+  next or previous item, a double tap opens the focused one.
+- Read what is focused from a screenshot (the green frame). Don't use `uiautomator dump` or a UiAutomator test meanwhile:
+  they suspend accessibility services while they run.
+
 ## IDE settings
 
 **Android Studio's `.idea/` folder is not tracked** (#174). Opening the project imports it from Gradle, which writes
