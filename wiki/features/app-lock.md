@@ -42,7 +42,8 @@ content and screenshots are blocked (`FLAG_SECURE`). Issue
 - **While locked the app isn't composed.** No card, dialog or keyboard can show or take Back. Its state (the back stack,
   a half-filled form) is kept by a `SaveableStateHolder` and comes back on unlock, as do its screens' ViewModels.
   A widget tap or a share that arrives meanwhile waits in `MainActivity`'s channels, which `AppNavigation` reads once it
-  is composed again.
+  is composed again. Known bug: one that is still waiting when the activity is recreated, e.g. by a rotation, is lost
+  ([#364](https://github.com/shockrifle/loyscan/issues/364)).
 - **Recents and screenshots.** While the lock is on and the phone can authenticate, locked or not, the window has
   `FLAG_SECURE` (`MainActivity` and `ShareActivity`): recents shows a blank picture and screenshots and screen recording
   are blocked, on every Android version. Turning the lock on or off on Settings sets or clears it at once. With the lock

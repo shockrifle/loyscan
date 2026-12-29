@@ -70,7 +70,8 @@ death or a second flow all end on a screen that gives the answer.
   (seen with Chrome on 2026-11-25, [[2026-11-25-launcher-stacked-on-a-share-task]]), but Recents doesn't: a user who opened Recents there gets to the store's logo screen from LoyScan's own task, or shares the
   picture they found.
 - While the app lock is shown the app isn't composed, so the task keeps its last state: listed, for a new share. Left there with
-  Home, it can be returned to; closed there, it is gone.
+  Home, it can be returned to; closed there, it is gone. If the activity is recreated before the unlock (a rotation;
+  inferred for process death), the entry stays but the share is lost: the card list opens ([#364](https://github.com/shockrifle/loyscan/issues/364)).
 - A save that ends after the user left the app opens the card only when they return, so the task stays listed until then.
 - Tests: `ShareToLoyScanTest.anUnfinishedShare_isInRecents_onEveryScreenOfItsFlow`,
   `ShareToLoyScanTest.savingASharedPicturesCard_takesTheShareOutOfRecents_andBackTwiceLeavesIt`,
