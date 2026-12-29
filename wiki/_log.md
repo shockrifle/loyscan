@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-29 · Review of #344: Android renumbers shortcut ranks and a changed one wins a tie; Robolectric doesn't · [[2026-12-29-pinned-update-reordered-the-menu]], [[test-harnesses-launcher]] · #344
 - 2026-12-29 · Launcher shortcuts checked on an Android 16 emulator: menu, taps, app lock, pinned; Pixel Launcher shows its own text for a deleted card's shortcut, accepted · [[launcher-shortcuts]], [[2026-12-20-launcher-shortcuts]], [[test-harnesses-launcher]] · #344
 - 2026-12-29 · Postmortem: updating a pinned launcher shortcut reordered the long-press menu; an update keeps the rank now · [[2026-12-29-pinned-update-reordered-the-menu]], [[bugs/_index|bugs]], [[launcher-shortcuts]], [[test-harnesses-launcher]], [[index]] · #344
 - 2026-12-29 · Review of #106: the stale-cache finding moved to a postmortem of its own, with what it leaves open for TalkBack · [[2026-11-10-uiautomator-read-a-stale-tree]], [[bugs/_index|bugs]], [[2026-11-05-r8-smoke-test-on-a-device]], [[test-harnesses-repo]], [[index]] · #106

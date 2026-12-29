@@ -13,6 +13,9 @@ The first sync after a pin sends the newly pinned cards to `CardShortcutPublishe
 (`CardShortcutUpdater.sync`), here two of the menu's three. `ShortcutManagerCardShortcutPublisher` built an update's
 shortcuts as it builds the menu's, with each one's place **in that list** as its rank. Android keeps one shortcut per id,
 pinned and in the menu at once, so the update overwrote the menu's ranks: Auchan went from 2 to 1, level with Decathlon.
+Android then renumbers the menu from 0, and on a tie the shortcut whose rank just changed goes first
+(`ShortcutPackage.adjustRanks`, Android 16 source), which left Auchan at 1 and Decathlon at 2.
+
 `FakeCardShortcutPublisher` keeps the menu's order on an update, as the interface promises, so the updater's tests
 couldn't see it; the publisher's own update test had one shortcut, whose rank is 0 either way.
 
