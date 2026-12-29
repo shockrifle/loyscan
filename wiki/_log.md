@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2026-12-29 · One machine's details (JDK paths, the phone's model, an output filter's commands) out of the docs; device checks run on an emulator or a phone; the smoke test passed on an Android 16 emulator · [[build-and-run]], [[tdd]], [[ci]], [[agent-skills]], [[cli-build-jvm-target-mismatch]], [[gradlew-hangs-in-git-bash]], [[card-widget]], [[card-photos]], [[card-transition]], [[2026-11-05-no-cloud-backup-in-v1]], [[2026-11-05-r8-smoke-test-on-a-device]], [[2026-11-23-public-repository]], [[2026-12-18-smoke-share-hit-the-resolver]] · #352
 - 2026-12-29 · New rule: docs are machine-neutral, one machine's details go in the git-ignored `CLAUDE.local.md`; `GitIgnoreTest` counts only `.gitignore` rules · [[CLAUDE]], [[tdd]] · #352
 - 2026-12-28 · Review of #85: a logo style that couldn't be saved keeps a share in Recents; "Find a logo online" after a finished share recorded · [[2026-12-28-share-task-listed-while-unfinished]] · #85
 - 2026-12-28 · A store logo share leaves Recents once its crop is saved or cancelled; the device check of the whole rule · [[2026-12-28-share-task-listed-while-unfinished]], [[store-logo]] · #85

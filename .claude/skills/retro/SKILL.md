@@ -13,7 +13,7 @@ to improve future runs. Target: `$ARGUMENTS`
 1. Call the Skill tool with `writing-for-agents` for the writing style guide.
 
 2. Read the primary sources for the session. If the user doesn't name one, use the current one. Session
-   transcripts are JSONL files under `~/.claude/projects/C--workspace-LoyScan/` (one per session; a session's
+   transcripts are JSONL files under `~/.claude/projects/<project>/` (one per session; a session's
    subagents under `<session id>/subagents/`). Also read the commits the session made (`git log`, `git show`) and
    any issue comments it posted.
 

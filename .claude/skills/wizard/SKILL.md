@@ -27,7 +27,7 @@ this conversation. If the user pastes a secret into the chat anyway, tell them t
   `~/.gradle/gradle.properties` (`write_property`; it refuses a file inside the repo, as `inside_repo` refuses a path).
   A value CI needs goes to an Actions secret (`set_secret`). Files like keystores go to a folder outside the repo the
   user picks. `.gitignore` covers the usual names as a backstop (`GitIgnoreTest`).
-- **Windows.** The owner runs Git Bash. Pass paths to Java as `java_path` gives them (`C:/…`, forward slashes: a
+- **Windows.** The script must also run in Git Bash. Pass paths to Java as `java_path` gives them (`C:/…`, forward slashes: a
   backslash is an escape in a properties file). Gradle reads properties as ISO-8859-1, so a password must be ASCII.
 - **Public-safe.** The script is committed when it is a repeatable path, so it holds no personal data and no real
   card data: names, emails and values come from the user at run time.

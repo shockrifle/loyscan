@@ -31,8 +31,8 @@ The app lock leaves the widget as it is: it still shows the cards' names on the 
   so a widget added mid-session is followed too. It observes nothing — and reads nothing from the database or the
   preferences — while no widget is placed, which is the common case and every test that boots the app. A failure to
   read the cards or redraw is logged, not thrown (an app-scope `CoroutineExceptionHandler` and per-emission
-  `try`/`catch`): the widget is optional and must not crash the app. **On-device check (#102): verified on a device
-  (ASUS AI2302, Android 15, 2026-11-05).** A widget placed mid-session (app already running) drew the current cards at
+  `try`/`catch`): the widget is optional and must not crash the app. **On-device check (#102): verified on
+  an Android 15 phone, 2026-11-05.** A widget placed mid-session (app already running) drew the current cards at
   once; adding a card made its tile appear and deleting one made its tile disappear, without reopening the app. **Edit and
   re-sort verified on the same device on 2026-11-12:** giving a card a label redrew its tile with the label, switching the
   list's sort from Name to Recently used reordered the tiles, and clearing the label put the store name back, each
@@ -219,7 +219,7 @@ navigation (the share flow, [[add-card]], #77). The widget follows that pattern 
 - **Until #213** the card was pushed over whatever was open (`launchSingleTop`), so a half-filled form survived a tap
   (#11, #83), but another card's screen kept showing that card ([[2026-11-24-widget-tap-reused-the-open-card]]).
 
-**On-device check (#102), before #213 (ASUS AI2302, Android 15, 2026-11-05).** With a half-filled add form open, a warm
+**On-device check (#102), before #213 (an Android 15 phone, 2026-11-05).** With a half-filled add form open, a warm
 tap opened that tile's card in the same task (`dumpsys`: one task, no second LoyScan) and Back returned to the form; a
 repeat tap on another tile opened that card in the same task. Each tile opened its own card, confirming the
 intent-extras match the Glance unit test can't assert. Since #213 Back from it goes to the list.
