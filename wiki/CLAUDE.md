@@ -101,6 +101,13 @@ Work is tracked in GitHub Issues on `shockrifle/loyscan` (use `gh`). The split:
 - **Public-safe.** The repo is public ([[2026-11-23-public-repository]]): no local absolute paths, personal data,
   credentials, or third-party proprietary material in issues, commits or wiki pages. `PublicSafeRepoTest` checks the
   tracked files; the rest is swept by hand ([[public-safe-sweep]]).
+- **Machine-neutral.** Tracked docs, issues and commits say what the project needs (JDK 17+, a device or emulator) and
+  what was observed ("an Android 15 phone, 2026-11-05"), so they hold for anyone's clone and don't go stale when one
+  machine changes. What is installed on a machine, where, and how its user likes to work (install paths, an
+  emulator's name, the phone's model, shell tools) goes in the git-ignored `CLAUDE.local.md` in the repo root, which
+  Claude Code loads beside `CLAUDE.md`. Name a product, tool or platform when it explains a behaviour or is the
+  evidence for a finding: a launcher's widget sizes, a Git Bash pitfall, the hardware a benchmark ran on. Nothing
+  checks this automatically, since such names are often legitimate.
 
 ## When NOT to update
 

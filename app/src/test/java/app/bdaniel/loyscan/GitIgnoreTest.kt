@@ -1,5 +1,6 @@
 package app.bdaniel.loyscan
 
+import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -10,6 +11,26 @@ import org.junit.Test
  * itself (`git check-ignore`) about made-up paths, so it tests what `git add` would do, not the text of `.gitignore`.
  */
 class GitIgnoreTest {
+
+    // ---- The rule, on git's answers ----
+
+    @Test
+    fun aRuleInAGitignore_counts() {
+        assertThat(isGitignoreRule(".gitignore:27:/.claude/settings.local.json\t.claude/settings.local.json")).isTrue()
+        assertThat(isGitignoreRule("app/.gitignore:1:/build\tapp/build")).isTrue()
+    }
+
+    @Test
+    fun aRuleInTheClonesOwnExcludeFile_doesNotCount() {
+        assertThat(isGitignoreRule(".git/info/exclude:18:/CLAUDE.local.md\tCLAUDE.local.md")).isFalse()
+    }
+
+    @Test
+    fun anException_doesNotCount() {
+        assertThat(isGitignoreRule(".gitignore:9:!/.idea/codeStyles/\t.idea/codeStyles/Project.xml")).isFalse()
+    }
+
+    // ---- The real repo ----
 
     @Test
     fun signingMaterialAndReleaseOutputs_areIgnored() {
@@ -36,6 +57,8 @@ class GitIgnoreTest {
             ".env.local",
             // Claude Code's per-machine settings hold local paths (JAVA_HOME, #262).
             ".claude/settings.local.json",
+            // Claude Code's per-machine notes: what is installed where, and how to use it (#352).
+            "CLAUDE.local.md",
         )
 
         secretOrBuilt.forEach { path ->
@@ -90,17 +113,21 @@ class GitIgnoreTest {
     }
 
     /**
-     * `git check-ignore` exits 0 for an ignored path and 1 for one that isn't; `--no-index` ignores what's tracked. An
-     * empty `core.excludesFile` leaves out the machine's own global ignore file, which a fresh clone doesn't have (#262).
+     * `git check-ignore` exits 0 when a rule matches the path and 1 when none does; `--no-index` ignores what's tracked,
+     * and `--verbose` names the rule. Only a `.gitignore` rule counts: a fresh clone has neither the machine's global
+     * ignore file, left out by an empty `core.excludesFile` (#262), nor this clone's `.git/info/exclude` (#352).
      */
     private fun isIgnored(path: String): Boolean {
-        val (code, output) = run("-c", "core.excludesFile=", "check-ignore", "--quiet", "--no-index", path)
+        val (code, output) = run("-c", "core.excludesFile=", "check-ignore", "--verbose", "--no-index", path)
         return when (code) {
-            0 -> true
+            0 -> isGitignoreRule(output.trim())
             1 -> false
             else -> error("git check-ignore $path exited $code: $output")
         }
     }
+
+    /** Whether [line], `<source>:<line>:<pattern>\t<path>`, is a rule of a `.gitignore` that ignores, not a `!` exception. */
+    private fun isGitignoreRule(line: String): Boolean = GITIGNORE_RULE.containsMatchIn(line)
 
     private fun git(vararg args: String): String {
         val (code, output) = run(*args)
@@ -119,6 +146,9 @@ class GitIgnoreTest {
     }
 
     private companion object {
+        /** `.gitignore:<line>:<pattern>`, in the root or a folder, where the pattern is no `!` exception. */
+        val GITIGNORE_RULE = Regex("""^([^:]*/)?\.gitignore:\d+:(?!!)""")
+
         /** IDE files meant to be shared (none yet); each also has a `!/.idea/...` exception in .gitignore. */
         val SHARED_IDE_FILES = emptySet<String>()
     }

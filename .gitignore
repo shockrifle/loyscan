@@ -25,6 +25,8 @@ keystore.properties
 .env.*
 # Claude Code's per-machine settings, e.g. JAVA_HOME (#262).
 /.claude/settings.local.json
+# Claude Code's per-machine notes, loaded beside CLAUDE.md: wiki/CLAUDE.md, "Machine-neutral" (#352).
+/CLAUDE.local.md
 *.aab
 *.apk
 *.idsig
