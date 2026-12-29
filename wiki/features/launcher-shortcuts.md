@@ -38,7 +38,7 @@ don't show (a note, a number) does nothing. A sync, on the computation dispatche
    refuses to change a disabled one;
 2. the long-press menu is set only when its shortcuts differ from those last set;
 3. a pinned shortcut whose card's shortcut differs from what was last published for it is updated (a pinned card
-   outside the top 3 too);
+   outside the top 3 too), keeping its place in the menu ([[2026-12-29-pinned-update-reordered-the-menu]]);
 4. a pinned shortcut whose card is gone is disabled with `card_gone` ("This card is no longer available.").
 
 What was last published is kept in the `@Singleton`, so it survives the activity stopping, not the process: after a
@@ -74,7 +74,8 @@ published it (inferred from the platform's `LauncherApps` behaviour; to be confi
   don't show or a second start with nothing changed (seen red with both guards removed), pinned shortcuts updated,
   disabled and enabled again, a refused publish retried, a throwing publisher logged.
 - `shortcuts/ShortcutManagerCardShortcutPublisherTest` — on Robolectric's `ShortcutManager`: ids, ranks, labels, the
-  intent and its action, the adaptive icon, the launcher's limit, a shortcut that can't be built left out; a disable's
+  intent and its action, an update that keeps the menu's order, the adaptive icon, the launcher's
+  limit, a shortcut that can't be built left out; a disable's
   message and an enable through `RecordingShortcutManager`, since Robolectric doesn't model a pinned shortcut's state
   ([[tdd]]).
 - `shortcuts/OpenCardShortcutActivityTest` — the trampoline hands the card on to `MainActivity` (`NEW_TASK`,

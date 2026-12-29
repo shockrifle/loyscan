@@ -15,7 +15,7 @@ interface CardShortcutPublisher {
     /** Makes [shortcuts] the long-press menu's card shortcuts, in rank order; `false` when Android refused (rate limit). */
     fun setDynamic(shortcuts: List<CardShortcut>): Boolean
 
-    /** Updates the text and icon of those of [shortcuts] Android has; `false` when Android refused (rate limit). */
+    /** Updates the text and icon of those of [shortcuts] Android has, not their order; `false` when it refused (rate limit). */
     fun update(shortcuts: List<CardShortcut>): Boolean
 
     /** Enables the pinned [shortcuts] again: their cards are back. */
