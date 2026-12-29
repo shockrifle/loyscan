@@ -179,7 +179,7 @@ output for the password. CI runs it; locally in Git Bash, outside the gate (#74)
   `res/raw/smoke_test_keep.xml` keeps those names through resource shrinking: R8 has renamed them, and Compose test
   APIs would need Compose internals R8 stripped.
 - **Keep UiAutomator at 2.4 or later.** 2.3.0 read a stale accessibility cache and missed nodes that were on screen (#106,
-  [[2026-11-05-r8-smoke-test-on-a-device]] → Consequences). If a node that is drawn isn't found, call
+  [[2026-11-10-uiautomator-read-a-stale-tree]]). If a node that is drawn isn't found, call
   `uiAutomation.clearCache()` (Android 14+) and look again: found now means the test's copy was stale, not the app's tree.
 - The camera permission is granted through `uiAutomation`, so the scanner opens the camera, and the test stays on it
   for 3 s of frames.

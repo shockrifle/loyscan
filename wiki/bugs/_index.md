@@ -22,6 +22,8 @@ _(none — suspected issues live in [[tech-debt/_index|tech-debt]] until confirm
   `launchSingleTop` kept its entry and view model and only updated the arguments (#213)
 - [[2026-11-11-restored-form-saved-a-duplicate]] — a card form restored after its activity was destroyed mid-save
   could add the card a second time; the new card's id is now kept in the saved state from the start (#99)
+- [[2026-11-10-uiautomator-read-a-stale-tree]] — after a delete, UiAutomator 2.3.0 missed drawn top-bar nodes: it read a
+  stale accessibility cache, which 2.4 clears; TalkBack reached them when checked (#106)
 - [[2026-10-28-save-navigates-after-back]] — a card save that ended after Back still opened the card, and leaving the
   form could cancel the write (#64)
 - [[2026-10-19-zxing-cpp-3-0-databar]] — zxing-cpp 3.0.2 threw for every DataBar result; the scanner swallowed it
