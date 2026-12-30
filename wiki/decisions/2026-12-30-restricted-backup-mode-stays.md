@@ -26,8 +26,11 @@ an app targeting Android 16 gets the mode the backup transport asks for: restric
   the full app's process leaves the database alone.
 - Moving the updater doesn't cover a restore with a widget already placed. Android sends the widget an update as the full
   app starts; the updater, and the widget's own drawing, then open an **empty** database while the real one is being
-  restored. The restored cards could be lost (since fixed in the agent, [[2026-12-30-restore-beside-an-old-write-ahead-file]]), and opening the database runs the orphan sweep ([[card-photos]]), which
+  restored. The restored cards can be lost, and opening the database runs the orphan sweep ([[card-photos]]), which
   deletes photos older than a day that no card names yet.
+- The agent has since deleted the old database first ([[2026-12-30-restore-beside-an-old-write-ahead-file]]). That covers
+  only a database opened before the restored one arrives, not one opened between its files, nor the photo sweep. It
+  wasn't checked without the property, so it is no reason to drop it.
 - With the property the app isn't started, so none of this runs. That is the "absolutely necessary" case for now.
 
 ## Consequences
