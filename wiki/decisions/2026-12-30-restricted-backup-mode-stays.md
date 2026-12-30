@@ -26,7 +26,7 @@ an app targeting Android 16 gets the mode the backup transport asks for: restric
   the full app's process leaves the database alone.
 - Moving the updater doesn't cover a restore with a widget already placed. Android sends the widget an update as the full
   app starts; the updater, and the widget's own drawing, then open an **empty** database while the real one is being
-  restored. The restored cards can be lost, and opening the database runs the orphan sweep ([[card-photos]]), which
+  restored. The restored cards could be lost (since fixed in the agent, [[2026-12-30-restore-beside-an-old-write-ahead-file]]), and opening the database runs the orphan sweep ([[card-photos]]), which
   deletes photos older than a day that no card names yet.
 - With the property the app isn't started, so none of this runs. That is the "absolutely necessary" case for now.
 
@@ -49,7 +49,7 @@ its photo, the sort order and the backup switch came back in these runs.
 |---|---|---|---|
 | without a `loyscan.db-wal` | none | none | 0 of 4; one of 16 photos gone in one of them |
 | without a `loyscan.db-wal` | set | none | 4 of 4 |
-| without a `loyscan.db-wal` | set | running | 0 of 4 |
+| without a `loyscan.db-wal` | set | running | 0 of 4; fixed since, 5 of 5 ([[2026-12-30-restore-beside-an-old-write-ahead-file]]) |
 | LoyScan's own files, with the `-wal` | none | none | 2 of 2, all photos too |
 
 - **The property doesn't cover a running app**: a backup or a restore of a live LoyScan runs in its process, with the

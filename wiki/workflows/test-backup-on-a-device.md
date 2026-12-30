@@ -47,6 +47,8 @@ prevents it, so take it out of a test build to see the second case ([[2026-12-30
   the updater gets to the database: add about 20 MB under `files/` (the local transport takes 25 MB at most).
 - Date the photos back (`touch -d 2026-01-01T00:00:00 files/card_photos/*` in `run-as`): the orphan sweep spares files of
   the last day, so fresh ones hide a loss.
+- A backup with and one without a `loyscan.db-wal` restore differently ([[2026-12-30-restore-beside-an-old-write-ahead-file]]). For one without: `sqlite3
+  databases/loyscan.db 'PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE;'` in `run-as`, LoyScan stopped.
 - `pm clear` starts LoyScan by itself a moment later, through the placed widget, and the restore then runs in that
   process. Note `pidof` before each restore: running or not are two different cases.
 - `pm clear` and a restore leave the widget placed, which a real reinstall doesn't. For that, run `bmgr autorestore true`,

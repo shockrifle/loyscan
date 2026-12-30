@@ -10,6 +10,8 @@ _(none — suspected issues live in [[tech-debt/_index|tech-debt]] until confirm
 
 ## Resolved
 
+- [[2026-12-30-restore-beside-an-old-write-ahead-file]] — a restore over existing data could show no cards: Android doesn't clear an app that
+  has its own backup agent, and the old write-ahead file was applied to the restored database (#319)
 - [[2026-12-29-pinned-update-reordered-the-menu]] — after a card was pinned, the launcher shortcuts' menu could lose its
   order: an update gave each shortcut its place in the update's list as its rank; it keeps its rank now (#344)
 - [[2026-12-18-release-widget-input-merger]] — a release widget kept its loading spinner: Glance's WorkManager 2.7.1

@@ -7,6 +7,7 @@ import android.app.backup.FullBackupDataOutput
 import android.os.ParcelFileDescriptor
 import app.bdaniel.loyscan.data.repository.DataStoreUserPreferencesRepository
 import app.bdaniel.loyscan.di.CloudBackupModule
+import app.bdaniel.loyscan.di.DatabaseModule
 import app.bdaniel.loyscan.di.PreferencesModule
 import app.bdaniel.loyscan.domain.CloudBackup
 import kotlinx.coroutines.runBlocking
@@ -45,6 +46,21 @@ class LoyScanBackupAgent : BackupAgent() {
         } finally {
             file.delete()
         }
+    }
+
+    private var oldDatabaseDeleted = false
+
+    /**
+     * Restores a file, the database's into an empty folder. Android doesn't clear an app with an agent of its own first, so
+     * a database already there would leave its write-ahead file beside the restored one, which SQLite applies to it: the
+     * cards could be gone (#319). A process that still has the old database open keeps the deleted files until it ends.
+     */
+    override fun onRestoreFile(data: ParcelFileDescriptor, size: Long, destination: File, type: Int, mode: Long, mtime: Long) {
+        if (!oldDatabaseDeleted && destination.name.startsWith(DatabaseModule.DATABASE_NAME)) {
+            deleteDatabase(DatabaseModule.DATABASE_NAME)
+            oldDatabaseDeleted = true // once: the restored files come one by one, in any order
+        }
+        super.onRestoreFile(data, size, destination, type, mode, mtime)
     }
 
     // Key/value backup, which Android doesn't use here: the manifest says fullBackupOnly.
