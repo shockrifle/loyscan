@@ -46,6 +46,7 @@ import app.bdaniel.loyscan.shortcuts.CardShortcutUpdater
 import app.bdaniel.loyscan.shortcuts.OpenCardShortcutActivity
 import app.bdaniel.loyscan.ui.ScreenOrientation
 import app.bdaniel.loyscan.ui.theme.LoyScanTheme
+import app.bdaniel.loyscan.widget.CardWidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -66,6 +67,10 @@ open class MainActivity : FragmentActivity() {
     /** Keeps the launcher shortcuts in step with the cards while this activity is started (#23). */
     @Inject
     lateinit var shortcutUpdater: CardShortcutUpdater
+
+    /** Keeps the home-screen widget in step with the cards for as long as the process lives (#11). */
+    @Inject
+    lateinit var widgetUpdater: CardWidgetUpdater
 
     /** The app lock (#20): this activity's, so a rotation keeps it and a new activity starts locked. */
     private val appLock: AppLockViewModel by viewModels()
@@ -112,6 +117,9 @@ open class MainActivity : FragmentActivity() {
         // The launcher shortcuts follow the cards while LoyScan is on screen, where every change to them is made (#23);
         // outside the lock, which leaves them published as it leaves the widget.
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { shortcutUpdater.observe() } }
+        // The widget follows them too, from the first screen on. Not from LoyScanApplication, which Android may start for a
+        // backup or a restore (#319). It observes nothing when no widget is placed; the receiver picks up one added later.
+        widgetUpdater.ensureObserving()
         // While the lock is on, recents shows no content and screenshots are blocked (#20). Followed for the activity's
         // whole life, not only while started, so the flag is in place before recents takes its picture.
         lifecycleScope.launch {

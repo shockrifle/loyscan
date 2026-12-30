@@ -7,8 +7,8 @@ home-screen [[card-widget]]. versionName `1.0.0`, versionCode 10000 (`loyscan.ve
 
 ## Entry points
 
-- `LoyScanApplication` (`@HiltAndroidApp`) — plants Timber `DebugTree` in debug builds only and starts the widget's live-update
-  observer (`CardWidgetUpdater.ensureObserving`, [[card-widget]])
+- `LoyScanApplication` (`@HiltAndroidApp`) — plants Timber `DebugTree` in debug builds only, and opens nothing: Android 16
+  may start it for a backup ([[2026-12-30-no-restricted-backup-mode]])
   (`LoyScanApplication.onCreate` in `app/src/main/java/app/bdaniel/loyscan/LoyScanApplication.kt`).
 - `MainActivity` (`@AndroidEntryPoint`, launcher; a `FragmentActivity` for the app lock's prompt since #20,
   [[2026-12-04-app-lock]]) — `enableEdgeToEdge()`, then
@@ -55,7 +55,7 @@ home-screen [[card-widget]]. versionName `1.0.0`, versionCode 10000 (`loyscan.ve
   [[card-photos]], #10, `CardPhotosModuleTest`).
 - A non-exported `<receiver>` `.widget.glance.CardWidgetReceiver` with the `APPWIDGET_UPDATE` filter and an
   `android.appwidget.provider` meta-data (`res/xml/card_widget_info.xml`) is the home-screen widget
-  ([[card-widget]], #11); its `onUpdate` starts the live-update observer. `MainActivity` also reads an open-card
+  ([[card-widget]], #11); its `onUpdate` starts the live-update observer, as `MainActivity.onCreate` does. `MainActivity` also reads an open-card
   intent (`openCardIntent` / `Intent.openCard()`) the widget fires.
 - Launcher icon (`@mipmap/ic_launcher`, `ic_launcher_round`): adaptive vectors only, in `mipmap-anydpi` (minSdk 29 is past API 26, so no raster fallbacks). Two fanned cards, the front card's barcode shaped as a heart, on plum `#5B2A4E` ([[2026-11-18-launcher-icon]]). Its own `ic_launcher_monochrome` cuts the barcode out of the card and the back card back from the front one, because a themed icon (Android 13+) is tinted by alpha alone. `LauncherIconTest` checks both layers' pixels (#75). Play's 512×512 store icon, `play/store-icon.png`, is rendered from the same layers and kept in step by `StoreIconTest` ([[google-play]] → Store listing assets).
 - Native code: zxing-cpp ships `.so` files for `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64` ([[zxing-cpp]]).
@@ -64,8 +64,8 @@ home-screen [[card-widget]]. versionName `1.0.0`, versionCode 10000 (`loyscan.ve
   ([[google-backup]], [[2026-12-16-opt-in-google-backup]], `BackupRulesTest`, `LoyScanBackupAgentTest`). Two rules files
   stand beside it: `data_extraction_rules.xml` (Android 12+) lets the cloud have the database and the files, which a
   restore checks; `backup_rules.xml` (10–11, one rule set for both) gates every domain to device transfers
-  ([[2026-11-05-no-cloud-backup-in-v1]], #71). `PROPERTY_USE_RESTRICTED_BACKUP_MODE` keeps `LoyScanApplication` from
-  starting for a backup. `allowBackup` stays `true` because `="false"` also drops D2D on some devices. The install crash
+  ([[2026-11-05-no-cloud-backup-in-v1]], #71). Whether `LoyScanApplication` starts for a backup is
+  Android's choice from 16 on ([[2026-12-30-no-restricted-backup-mode]]). `allowBackup` stays `true` because `="false"` also drops D2D on some devices. The install crash
   that led to these rules: [[2026-11-05-no-cloud-backup-in-v1]].
 
 ## Theme

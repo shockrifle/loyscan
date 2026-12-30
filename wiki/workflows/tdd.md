@@ -124,6 +124,7 @@ Detail and traps: [[test-harnesses-launcher]].
 | Layer | Test | Runner | Example |
 |---|---|---|---|
 | Launcher shortcuts as Android keeps them (`shortcuts/`, #23) | The real publisher on Robolectric's `ShortcutManager` | Robolectric | `shortcuts/ShortcutManagerCardShortcutPublisherTest`, `shortcuts/CardShortcutIconTest` |
+| What starts the widget's updater (#319) | The wired-up app with a fake `CardWidgetRefresher`; the real `LoyScanApplication`, started after a widget is placed | Robolectric (+ `HiltTestApplication`) | `WidgetFollowsCardsTest`, `LoyScanApplicationTest` |
 | Glance widget content (`widget/`) | `runGlanceAppWidgetUnitTest` | Robolectric | `widget/CardWidgetContentTest` |
 | Glance widget layout on a home screen: a tile's real size (#216) | `WidgetRender`: the real RemoteViews inflated at a real width | Robolectric, `@GraphicsMode(NATIVE)` | `widget/CardWidgetRenderTest` |
 | A static RemoteViews layout (the widget picker's preview, #155) | `RemoteViews(…).apply` at a launcher's size, read by pixel | Robolectric, `@GraphicsMode(NATIVE)`, `@Config(sdk = [32])` | `widget/WidgetPreviewTest` |

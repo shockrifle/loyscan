@@ -49,9 +49,10 @@ A Glance widget renders a snapshot and stops following a `Flow` once its session
 the data changes. `widget/CardWidgetUpdater.kt` observes the rendered tiles (`toWidgetTiles`) and refreshes the widget
 when they change, and only then: an edit a tile doesn't show (a note, a number) doesn't redraw it.
 
-- `ensureObserving()` is idempotent and called from both `LoyScanApplication.onCreate` (a widget placed before the app
+- `ensureObserving()` is idempotent and called from both `MainActivity.onCreate` (a widget placed before the app
   launched) and `CardWidgetReceiver.onUpdate` (one placed, or shown after a restart, while the app runs), so a widget
-  added mid-session is followed too.
+  added mid-session is followed too. Not from `LoyScanApplication`: Android 16 may start it for a backup or a restore,
+  while the database is copied or replaced ([[2026-12-30-no-restricted-backup-mode]], #319).
 - It observes nothing, and reads nothing from the database or the preferences, while no widget is placed: the common
   case, and every test that boots the app.
 - It runs only while the app process is alive. That is enough, since cards change only through the running app.
@@ -61,7 +62,8 @@ when they change, and only then: an edit a tile doesn't show (a note, a number) 
 
 **Checked on an Android 15 phone** (#102): a widget placed while the app ran drew the current cards at once, and adding
 and deleting a card added and removed its tile (2026-11-05); giving a card a label, clearing it, and switching the
-list's sort each redrew the tiles (2026-11-12). None needed the app reopened.
+list's sort each redrew the tiles (2026-11-12). None needed the app reopened. On an Android 16 emulator (#319, 2026-12-30),
+opening LoyScan after its process was killed and adding a card added its tile.
 
 ## Opening a card — an intent extra, not a URI deep link
 
@@ -109,7 +111,8 @@ The layout's, the pictures' and the preview's tests are on their own pages. Here
   (`runGlanceAppWidgetUnitTest`, [[tdd]]). Its API can't see a node's size or the grid's columns, and matches a click by
   component, not by the intent's extras, so that a tile opens **its own** card is a device check. Images, padding and
   corners are read from the Glance modifiers (`MappedNode.emittable`; the internal `CornerRadiusModifier` by reflection).
-- `widget/CardWidgetUpdaterTest` — when the widget is refreshed and when it isn't.
+- `widget/CardWidgetUpdaterTest` — when the widget is refreshed and when it isn't. `WidgetFollowsCardsTest` — a screen, a
+  share or the widget's own update starts the following; `LoyScanApplicationTest` — the process alone doesn't.
   `RoomLoyaltyCardRepositoryTest.getAllWithStore_emitsAgain_whenItsStoresLogoIsSetOrRemoved` shows the real card flow
   emits for a logo (the `@Transaction` query observes the stores table).
 - `OpenCardIntentTest`, `WidgetOpenCardDirectionsTest` and `WidgetTapOpensCardTest` — the intent, the back stack (a new

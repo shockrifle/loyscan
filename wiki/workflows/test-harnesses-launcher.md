@@ -20,6 +20,21 @@ which layer; this page is its detail. Paths are under `app/src/test/java/app/bda
   `AppShortcutsTest` reads Robolectric's manager after a `waitUntil` that idles the main looper itself
   (`ShadowLooper.idleMainLooper()`), where the updater collects.
 
+## What starts the widget's updater (#319)
+
+- `WidgetFollowsCardsTest`: `@UninstallModules(WidgetModule::class)`, with `@BindValue` for a `FakeCardWidgetRefresher`
+  ([[test-doubles]]) and for the `@WidgetScope` scope. The app never cancels that scope, so the test binds its own and cancels
+  it; otherwise the updater goes on reading a closed test database.
+- `LoyScanApplicationTest`: Robolectric's application is a plain `Application`, and the test creates `LoyScanApplication` itself
+  after placing a widget, since Robolectric's own would have started before it. Hilt looks for its component on
+  `getApplicationContext()`, so the base context returns the new application.
+- A widget placed for Glance needs an id bound in the shadow `AppWidgetManager` (`addInstalledProvider`,
+  `bindAppWidgetIdIfAllowed`) and a receiver Glance knows. Glance fills its list of receivers from the installed providers once
+  per JVM: any earlier test that opened the app with none installed leaves it empty, so a test relying on that passes alone
+  and fails in the suite. The test has a receiver of its own, which adds itself on a widget event: a removal
+  (`ACTION_APPWIDGET_DELETED`), since an update draws the widget and reads the cards, and Android drops an update with no
+  ids. The receiver is a top-level class, because Glance goes by the canonical name.
+
 ## Glance widget content (`widget/`)
 
 `runGlanceAppWidgetUnitTest { setContext(context); provideComposable { … } }` (`glance-appwidget-testing`): the

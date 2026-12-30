@@ -72,6 +72,7 @@ inferred whys as inferred.
 - [[2026-12-20-widget-picker-preview]] — the widget picker's preview: two made-up tiles in one column, drawn by hand after the widget; a vector before Android 12
 - [[2026-12-24-shared-card-link]] — a shared card is a `https://bdaniel.app/loyscan/add#…` link, the card versioned JSON in base64url in its fragment, its store with name, colour and rule; strict, capped and id-checked on reading (#25)
 - [[2026-12-28-share-task-listed-while-unfinished]] — a share's task is in Recents only while its flow is unfinished: out once its card is saved or Back reaches the list, in again for "Add another" or an edit (#85); a closed one is never listed (#354)
+- [[2026-12-30-no-restricted-backup-mode]] — the widget's updater starts with a LoyScan screen or the widget, not the process, so Android 16 may start the app for a backup; the manifest property is gone
 
 ## Superseded
 
