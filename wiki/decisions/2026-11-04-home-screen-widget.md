@@ -50,7 +50,7 @@ intent `MainActivity` reads, not through URI deep links (the share flow, [[add-c
 - **Staying in step with the cards** needs an explicit trigger, because Glance renders a snapshot and stops
   following a `Flow` once its session ends. `CardWidgetUpdater.ensureObserving()` observes the tiles and calls
   `updateAll` on a change; it is (idempotently) started both from `MainActivity` (from the Application until #319,
-  [[2026-12-30-no-restricted-backup-mode]]) and from the receiver's `onUpdate`,
+  [[2026-12-30-restricted-backup-mode-stays]]) and from the receiver's `onUpdate`,
   so a widget placed mid-session is followed, and it observes nothing — reading nothing from the database or the
   preferences — while no widget is placed. A failure never propagates: the widget is optional and must not crash the app.
 - **A warm tap opens the card over the list, in place of whatever was open** (since #213, 2026-11-24): Back

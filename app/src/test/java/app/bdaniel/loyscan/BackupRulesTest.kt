@@ -61,10 +61,10 @@ class BackupRulesTest {
     }
 
     @Test
-    fun theManifest_leavesTheBackupModeToAndroid() {
-        // Android discourages forcing the restricted mode (#319). LoyScanApplicationTest: started for a backup, it leaves
-        // the database alone.
-        assertThat(manifestProperties()).doesNotContain("android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE")
+    fun theManifest_keepsTheAppFromStartingForABackup() {
+        // Started for a restore, the app would take the widget's update, which opens the database as it is replaced: a
+        // risk to the restored cards and photos (#319).
+        assertThat(manifestProperty("android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE")).isEqualTo("true")
     }
 
     @Test
@@ -126,11 +126,13 @@ class BackupRulesTest {
             .associate { it.localName to it.nodeValue }
     }
 
-    /** The names of the app manifest's `<property>` tags. */
-    private fun manifestProperties(): List<String> {
+    /** The value of the app manifest's `<property>` [name]; `null` without one. */
+    private fun manifestProperty(name: String): String? {
         val properties = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
             .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml")).getElementsByTagName("property")
-        return (0 until properties.length).map { properties.item(it).attributes.getNamedItemNS(ANDROID, "name").nodeValue }
+        return (0 until properties.length).map { properties.item(it).attributes }
+            .firstOrNull { it.getNamedItemNS(ANDROID, "name").nodeValue == name }
+            ?.getNamedItemNS(ANDROID, "value")?.nodeValue
     }
 
     /** The attribute [name] of the first [of] element in the rules file [xml]; `null` without it. Fails without the element. */
