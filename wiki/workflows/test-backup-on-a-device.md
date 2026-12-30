@@ -35,8 +35,8 @@ Leave `is_device_transfer` unset, and run the backup, clear and restore lines ab
 
 ### Android 16: with or without the app's own process
 
-From Android 16 on a backup or a restore may start `LoyScanApplication`, not only the agent
-([[2026-12-30-no-restricted-backup-mode]], with the results of 2026-12-30). To see both cases:
+From Android 16 on a backup or a restore can start `LoyScanApplication`, not only the agent. The manifest's property
+prevents it, so take it out of a test build to see the second case ([[2026-12-30-restricted-backup-mode-stays]], with the results of 2026-12-30). For both:
 
 - Place a widget first: without one its updater never reads the database.
 - The local transport asks for the full app when its parameters name the package. Parameters are separated by commas:
@@ -45,6 +45,10 @@ From Android 16 on a backup or a restore may start `LoyScanApplication`, not onl
   a force-stopped app may not be backed up; on a debug build `adb shell run-as <package> kill -9 <pid>` ends it.
 - Which class ran and who opened the database shows only in a build with temporary log lines. A small restore ends before
   the updater gets to the database: add about 20 MB under `files/` (the local transport takes 25 MB at most).
+- Date the photos back (`touch -d 2026-01-01T00:00:00 files/card_photos/*` in `run-as`): the orphan sweep spares files of
+  the last day, so fresh ones hide a loss.
+- `pm clear` starts LoyScan by itself a moment later, through the placed widget, and the restore then runs in that
+  process. Note `pidof` before each restore: running or not are two different cases.
 - `pm clear` and a restore leave the widget placed, which a real reinstall doesn't. For that, run `bmgr autorestore true`,
   uninstall, and install again: Android restores during the install.
 

@@ -30,8 +30,8 @@ it, about once a day, and puts it back when LoyScan is installed again or on a n
   unreadable settings, on and restored into an emptied app (also on Android 10), over the limit, turned off, and a new phone.
 - `data/backup/CloudBackupFilesTest`: the order, what fits, the archive's overhead, missing, foreign and unreadable files.
 - `BackupRulesTest`: the manifest and the two rules files.
-- `LoyScanApplicationTest`: started alone, as Android 16 may do for a backup, the app leaves the database closed
-  ([[2026-12-30-no-restricted-backup-mode]]).
+- `LoyScanApplicationTest`: started alone, as Android 16 could do for a backup, the app leaves the database closed
+  ([[2026-12-30-restricted-backup-mode-stays]]).
 - `SettingsViewModelTest`, `SettingsScreenTest`: the switch, a failed save, the notes, 2× font, Hungarian;
   `di/CloudBackupModuleTest`: the space check over the app's own files.
 - On a phone: [[test-backup-on-a-device]].

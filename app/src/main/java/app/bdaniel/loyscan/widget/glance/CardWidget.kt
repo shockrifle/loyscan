@@ -51,7 +51,7 @@ class CardWidget : GlanceAppWidget() {
     }
 }
 
-/** Lets the widget's [GlanceAppWidget] reach the repositories, and the app reach the updater; neither can `@Inject`. */
+/** Lets the widget's [GlanceAppWidget] reach the repositories, and its receiver the updater; neither can `@Inject`. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface CardWidgetEntryPoint {

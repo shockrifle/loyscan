@@ -31,8 +31,8 @@ left an opt-in to #24. The owner settled the open points on 2026-12-16 and chose
 - `data_extraction_rules.xml` (Android 12+) lets `<cloud-backup>` have `database` and `file`. The agent's own
   `fullBackupFile` calls don't consult the rules, but the platform's restore does. `backup_rules.xml` (10–11) stays gated
   to device transfers: a restore on those versions ignores `requireFlags` (tested on both).
-- The manifest sets `fullBackupOnly` (with an agent Android would otherwise ask for key/value backups). Until #319 it also set
-  `PROPERTY_USE_RESTRICTED_BACKUP_MODE` ([[2026-12-30-no-restricted-backup-mode]]). `restoreAnyVersion` stays off, so a newer version's database isn't restored into
+- The manifest sets `fullBackupOnly` (with an agent Android would otherwise ask for key/value backups) and
+  `PROPERTY_USE_RESTRICTED_BACKUP_MODE` ([[2026-12-30-restricted-backup-mode-stays]]). `restoreAnyVersion` stays off, so a newer version's database isn't restored into
   an older app ([[2026-11-05-room-schema-frozen-from-v2]]).
 - No `BackupManager.dataChanged()`: its documentation says it works only for key/value backups.
 
@@ -47,9 +47,9 @@ left an opt-in to #24. The owner settled the open points on 2026-12-16 and chose
 ## Consequences
 - The agent is the gate on Android 12+: without it in the manifest the rules would send the cards unasked.
   `BackupRulesTest.theManifest_namesTheBackupAgent_whichDecidesWhatGoesToTheCloud` pins it.
-- **Restricted mode, set at first, is gone** (#319, 2026-12-30). It kept `LoyScanApplication`, which started the widget's
-  updater, out of a backup's process on Android 16+. Android discourages it, so the updater starts elsewhere now. What was
-  checked on Android 16 and what risk is left: [[2026-12-30-no-restricted-backup-mode]].
+- **Restricted mode stays** (checked on Android 16 for #319, 2026-12-30): it keeps `LoyScanApplication`, and with it the
+  widget's update, out of a backup's or restore's process unless LoyScan is already running. What can be lost without it:
+  [[2026-12-30-restricted-backup-mode-stays]].
 - The old copy goes at the next backup, about a day later, not at once.
 - The agent copies the database's files as they are, with the write-ahead log, as the platform's default does. A write in
   the middle of a backup could tear the copy. The transfer to a new phone has always had this risk, but it runs once; a

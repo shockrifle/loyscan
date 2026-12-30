@@ -117,7 +117,7 @@ open class MainActivity : FragmentActivity() {
         // The launcher shortcuts follow the cards while LoyScan is on screen, where every change to them is made (#23);
         // outside the lock, which leaves them published as it leaves the widget.
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { shortcutUpdater.observe() } }
-        // The widget follows them too, from the first screen on. Not from LoyScanApplication, which Android may start for a
+        // The widget follows them too, from the first screen on. Not from LoyScanApplication, which Android could start for a
         // backup or a restore (#319). It observes nothing when no widget is placed; the receiver picks up one added later.
         widgetUpdater.ensureObserving()
         // While the lock is on, recents shows no content and screenshots are blocked (#20). Followed for the activity's
