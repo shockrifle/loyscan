@@ -19,11 +19,11 @@ import javax.inject.Singleton
  * tiles and refreshes the widget whenever they change — and only then, so an edit a tile doesn't show (a note, a
  * number) doesn't redraw it.
  *
- * [ensureObserving] is called both from [app.bdaniel.loyscan.LoyScanApplication] on start (for a widget placed before
- * the app launched) and from the widget receiver when a widget is added or shown (for one placed while the app runs),
- * so a widget placed mid-session is followed too. It is idempotent, and observes nothing while no widget is placed, so
- * it touches the database only when there is a widget to feed. Cards change only through the running app, so observing
- * while the process is alive is enough. A failure to read the cards or to redraw is logged, not thrown: the widget is
+ * [ensureObserving] is called both from [app.bdaniel.loyscan.MainActivity] when a screen opens (for a widget placed
+ * before the app launched) and from the widget receiver when a widget is added or shown (for one placed while the app
+ * runs), so a widget placed mid-session is followed too. It is idempotent, and observes nothing while no widget is
+ * placed, so it touches the database only when there is a widget to feed. Cards change only through the running app, so
+ * observing while the process is alive is enough. A failure to read the cards or to redraw is logged, not thrown: the widget is
  * an optional extra and must not crash the app.
  */
 @Singleton

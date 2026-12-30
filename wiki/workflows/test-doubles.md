@@ -33,6 +33,8 @@ fake says which it has; only what needs a warning is below.
 - **`FakeBackup`**, **`FakeDocuments`** and **`FakeCloudBackupSpace`** stand in for `Backup`, `Documents` and the photos
   the Google backup leaves out, in the Settings tests (#19, #24). A document's `contents` are set when it is closed
   (`closed` completes then).
+- **`FakeCardWidgetRefresher`** stands in for the placed widget (#11): `hasWidget` says whether there is one, `refreshes` counts
+  the redraws (safe to read from another thread), `failNextRefresh` throws once.
 - **`FakeCardShortcutPublisher`** stands in for Android's launcher shortcuts (#23): `dynamic` is the long-press menu,
   `pinnedShortcuts` the pinned ones. As Android's: a new dynamic set updates a pinned shortcut of the same card, and a
   disabled one leaves the dynamic set and throws when set or updated until it is enabled. `refusing` is the rate limit.

@@ -44,6 +44,8 @@ outputs ([[tdd]] → the layer table).
   Time away is an `ElapsedTime` (`FakeElapsedTime`, `FakeElapsedTimeModule`), not the injected `Clock` ([[app-lock]]).
 - **Android's launcher shortcuts** (#23) are a `CardShortcutPublisher` (`shortcuts/`), so the updater is tested with
   `FakeCardShortcutPublisher`; the real one is tested on Robolectric's `ShortcutManager` ([[launcher-shortcuts]], [[tdd]]).
+- **The placed widget** (#11) is a `CardWidgetRefresher` (`widget/`): `FakeCardWidgetRefresher` in `CardWidgetUpdaterTest`, and
+  bound in place of `WidgetModule` in `WidgetFollowsCardsTest` ([[test-harnesses-launcher]]).
 - **Device facts behind a seam.** The user's country is a `fun interface UserCountry` (`data/device/UserCountry.kt`), so
   a ViewModel test passes a lambda (`StorePickerViewModel(repository) { "HU" }`) and only `DeviceUserCountry` reads
   the phone, tested on Robolectric's telephony shadow (`DeviceUserCountryTest`).

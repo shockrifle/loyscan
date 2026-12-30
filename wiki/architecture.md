@@ -25,8 +25,10 @@ A backup archive (#19) is read and written by `Backup` (`data/backup/`, `RoomBac
 transaction (`StoreDao.all`, `LoyaltyCardDao.all`) and imports in one through `AppDatabase.withTransaction`, with the
 photo files through `CardPhotos` ([[2026-12-03-card-backup-archive]]).
 
-Android's own backup (#24) runs `LoyScanBackupAgent` (`data/backup/`) without the app's `Application`, so without Hilt, Room or
-DataStore: it reads the database and the settings file itself ([[google-backup]]).
+Android's own backup (#24) runs `LoyScanBackupAgent` (`data/backup/`), up to Android 15 without the app's `Application` and from
+16 on with or without it, so the agent uses no Hilt, Room or DataStore: it reads the database and the settings file itself
+([[google-backup]]). For the same reason nothing that opens the database starts in `LoyScanApplication`
+([[2026-12-30-no-restricted-backup-mode]]).
 
 Beside the app's own screens: `lock/` is the app lock's gate around the whole navigation ([[app-lock]]), `shortcuts/` the
 launcher shortcuts ([[launcher-shortcuts]]), and `widget/` the home-screen widget ([[card-widget]]).

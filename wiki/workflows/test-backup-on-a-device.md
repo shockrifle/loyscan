@@ -33,6 +33,21 @@ Leave `is_device_transfer` unset, and run the backup, clear and restore lines ab
 | turned off, over the copy above | `google_backup_off.txt` only | no cards, the switch off |
 | never turned on, with `is_device_transfer=true` | everything, the database included | the card |
 
+### Android 16: with or without the app's own process
+
+From Android 16 on a backup or a restore may start `LoyScanApplication`, not only the agent
+([[2026-12-30-no-restricted-backup-mode]], with the results of 2026-12-30). To see both cases:
+
+- Place a widget first: without one its updater never reads the database.
+- The local transport asks for the full app when its parameters name the package. Parameters are separated by commas:
+  `adb shell settings put secure backup_local_transport_parameters no_restricted_mode_packages=$P,is_device_transfer=true`.
+- End LoyScan's process before a backup, or the backup runs in it. `am kill` can leave a recently used app running, and
+  a force-stopped app may not be backed up; on a debug build `adb shell run-as <package> kill -9 <pid>` ends it.
+- Which class ran and who opened the database shows only in a build with temporary log lines. A small restore ends before
+  the updater gets to the database: add about 20 MB under `files/` (the local transport takes 25 MB at most).
+- `pm clear` and a restore leave the widget placed, which a real reinstall doesn't. For that, run `bmgr autorestore true`,
+  uninstall, and install again: Android restores during the install.
+
 The local transport stands in for Google's: how Google's own servers keep and replace the copy isn't covered.
 
 `adb logcat -d | grep "file_backup_helper:    Name:"` lists every file the backup took. Afterwards:
@@ -50,6 +65,8 @@ back up before restoring.
   card before the backup (its tile shows the picture). A picked photo that was never saved stays in `card_photos/`
   until the orphan sweep ([[card-photos]], #95), so a device transfer carries it without any card naming it (the Google backup takes only the files a
   card or a store names).
+- **A card's data is gone after "Size quota exceeded"**: the backup kept nothing, so a restore after `pm clear` has nothing
+  to give back.
 - **`Error -1002`** in a cloud-mode run means the app offered no data. That is right while "Back up to Google" was never
   turned on. A rejected backup leaves an earlier copy in place, so restore only after a backup that succeeded.
 - `uiautomator dump` can fail with "null root node" (it did on 2026-12-17): go by screenshots.
