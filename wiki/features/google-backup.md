@@ -22,6 +22,7 @@ it, about once a day, and puts it back when LoyScan is installed again or on a n
   Android allows an app 25 MB: past that, the photos of the cards used longest ago stay out. An abandoned photo pick never goes.
 - **Turned off after being on:** the next backup is one small text file with no card data, which takes the copy's place.
 - **Restoring is Android's**, when LoyScan is installed: there is no "restore now". A file can be imported at any time.
+  The restored database replaces the one there, whole: the agent deletes the old files first ([[2026-12-30-restore-beside-an-old-write-ahead-file]]).
 - **A transfer to a new phone** carries everything, whatever the choice.
 
 ## Tests

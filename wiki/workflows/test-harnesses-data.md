@@ -115,6 +115,9 @@ helper fills in what Robolectric leaves out: the app's library folder, the manif
 them every restore is accepted) and the credential-protected storage being the app's own. A test that nothing is sent
 passes on an agent that does nothing, so it was seen red with the agent broken.
 
+Closing Room's database folds its write-ahead file in, so a test that needs one (#319) copies the folder while the
+database is open and puts the copy back (`killedWithTheDatabaseOpen` in `LoyScanBackupAgentTest`).
+
 ## Device facts (`data/device/`)
 
 The real implementation on Robolectric, the facts set through its shadows (`shadowOf(TelephonyManager)`) and the

@@ -121,6 +121,48 @@ class LoyScanBackupAgentTest {
     }
 
     @Test
+    fun restoredOverAnAppWithData_theBackupsCardsAreThere_notTheOldDatabases() = runBlocking<Unit> { // #319
+        // Android doesn't clear an app with an agent before a restore. The old write-ahead file, left beside a database
+        // restored without one, was applied to it: every card was gone.
+        val backup = backUp(BackupTarget.NEW_PHONE)
+        assertThat(backup.map { it.name }).doesNotContain("loyscan.db-wal")
+        emptyTheApp()
+        killedWithTheDatabaseOpen { } // opened by the widget, no card in it
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup)
+
+        withDatabase { db -> assertThat(db.loyaltyCardDao().getByIdWithStore(CARD_ID).first()?.loyaltyCard?.label).isEqualTo("Coffee card") }
+    }
+
+    @Test
+    fun aBackupsOwnWriteAheadFile_isRestoredWithItsDatabase() = runBlocking<Unit> { // #319: the newest cards are in it
+        killedWithTheDatabaseOpen { db -> db.loyaltyCardDao().insert(aLoyaltyCardEntity(id = cardId(2), label = "Newest card")) }
+        val backup = backUp(BackupTarget.NEW_PHONE)
+        assertThat(backup.map { it.name }).containsAtLeast("loyscan.db", "loyscan.db-wal")
+        emptyTheApp()
+        killedWithTheDatabaseOpen { }
+
+        for (files in listOf(backup, backup.reversed())) { // in whatever order Android walked the folder
+            restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, files)
+
+            withDatabase { db ->
+                assertThat(db.loyaltyCardDao().getByIdWithStore(cardId(2)).first()?.loyaltyCard?.label).isEqualTo("Newest card")
+            }
+        }
+    }
+
+    @Test
+    fun aRestoreWithoutADatabase_leavesTheCardsAlone() = runBlocking<Unit> { // #319: the backup was turned off
+        store(cloudBackup = false)
+        val backup = backUp(BackupTarget.CLOUD)
+        assertThat(backup.map { it.name }).containsExactly("google_backup_off.txt")
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.CLOUD, backup)
+
+        withDatabase { db -> assertThat(db.loyaltyCardDao().getByIdWithStore(CARD_ID).first()?.loyaltyCard?.label).isEqualTo("Coffee card") }
+    }
+
+    @Test
     fun overAndroidsQuota_theCardsGo_withTheMostRecentlyUsedCardsPhotos() = runBlocking<Unit> {
         store(cloudBackup = true)
         aPhoto("recent-photo", 2 * MB)
@@ -197,6 +239,20 @@ class LoyScanBackupAgentTest {
         } finally {
             db.close()
         }
+    }
+
+    /** Leaves the database as a killed process does, its write-ahead file beside it: closing it would fold that in. */
+    private suspend fun killedWithTheDatabaseOpen(use: suspend (AppDatabase) -> Unit) {
+        val folder = context.getDatabasePath("loyscan.db").parentFile!!
+        val left = File(context.cacheDir, "killed").apply { deleteRecursively() }
+        withDatabase { db ->
+            db.openHelper.writableDatabase
+            use(db)
+            folder.copyRecursively(left)
+        }
+        folder.deleteRecursively()
+        left.copyRecursively(folder)
+        assertThat(File(folder, "loyscan.db-wal").length()).isGreaterThan(0)
     }
 
     private fun aPhoto(name: String, length: Long) {
