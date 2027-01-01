@@ -29,12 +29,6 @@
         android:roundIcon="${appRoundIcon}"
         android:supportsRtl="true"
         android:theme="@style/Theme.LoyScan">
-        <!-- A backup or a restore runs the backup agent alone (#24), also on Android 16+, which could otherwise start
-             LoyScanApplication too. The widget's update would then open the database while it is being replaced, which
-             puts the restored cards and photos at risk (#319). -->
-        <property
-            android:name="android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE"
-            android:value="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

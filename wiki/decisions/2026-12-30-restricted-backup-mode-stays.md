@@ -1,6 +1,7 @@
 # The restricted backup mode stays, and the widget's updater starts with a screen, not with the process
 
-**Status:** Active · **Date:** 2026-12-30 · **Issue:** [#319](https://github.com/shockrifle/loyscan/issues/319) · amends
+**Status:** Active for the updater; the manifest part is superseded by
+[[2027-01-01-restore-beside-the-database-in-use]] (#367) · **Date:** 2026-12-30 · **Issue:** [#319](https://github.com/shockrifle/loyscan/issues/319) · amends
 [[2026-12-16-opt-in-google-backup]]
 
 ## Context
@@ -19,7 +20,7 @@ an app targeting Android 16 gets the mode the backup transport asks for: restric
 ## Decision
 - `CardWidgetUpdater.ensureObserving()` is called from `MainActivity.onCreate` (so `ShareActivity` too) and, as before, from
   `CardWidgetReceiver.onUpdate`. `LoyScanApplication` opens nothing.
-- The manifest keeps the property at `true` (`BackupRulesTest.theManifest_keepsTheAppFromStartingForABackup`).
+- The manifest keeps the property at `true`, pinned by a test in `BackupRulesTest` (until #367).
 
 ## Why
 - The cards change only on a LoyScan screen, so a process without one has nothing to follow, and a backup that runs in
@@ -60,5 +61,6 @@ its photo, the sort order and the backup switch came back in these runs.
 - A real reinstall was fine in two of two, without the property: no widget is placed then, and its update came after the
   restore, in a new process. Not checked: the order of things while a new phone is set up.
 - Whether Google's own transport ever asks for the full app isn't known; the check used the platform's local transport.
-- Android may remove the mode one day. Then option 3 is needed.
+- Android may remove the mode one day. Then option 3 is needed. (Update 2027-01-01: done another way in #367, by making an
+  early open harmless.)
 - A write during a backup can still tear the copy: [#318](https://github.com/shockrifle/loyscan/issues/318).
