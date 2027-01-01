@@ -27,6 +27,9 @@ database, such as the file that replaces the copy when Google backup is turned o
 On the emulator, with the same backup in device-transfer mode, the cards came back in 5 of 5 restores into a running app
 and 1 of 1 into a stopped one. Not checked there: the Google backup mode, which runs the same code.
 
+**Since #367 (2027-01-01)** the restored files go to a folder of their own, and the old database is deleted only as they
+take its place on LoyScan's next start ([[google-backup]] → How a restore lands). The same tests guard it.
+
 ## Lessons
 - A SQLite database is up to three files. Replace or delete them together.
 - A backup agent of one's own also takes over the clearing: the platform assumes the agent handles old data.

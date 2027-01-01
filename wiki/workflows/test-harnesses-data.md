@@ -108,7 +108,9 @@ scope is cancelled. Write each file at most once ([[2026-10-28-datastore-for-use
 ## Android's backup agent (#24)
 
 The real agent through `testing/BackupArchive.kt`: `fullBackup(context, agent, target)` runs it for the cloud or a new
-phone and returns the files it wrote, `restore(…)` hands them back through the platform's `onRestoreFile`.
+phone and returns the files it wrote, `restore(…)` hands them back through the platform's `onRestoreFile`. Its
+`afterEachFile` is what the app's process does meanwhile, such as opening the database, and `finished = false` is a restore
+that broke off (#367). "LoyScan's next start" is a new `provideAppDatabase`.
 `ShadowFullBackup` (a Robolectric shadow, `@Config(shadows = [ShadowFullBackup::class])`) replaces only the native tar
 writer, so the folder checks, the rules files and the platform's walk over the app's folders are the real ones. The
 helper fills in what Robolectric leaves out: the app's library folder, the manifest's two rules attributes (without
