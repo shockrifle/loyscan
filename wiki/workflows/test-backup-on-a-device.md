@@ -50,6 +50,8 @@ Results: [[2027-01-01-restore-beside-the-database-in-use]] (2027-01-01), and wit
   the last day, so fresh ones hide a loss.
 - To open the database in the middle of a restore, slow the restore down: a temporary `Thread.sleep` in
   `LoyScanBackupAgent.onRestoreFile`, then open LoyScan while it runs. Small restores end too soon.
+- To have LoyScan's process outlive a restore, which Android rarely lets it, set `android:killAfterRestore="false"` on
+  `<application>` in a test build. The agent then ends it after 5 s (`LoyScanBackupAgent.onRestoreFinished`).
 - A backup with and one without a `loyscan.db-wal` restore differently ([[2026-12-30-restore-beside-an-old-write-ahead-file]]). For one without: `sqlite3
   databases/loyscan.db 'PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE;'` in `run-as`, LoyScan stopped.
 - `pm clear` starts LoyScan by itself a moment later, through the placed widget, and the restore then runs in that

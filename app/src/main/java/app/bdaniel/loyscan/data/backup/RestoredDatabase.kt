@@ -12,9 +12,9 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
  * restore in the full app's process, where a placed widget opens the database at any moment: opened between two restored
  * files, or as they are replaced, it could cost the restored cards.
  *
- * The backup agent puts the files in [arriving] and calls [finish] after the last one; Android then ends the process.
- * [takeOver] puts them in place, and must run before anything opens the database. A restore that broke off is never
- * finished, so its files are never opened.
+ * The backup agent puts the files in [arriving] and calls [finish] after the last one. The process then ends: Android
+ * ends it nearly always, the agent otherwise. [takeOver] puts the files in place, and must run before anything opens the
+ * database. A restore that broke off is never finished, so its files are never opened.
  */
 class RestoredDatabase(private val inUse: File, filesDir: File) {
 
