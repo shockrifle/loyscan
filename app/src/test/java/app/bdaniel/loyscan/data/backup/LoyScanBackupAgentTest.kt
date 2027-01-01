@@ -1,6 +1,8 @@
 package app.bdaniel.loyscan.data.backup
 
 import android.content.Context
+import android.os.Looper
+import android.os.Process
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -34,9 +36,12 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowProcess
 import java.io.File
 import java.io.RandomAccessFile
+import java.time.Duration
 import java.time.Instant
 
 private const val MB = 1024L * 1024
@@ -67,7 +72,10 @@ class LoyScanBackupAgentTest {
     }
 
     @After
-    fun tearDown() = emptyTheApp()
+    fun tearDown() {
+        ShadowProcess.clearKilledProcesses()
+        emptyTheApp()
+    }
 
     @Test
     fun neverTurnedOn_nothingGoesToTheCloud() {
@@ -260,6 +268,41 @@ class LoyScanBackupAgentTest {
     }
 
     @Test
+    fun aProcessThatOutlivesARestore_endsItself_onceAndroidHasFinished() { // #367: Android ends it itself, nearly always
+        val backup = backUp(BackupTarget.NEW_PHONE)
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup)
+        assertThat(ownProcessEnded()).isFalse() // ended before Android knows it has finished, it would clear the app's data
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertThat(ownProcessEnded()).isFalse()
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+        assertThat(ownProcessEnded()).isTrue()
+    }
+
+    @Test
+    fun aRestoreThatStartsRightAfterAnother_isntCutOff() { // #367
+        val backup = backUp(BackupTarget.NEW_PHONE)
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup)
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup.filter { it.name == "front-photo" }, finished = false)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
+
+        assertThat(ownProcessEnded()).isFalse()
+    }
+
+    @Test
+    fun aRestoreWithoutADatabase_leavesTheProcessAlone() { // #367: nothing waits for the next start
+        store(cloudBackup = false)
+        val backup = backUp(BackupTarget.CLOUD)
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.CLOUD, backup)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
+
+        assertThat(ownProcessEnded()).isFalse()
+    }
+
+    @Test
     fun ofTwoRestores_theSecondIsOpened() = runBlocking<Unit> { // #367: LoyScan wasn't opened between them
         val first = backUp(BackupTarget.NEW_PHONE)
         relabelTheCard("Second backup")
@@ -366,6 +409,8 @@ class LoyScanBackupAgentTest {
         check(DataStoreUserPreferencesRepository(PreferencesModule.userPreferencesDataStore(context, scope)))
         scope.coroutineContext.job.cancelAndJoin()
     }
+
+    private fun ownProcessEnded() = ShadowProcess.wasKilled(Process.myPid())
 
     private suspend fun cardLabel(): String? {
         var label: String? = null
