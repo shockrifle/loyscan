@@ -8,8 +8,8 @@ Take the next LoyScan task from GitHub Issues all the way to a merged, reviewed 
 
 The loop is: **pick → refine (assessor, my decisions) → plan (critic, my confirmation) → implement on a branch → PR
 → independent review → fix with the reviewer → merge after green CI → update the issue.** Running this command authorizes, for this task only:
-creating the branch, pushing it (including `--force-with-lease` after a rebase onto `master`), opening the PR,
-merging it when every gate in step 7 is green, and the issue comment at the end. Anything else that is
+creating the branch, pushing it (including `--force-with-lease` after a rebase onto `master`), opening the PR and
+keeping its body up to date, merging it when every gate in step 7 is green, and the issue comment at the end. Anything else that is
 outward-facing (new issues, editing an issue's scope or labels, touching other PRs) needs my go-ahead. Why the flow
 looks like this: `wiki/workflows/code-review.md`.
 
@@ -56,7 +56,9 @@ them with AskUserQuestion: the recommended one first, each with a one-line reaso
 - List the acceptance criteria. A question that still comes up while planning is mine: ask me before writing code.
 - Write the plan: each criterion → the test that proves it → **the seam that test goes through** (`wiki/workflows/tdd.md`,
   "Seams") → the files and layers that change → the wiki pages from the "When to update" checklist → how it
-  splits into commits.
+  splits into commits. For a bug, also the pattern behind it and every other place that has it
+  (`wiki/workflows/tdd.md`, "Sweep the class"); if the cause is still unknown, the sweep follows once it is found, and
+  places beyond the confirmed plan are shown to me before they are fixed.
 - **Plan critic.** Spawn the `plan-critic` agent (Agent tool, `subagent_type: "plan-critic"`; its definition in
   `.claude/agents/plan-critic.md` sets the model and its read-only tools). Its prompt is the issue (title, body,
   comments) and the plan, verbatim, and nothing else. Once it reports, stop it (TaskStop with its agent ID): its report is
@@ -83,8 +85,10 @@ them with AskUserQuestion: the recommended one first, each with a one-line reaso
 ## 4. Open the PR
 
 - `git push -u origin HEAD`, then `gh pr create --base master --title "<issue title>" --body-file -`. The body:
-  `Fixes #<n>` (`Refs #<n>` for a slice), what changed in a few lines, and each acceptance criterion with its
-  test. Public-safe (`wiki/CLAUDE.md`), no design rationale beyond a link to the wiki.
+  `Fixes #<n>` (`Refs #<n>` for a slice), what changed in a few lines, each acceptance criterion with its
+  test, and for a bug the sweep's result. What only a device can show is checked now on an emulator if it can show it;
+  otherwise it goes on `wiki/workflows/device-checks.md` in this PR. Public-safe (`wiki/CLAUDE.md`), no
+  design rationale beyond a link to the wiki.
 - CI starts on the PR (`wiki/workflows/ci.md`). Let it run while the review goes on, and wait for it the way
   "Waiting on CI" below says.
 
@@ -127,7 +131,9 @@ every proposed fix, give verdicts, plan the fixes), with these changes to its ap
   SendMessage and ask it to concede or hold, with its reason. If it concedes, drop it. If it holds after one
   exchange, it is a **dispute**: ask me, with both positions side by side.
 - **Unclear** (needs product intent) → ask me.
-- **Out of scope** → collect as a follow-up for step 8.
+- **Out of scope** → apply the filing bar (`wiki/CLAUDE.md`, "GitHub Issues vs this wiki"): meets it → a follow-up for
+  step 8; a small fix → fix it in this PR, test-first; the rest → a line with the reason under **Left as is** in the
+  PR's body (`gh pr edit <p> --body-file -` replaces the whole body, so send the current one with the line added).
 - A blocker I cannot fix inside this issue's scope → stop and ask me. Don't merge.
 
 Commit the fixes as in step 3 (each fix commit runs its own tests; no full local gate) and push the branch; CI gates
@@ -179,11 +185,11 @@ report, don't pile on fixes without telling me.
   on `master`, each acceptance criterion with the test that covers it, the wiki pages added or changed (full
   `https://github.com/shockrifle/loyscan/blob/master/wiki/...` URLs), what the review changed in one or two lines,
   and for a slice, what is still open. No design rationale beyond a link to the wiki.
-- Follow-ups from the review: offer them with AskUserQuestion (multi-select, title + label each) and create only
-  the ones I pick, with the right label and milestone.
+- Follow-ups that meet the filing bar: offer them with AskUserQuestion (multi-select; title, label and which part of
+  the bar each meets) and create only the ones I pick, with the right label and a milestone. None is the usual result.
 
 ## 9. Report
 
 Finish with: the issue and what was done, the PR and the commits on `master`, the plan critic's findings (taken /
 rejected), the review rounds (findings fixed / rebutted and conceded / disputed and how I decided), the CI results
-(PR and `master`), the issue's state, and any follow-ups created.
+(PR and `master`), the issue's state, any follow-ups created, and what was left as is.

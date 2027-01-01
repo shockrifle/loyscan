@@ -92,10 +92,16 @@ Work is tracked in GitHub Issues on `shockrifle/loyscan` (use `gh`). The split:
   detail", "an empty brand colour falls back to `surfaceVariant`"), not tasks ("refactor X") or vague qualities
   ("works well"). Each criterion maps to at least one test ([[tdd]]). Documentation criteria (a wiki page, a
   decision) are fine as they are. Labels: `feature`, `bug`,
-  `tech-debt`, `hack`, `needs-field-check` (moves only with a real card or a till test). Milestones:
-  `v1 – core cards` (closed), `v1 – extras`, `v1 – release`, `Later`.
+  `tech-debt`, `hack`, `needs-field-check` (moves only with a real card or a till test; a check on a
+  device goes on [[device-checks]] instead). Milestones: `v1 – core cards` (closed), `v1 – extras`, `v1 – release`, `Later`.
 - **Wiki = why and how.** Decisions, architecture, feature docs, postmortems, runbooks. Wiki pages don't hold
   backlogs or TODO lists; issues don't hold design rationale (link to the wiki page instead).
+- **The filing bar.** A problem found while working on something else (a review, a test, a sweep) becomes an issue
+  only if it can **lose or corrupt the user's data, break a main flow** (add, find, show or scan a card, or an app that
+  crashes or won't build) **or block a release**. Below the bar, a **small fix** goes into the PR at hand: it is in a
+  file the PR already touches and needs no product decision, schema change or new dependency. Everything else is
+  **left as is**, one line each in the PR's body with the reason. What the user asks for is filed as asked. Why:
+  [[2027-01-01-follow-up-filing-bar]].
 - **Linking.** Commits and the PR reference the issue (`Fixes #N` closes it when the PR merges into `master`). Wiki pages that
   correspond to an issue (tech-debt, hacks, features in progress) link it; issues link the wiki page with a full
   `https://github.com/shockrifle/loyscan/blob/master/wiki/...` URL.

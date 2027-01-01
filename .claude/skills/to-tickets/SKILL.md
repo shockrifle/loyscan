@@ -56,8 +56,9 @@ Sequence it as **expand–contract**: expand (add the new form beside the old, n
 batches (per package or screen), each batch a ticket blocked by the expand and green on its own, then contract
 (delete the old form) in a ticket blocked by every batch.
 
-Some work can't be finished in code: a check with a real card or at a till. That is its own ticket, labelled
-`needs-field-check`, blocked by the code ticket it checks.
+Some work can't be finished in code. A check with a real card or at a till is its own ticket, labelled
+`needs-field-check`, blocked by the code ticket it checks. A check on a device is a criterion of the code ticket: an
+entry on `wiki/workflows/device-checks.md`, unless an emulator can show it in that PR.
 
 ### 4. Quiz the user
 

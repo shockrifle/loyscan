@@ -18,5 +18,6 @@ a procedure with real commands, plus the constraints that have bitten before.
 - [[dependabot]] — how update PRs are grouped, and merged, held or rebased with `/dependency-pr`
 - [[code-review]] — changes land through PRs: `/review-changes`, then `/review-fix`; `/next-task` runs issue → refine (assessor, grill) → plan critic → PR → independent review → merge end to end
 - [[release]] — cut a release: bump `loyscan.versionName`, tag `vX.Y.Z` on `master`, the Release workflow signs the AAB onto a draft GitHub release, upload to Play by hand; where release files are kept (#74)
+- [[device-checks]] — what only a device can show, run as one pass before each release; a PR adds its check here instead of filing an issue
 - [[public-safe-sweep]] — check history, issues, PRs and Actions logs for secrets and personal details (`PublicSafeRepoTest` covers the tracked files)
 - [[agent-skills]] — the project skills in `.claude/skills/` (`diagnosing-bugs`, `writing-for-agents`, `grilling`, `refine`, `retro`, `to-tickets`, `wizard`): what each is for, what was adapted, how to change one

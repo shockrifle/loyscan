@@ -27,6 +27,13 @@ The rules and why: [[2026-10-12-tdd-and-coverage]]. This page is the how.
 failure message for the commit, then fix it. Example: `12357a3` (#14). When the cause isn't known yet, the
 `diagnosing-bugs` skill builds that failing test (or another loop that goes red) first ([[agent-skills]]).
 
+**Sweep the class.** Once the cause is known, name the pattern behind it ("navigates from an effect that outlives the
+screen", "asserts right after a wait for something else") and search the whole app, or all the tests for a flaky test, for
+it before the PR opens. Every place that has it is fixed in the same PR, each place in the app with its own regression
+test. If that is too much for one PR, one issue covers all the remaining places and lists them, if they meet the filing
+bar ([[CLAUDE]], "GitHub Issues vs this wiki"). The PR's body names the pattern, the
+search and what it found, "nothing" included. Why: [[2027-01-01-follow-up-filing-bar]].
+
 Run Gradle as root `CLAUDE.md` says ("Running Gradle as an agent"): a plain `./gradlew …`, alone in its call.
 
 ## Seams: where a test looks

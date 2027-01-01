@@ -190,6 +190,8 @@ Required before declaring done:
 - [ ] Throwaway harnesses and HITL scripts deleted from the repo (they live in the scratchpad)
 - [ ] The tests of the touched classes pass; the full gate runs once before the PR's first push, and CI gates its
   head (root `CLAUDE.md`)
+- [ ] The class is swept (`wiki/workflows/tdd.md`, "Sweep the class"): every other place with the pattern is fixed or
+  listed
 - [ ] The hypothesis that turned out correct is stated in the commit message, with `Fixes #N` / `Refs #N`
 - [ ] The wiki checklist in `wiki/CLAUDE.md`: a surprising root cause or a class of bug likely to recur gets a
   `wiki/bugs/YYYY-MM-DD-<slug>.md` postmortem; a recurring failure gets a runbook

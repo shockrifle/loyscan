@@ -43,7 +43,7 @@ the way they are, what's fragile, and how to work on it.
 
 ## How-to
 
-- Workflows: [[tdd]] (start here before writing code), [[test-doubles]], [[testing-seams]], [[test-harnesses-data]], [[test-harnesses-ui]], [[test-harnesses-launcher]], [[test-harnesses-repo]], [[build-and-run]], [[dependency-versions]], [[ci]], [[ci-runtime]], [[dependabot]], [[database-schema-changes]], [[add-a-catalogue-store]], [[add-a-string]], [[test-backup-on-a-device]], [[code-review]] (PRs, incl. `/next-task`), [[agent-skills]], [[release]], [[public-safe-sweep]]
+- Workflows: [[tdd]] (start here before writing code), [[test-doubles]], [[testing-seams]], [[test-harnesses-data]], [[test-harnesses-ui]], [[test-harnesses-launcher]], [[test-harnesses-repo]], [[build-and-run]], [[dependency-versions]], [[ci]], [[ci-runtime]], [[dependabot]], [[database-schema-changes]], [[add-a-catalogue-store]], [[add-a-string]], [[test-backup-on-a-device]], [[code-review]] (PRs, incl. `/next-task`), [[agent-skills]], [[release]], [[device-checks]], [[public-safe-sweep]]
 - Runbooks: [[cli-build-jvm-target-mismatch]], [[gradlew-hangs-in-git-bash]], [[reset-local-database]], [[leaked-signing-secret]], [[move-cards-to-a-new-install]]
 - Integrations: [[coil-image-loading]], [[zxing-core]], [[zxing-cpp]], [[androidsvg]], [[google-play]]
 - Scripts: [[reviewer-model]] (which model a reviewer subagent really ran on) — see [[scripts/_index|scripts]]
