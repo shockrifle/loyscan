@@ -209,6 +209,24 @@ class LoyScanBackupAgentTest {
     }
 
     @Test
+    fun aRestoreWhoseDatabaseDidntArrive_leavesTheCardsAlone() = runBlocking<Unit> { // #367
+        // Android goes on after a file it couldn't write, for want of space. The write-ahead file alone belongs to no
+        // database here, and would be applied to the one in use.
+        killedWithTheDatabaseOpen { db -> db.loyaltyCardDao().insert(aLoyaltyCardEntity(id = cardId(2), label = "In the backup")) }
+        val backup = backUp(BackupTarget.NEW_PHONE)
+        assertThat(backup.map { it.name }).contains("loyscan.db-wal")
+        relabelTheCard("Card in use")
+        val inUse = context.getDatabasePath("loyscan.db").readBytes()
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup.filter { it.name != "loyscan.db" })
+        DatabaseModule.provideAppDatabase(context, CardPhotosModule.provideFileCardPhotos(context)) // not opened yet
+
+        assertThat(context.getDatabasePath("loyscan.db").readBytes()).isEqualTo(inUse)
+        assertThat(context.getDatabasePath("loyscan.db-wal").exists()).isFalse()
+        assertThat(cardLabel()).isEqualTo("Card in use")
+    }
+
+    @Test
     fun aRestoreAfterABrokenOne_takesNothingOfIt() = runBlocking<Unit> { // #367
         val backup = backUp(BackupTarget.NEW_PHONE)
         assertThat(backup.map { it.name }).doesNotContain("loyscan.db-wal")
@@ -375,5 +393,7 @@ class LoyScanBackupAgentTest {
         context.deleteDatabase("loyscan.db")
         photos.deleteRecursively()
         settings.delete()
+        File(context.filesDir, "restored_database").deleteRecursively() // a restore not opened yet
+        File(context.filesDir, "restored_database.partial").deleteRecursively()
     }
 }

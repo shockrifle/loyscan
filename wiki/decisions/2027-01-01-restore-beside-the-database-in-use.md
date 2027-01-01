@@ -48,6 +48,9 @@ the sort order and the backup switch came back in every run:
 - Android called `onRestoreFinished` and then ended the process in every run. The design rests on both.
 - A restore broken off by killing LoyScan made Android clear all of LoyScan's data, the old cards included. The app can't
   prevent that; it only never opens the unfinished database.
+- A **backup** in the full app's process has lost the property's protection too: a placed widget's update can open the
+  database while its files are copied. Not seen in these runs, but seen in #319's with the updater still in
+  `LoyScanApplication`. The torn copy this could give is [#318](https://github.com/shockrifle/loyscan/issues/318)'s.
 - During a restore the phone holds the database twice.
 - Not checked: Android 10–15 on a device (the agent's tests cover Android 10's rules), a real new phone's setup (#104), and
   Google's own transport.

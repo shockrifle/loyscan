@@ -51,8 +51,10 @@ when they change, and only then: an edit a tile doesn't show (a note, a number) 
 
 - `ensureObserving()` is idempotent and called from both `MainActivity.onCreate` (a widget placed before the app
   launched) and `CardWidgetReceiver.onUpdate` (one placed, or shown after a restart, while the app runs), so a widget
-  added mid-session is followed too. Not from `LoyScanApplication`: Android 16 could start it for a backup or a restore,
-  while the database is copied or replaced ([[2026-12-30-restricted-backup-mode-stays]], #319).
+  added mid-session is followed too. Not from `LoyScanApplication`: Android 16 can start it for a backup, while
+  the database is copied ([[2026-12-30-restricted-backup-mode-stays]], #319).
+- The widget may open the database during a restore: the restored one waits beside it until LoyScan's next start
+  ([[2027-01-01-restore-beside-the-database-in-use]], #367). The widget shows the restored cards once LoyScan is opened.
 - It observes nothing, and reads nothing from the database or the preferences, while no widget is placed: the common
   case, and every test that boots the app.
 - It runs only while the app process is alive. That is enough, since cards change only through the running app.
