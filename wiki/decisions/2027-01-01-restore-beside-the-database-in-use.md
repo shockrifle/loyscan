@@ -48,7 +48,9 @@ the sort order and the backup switch came back in every run:
 - After the last run the widget showed the restored card with its photo, once LoyScan had been opened.
 - Android called `onRestoreFinished` every time. It then ended the process in 24 of 25 restores, the 7 above and 18 more for
   this question. Once it lived on, with the old database open: the widget's update had opened it just before the restore's
-  files came. That wasn't reproduced and its cause isn't known, so the agent ends such a process itself.
+  files came. That wasn't reproduced and its cause isn't known, so the agent ends such a process itself. Forced with
+  `android:killAfterRestore="false"` in a test build, an open LoyScan ended 5 s after the restore, Android cleared nothing,
+  and the next start had the restored card and its pictures (1 run).
 - A restore broken off by killing LoyScan made Android clear all of LoyScan's data, the old cards included. The app can't
   prevent that; it only never opens the unfinished database.
 - A **backup** in the full app's process has lost the property's protection too: a placed widget's update can open the
