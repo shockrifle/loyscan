@@ -64,8 +64,8 @@ home-screen [[card-widget]]. versionName `1.0.0`, versionCode 10000 (`loyscan.ve
   ([[google-backup]], [[2026-12-16-opt-in-google-backup]], `BackupRulesTest`, `LoyScanBackupAgentTest`). Two rules files
   stand beside it: `data_extraction_rules.xml` (Android 12+) lets the cloud have the database and the files, which a
   restore checks; `backup_rules.xml` (10–11, one rule set for both) gates every domain to device transfers
-  ([[2026-11-05-no-cloud-backup-in-v1]], #71). A property keeps
-  `LoyScanApplication` from being started for a backup on 16+ ([[2026-12-30-restricted-backup-mode-stays]]). `allowBackup` stays `true` because `="false"` also drops D2D on some devices. The install crash
+  ([[2026-11-05-no-cloud-backup-in-v1]], #71). On 16+ a backup or a
+  restore can also start `LoyScanApplication`, which is safe ([[2027-01-01-restore-beside-the-database-in-use]]). `allowBackup` stays `true` because `="false"` also drops D2D on some devices. The install crash
   that led to these rules: [[2026-11-05-no-cloud-backup-in-v1]].
 
 ## Theme

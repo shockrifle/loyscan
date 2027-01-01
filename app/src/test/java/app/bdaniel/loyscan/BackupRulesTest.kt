@@ -61,10 +61,10 @@ class BackupRulesTest {
     }
 
     @Test
-    fun theManifest_keepsTheAppFromStartingForABackup() {
-        // Started for a restore, the app would take the widget's update, which opens the database as it is replaced: a
-        // risk to the restored cards and photos (#319).
-        assertThat(manifestProperty("android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE")).isEqualTo("true")
+    fun theManifest_doesntAskForTheRestrictedBackupMode() {
+        // Android advises against it and may remove it. A restore doesn't need it: the database waits beside the one in
+        // use (#367).
+        assertThat(manifestProperty("android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE")).isNull()
     }
 
     @Test

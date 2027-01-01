@@ -35,8 +35,9 @@ Leave `is_device_transfer` unset, and run the backup, clear and restore lines ab
 
 ### Android 16: with or without the app's own process
 
-From Android 16 on a backup or a restore can start `LoyScanApplication`, not only the agent. The manifest's property
-prevents it, so take it out of a test build to see the second case ([[2026-12-30-restricted-backup-mode-stays]], with the results of 2026-12-30). For both:
+From Android 16 on a backup or a restore can start `LoyScanApplication`, not only the agent, when the transport asks for it.
+Results: [[2027-01-01-restore-beside-the-database-in-use]] (2027-01-01), and with the manifest property that prevented it until #367,
+[[2026-12-30-restricted-backup-mode-stays]]. For both:
 
 - Place a widget first: without one its updater never reads the database.
 - The local transport asks for the full app when its parameters name the package. Parameters are separated by commas:
@@ -47,6 +48,8 @@ prevents it, so take it out of a test build to see the second case ([[2026-12-30
   the updater gets to the database: add about 20 MB under `files/` (the local transport takes 25 MB at most).
 - Date the photos back (`touch -d 2026-01-01T00:00:00 files/card_photos/*` in `run-as`): the orphan sweep spares files of
   the last day, so fresh ones hide a loss.
+- To open the database in the middle of a restore, slow the restore down: a temporary `Thread.sleep` in
+  `LoyScanBackupAgent.onRestoreFile`, then open LoyScan while it runs. Small restores end too soon.
 - A backup with and one without a `loyscan.db-wal` restore differently ([[2026-12-30-restore-beside-an-old-write-ahead-file]]). For one without: `sqlite3
   databases/loyscan.db 'PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE;'` in `run-as`, LoyScan stopped.
 - `pm clear` starts LoyScan by itself a moment later, through the placed widget, and the restore then runs in that
@@ -63,6 +66,9 @@ back up before restoring.
 
 ## Traps
 
+- **Nothing is restored, with "No more packages" in logcat and `restoreFinished: 0`**, after the first use of the local transport: back up
+  `@pm@` once *before* the package too. The `bmgr restore` of a package that was in the set also prints `onUpdate: 1 = <package>`.
+- **LoyScan is empty after a restore that broke off** (LoyScan killed meanwhile): Android cleared its data, by design.
 - **"Backup is not allowed"** for the package: it is in the *stopped* state (just installed, or `am force-stop`ped), and
   the platform doesn't back up a stopped app. Open the app once, then back up.
 - **Restore reports success but the app is empty**, with `No metadata for <package>` in logcat: the restore set has no

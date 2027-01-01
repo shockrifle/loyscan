@@ -72,7 +72,8 @@ inferred whys as inferred.
 - [[2026-12-20-widget-picker-preview]] — the widget picker's preview: two made-up tiles in one column, drawn by hand after the widget; a vector before Android 12
 - [[2026-12-24-shared-card-link]] — a shared card is a `https://bdaniel.app/loyscan/add#…` link, the card versioned JSON in base64url in its fragment, its store with name, colour and rule; strict, capped and id-checked on reading (#25)
 - [[2026-12-28-share-task-listed-while-unfinished]] — a share's task is in Recents only while its flow is unfinished: out once its card is saved or Back reaches the list, in again for "Add another" or an edit (#85); a closed one is never listed (#354)
-- [[2026-12-30-restricted-backup-mode-stays]] — the manifest keeps Android 16+ from starting the whole app for a backup or restore: the widget would open the database as it is replaced; the widget's updater starts with a LoyScan screen or the widget, not the process (#319)
+- [[2026-12-30-restricted-backup-mode-stays]] — the widget's updater starts with a LoyScan screen or the widget, not the process, so a backup in the full app's process leaves the database alone (#319); its manifest property went with #367
+- [[2027-01-01-restore-beside-the-database-in-use]] — a restored database waits in a folder of its own and takes the old one's place on LoyScan's next start, so a widget that opens the database during a restore costs nothing; the restricted backup mode is gone from the manifest (#367)
 
 ## Superseded
 
