@@ -62,16 +62,27 @@ fun fullBackup(context: Context, agent: BackupAgent, target: BackupTarget, quota
     return ShadowFullBackup.archived.toList()
 }
 
-/** Hands [files] to [agent] as Android does when it restores a backup from [target]. */
-fun restore(context: Context, agent: BackupAgent, target: BackupTarget, files: List<ArchivedFile>) {
+/**
+ * Hands [files] to [agent] as Android does when it restores a backup from [target]. [afterEachFile] is what else the
+ * app's process does meanwhile (#367); a restore that isn't [finished] broke off after the last of [files].
+ */
+fun restore(
+    context: Context,
+    agent: BackupAgent,
+    target: BackupTarget,
+    files: List<ArchivedFile>,
+    finished: Boolean = true,
+    afterEachFile: () -> Unit = {},
+) {
     start(context, agent, target)
     files.forEach { archived ->
         val source = File.createTempFile("restore", null, context.cacheDir).apply { writeBytes(archived.content) }
         ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).use { data ->
             agent.onRestoreFile(data, archived.content.size.toLong(), archived.file, BackupAgent.TYPE_FILE, 0b110_000_000, 0)
         }
+        afterEachFile()
     }
-    agent.onRestoreFinished()
+    if (finished) agent.onRestoreFinished()
 }
 
 private fun start(context: Context, agent: BackupAgent, target: BackupTarget) {

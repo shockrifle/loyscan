@@ -27,7 +27,8 @@ photo files through `CardPhotos` ([[2026-12-03-card-backup-archive]]).
 
 Android's own backup (#24) runs `LoyScanBackupAgent` (`data/backup/`), without the app's `Application` unless
 LoyScan is already running, so the agent uses no Hilt, Room or DataStore: it reads the database and the settings file itself
-([[google-backup]]). For the same reason nothing that opens the database starts in `LoyScanApplication`
+([[google-backup]]). A database it restores waits beside the one in use until `DatabaseModule` next opens the database
+(`RestoredDatabase`, #367). For the same reason nothing that opens the database starts in `LoyScanApplication`
 ([[2026-12-30-restricted-backup-mode-stays]]).
 
 Beside the app's own screens: `lock/` is the app lock's gate around the whole navigation ([[app-lock]]), `shortcuts/` the

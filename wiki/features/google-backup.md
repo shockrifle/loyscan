@@ -6,6 +6,7 @@ it, about once a day, and puts it back when LoyScan is installed again or on a n
 
 **Entry points** (under `app/src/main/java/app/bdaniel/loyscan/`):
 - `data/backup/LoyScanBackupAgent.kt`: what Android runs for a backup; named in the manifest.
+- `data/backup/RestoredDatabase.kt`: a restored database, kept beside the one in use until LoyScan's next start (#367).
 - `data/backup/CloudBackupFiles.kt`: which files go, in what order, and how many photos don't fit.
 - The choice: `UserPreferencesRepository.cloudBackup` (`domain/CloudBackup.kt`); the agent reads its file with
   `DataStoreUserPreferencesRepository.readCloudBackup`, not through a second DataStore.
@@ -22,13 +23,38 @@ it, about once a day, and puts it back when LoyScan is installed again or on a n
   Android allows an app 25 MB: past that, the photos of the cards used longest ago stay out. An abandoned photo pick never goes.
 - **Turned off after being on:** the next backup is one small text file with no card data, which takes the copy's place.
 - **Restoring is Android's**, when LoyScan is installed: there is no "restore now". A file can be imported at any time.
-  The restored database replaces the one there, whole: the agent deletes the old files first ([[2026-12-30-restore-beside-an-old-write-ahead-file]]).
+  The restored database replaces the one there, whole, when LoyScan next starts ("How a restore lands").
 - **A transfer to a new phone** carries everything, whatever the choice.
+
+## How a restore lands
+
+A placed widget can open the database at any moment of a restore, so the agent doesn't write over the one in use (#367):
+
+1. `LoyScanBackupAgent.onRestoreFile` puts every `loyscan.db*` file in `files/restored_database.partial/`. A picture gets
+   the current time as its date, or the photo sweep of an empty database would delete it ([[card-photos]]).
+2. `onRestoreFinished` renames the folder to `restored_database`. Android calls it only when everything has arrived, and
+   ends the process right after. A restore that broke off is never finished, so its files are never opened; the next
+   restore or backup deletes them.
+3. `RestoredDatabase.takeOver` deletes the old database with the files beside it and moves the restored ones in, before
+   anything opens the database: from `DatabaseModule.provideAppDatabase`, and from the agent before a backup, since
+   LoyScan may not have been opened since. Cut off, it goes on where it stopped; a failed move is thrown.
+
+Until the next start an open screen shows the old cards, and a change made there is lost. The widget shows the restored
+cards once LoyScan is opened.
+
+**Traps of Android's own**, read in Android 17's source; the last two also seen on an Android 16 emulator (2027-01-01):
+- A restored file whose path isn't under one the rules files allow is dropped without an error, and the paths are compared
+  as text with the **canonical** ones. An app's `filesDir` is `/data/user/0/…`, the canonical path `/data/data/…`, so
+  `RestoredDatabase` uses `canonicalFile`. Without it a Google restore brought no cards (`LoyScanBackupAgentTest` fails).
+- A restored file is dated January 1970: Android hands the date on in seconds and sets it as milliseconds.
+- When a restore breaks off because the app's process died, Android clears all of the app's data.
 
 ## Tests
 
 - `data/backup/LoyScanBackupAgentTest`: the real agent under `testing/BackupArchive.kt` ([[tdd]]): never on, no settings,
-  unreadable settings, on and restored into an emptied app (also on Android 10), over the limit, turned off, and a new phone.
+  unreadable settings, on and restored into an emptied app (also on Android 10), over the limit, turned off, and a new phone;
+  a restore with the database opened between its files, one broken off, two in a row, and a backup right after one (#367).
+- `di/DatabaseModuleTest`: a takeover cut off is finished on the next start.
 - `data/backup/CloudBackupFilesTest`: the order, what fits, the archive's overhead, missing, foreign and unreadable files.
 - `BackupRulesTest`: the manifest and the two rules files.
 - `LoyScanApplicationTest`: started alone, as Android 16 could do for a backup, the app leaves the database closed

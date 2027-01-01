@@ -144,7 +144,8 @@ deleted with the card. Storage and deletion: [[2026-11-03-card-photos-as-private
   `CardPhotoSweepCallback` (`data/local/db/`, added in `di/DatabaseModule.kt`) deletes photo files that no card (and no
   store, as its logo) names and that are over a day old; newer ones may belong to a form still open or about to be
   restored. That includes a logo held by a new-store form that never came back (#188, [[store-logo]]), and a Wallet
-  pass's logo that no store was created from, which nothing else deletes (#22, [[wallet-pass-import]]). A save drops a
+  pass's logo that no store was created from, which nothing else deletes (#22, [[wallet-pass-import]]). Pictures from an Android backup
+  count as new, whatever their age (#367, [[google-backup]] → How a restore lands). A save drops a
   picked photo whose file has gone since, and keeps the card's own photo for that side
   ([[2026-11-03-card-photos-as-private-files]]).
 - **A photo whose file is missing** (its file was deleted or otherwise lost while the row still names it) is treated as

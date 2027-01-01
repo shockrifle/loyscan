@@ -5,7 +5,9 @@ import android.app.backup.BackupDataInput
 import android.app.backup.BackupDataOutput
 import android.app.backup.FullBackupDataOutput
 import android.os.ParcelFileDescriptor
+import app.bdaniel.loyscan.data.local.db.CardPhotoSweepCallback
 import app.bdaniel.loyscan.data.repository.DataStoreUserPreferencesRepository
+import app.bdaniel.loyscan.di.CardPhotosModule
 import app.bdaniel.loyscan.di.CloudBackupModule
 import app.bdaniel.loyscan.di.DatabaseModule
 import app.bdaniel.loyscan.di.PreferencesModule
@@ -24,7 +26,12 @@ import java.io.File
  */
 class LoyScanBackupAgent : BackupAgent() {
 
+    private val restoredDatabase by lazy { RestoredDatabase.of(this) }
+
     override fun onFullBackup(data: FullBackupDataOutput) {
+        // LoyScan may not have been opened since a restore: its cards are the ones to back up (#367).
+        restoredDatabase.takeOver()
+        restoredDatabase.deleteUnfinished()
         if (data.transportFlags and FLAG_DEVICE_TO_DEVICE_TRANSFER != 0) {
             super.onFullBackup(data)
             return
@@ -48,19 +55,25 @@ class LoyScanBackupAgent : BackupAgent() {
         }
     }
 
-    private var oldDatabaseDeleted = false
-
     /**
-     * Restores a file, the database's into an empty folder. Android doesn't clear an app with an agent of its own first, so
-     * a database already there would leave its write-ahead file beside the restored one, which SQLite applies to it: the
-     * cards could be gone (#319). A process that still has the old database open keeps the deleted files until it ends.
+     * Restores a file. The database's go beside the one in use, which LoyScan opens instead from its next start on
+     * ([RestoredDatabase]): a widget can have LoyScan running, and its database open, during a restore (#367). A picture
+     * counts as new, or the sweep of a database that doesn't name it yet would delete it ([CardPhotoSweepCallback]);
+     * Android itself dates every restored file to January 1970, since it takes [mtime]'s seconds for milliseconds.
      */
     override fun onRestoreFile(data: ParcelFileDescriptor, size: Long, destination: File, type: Int, mode: Long, mtime: Long) {
-        if (!oldDatabaseDeleted && destination.name.startsWith(DatabaseModule.DATABASE_NAME)) {
-            deleteDatabase(DatabaseModule.DATABASE_NAME)
-            oldDatabaseDeleted = true // once: the restored files come one by one, in any order
-        }
-        super.onRestoreFile(data, size, destination, type, mode, mtime)
+        val isDatabase = destination.name.startsWith(DatabaseModule.DATABASE_NAME)
+        val isPicture = destination.parentFile?.name == CardPhotosModule.PHOTO_DIRECTORY
+        super.onRestoreFile(
+            data, size, if (isDatabase) restoredDatabase.fileFor(destination.name) else destination,
+            type, mode, if (isPicture) System.currentTimeMillis() else mtime,
+        )
+    }
+
+    /** Called once everything has arrived, and not for a restore that broke off. Android ends the process after it. */
+    override fun onRestoreFinished() {
+        restoredDatabase.finish()
+        super.onRestoreFinished()
     }
 
     // Key/value backup, which Android doesn't use here: the manifest says fullBackupOnly.

@@ -163,6 +163,107 @@ class LoyScanBackupAgentTest {
     }
 
     @Test
+    fun untilTheRestoreHasFinished_theCardsInUseStay() = runBlocking<Unit> { // #367
+        val backup = backUp(BackupTarget.NEW_PHONE)
+        relabelTheCard("Card in use")
+        val seenMeanwhile = mutableListOf<String?>()
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup) { seenMeanwhile += runBlocking { cardLabel() } }
+
+        assertThat(seenMeanwhile).hasSize(backup.size)
+        assertThat(seenMeanwhile.toSet()).containsExactly("Card in use")
+        assertThat(cardLabel()).isEqualTo("Coffee card") // on the next start
+    }
+
+    @Test
+    fun aDatabaseOpenedDuringARestore_costsNoCardPhotoOrLogo() = runBlocking<Unit> { // #367: a placed widget opens it
+        val backup = backUp(BackupTarget.NEW_PHONE)
+        emptyTheApp()
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup) {
+            runBlocking { withDatabase { it.openHelper.writableDatabase } } // empty, and its sweep knows none of the pictures
+        }
+
+        withDatabase { db ->
+            val card = db.loyaltyCardDao().getByIdWithStore(CARD_ID).first()!!
+            assertThat(card.loyaltyCard.label).isEqualTo("Coffee card")
+            assertThat(card.store.name).isEqualTo("Corner Shop")
+        }
+        assertThat(File(photos, "front-photo").length()).isEqualTo(1000)
+        assertThat(File(photos, "shop-logo").length()).isEqualTo(500)
+    }
+
+    @Test
+    fun aRestoreBrokenOff_isNeverOpened() = runBlocking<Unit> { // #367
+        val backup = backUp(BackupTarget.NEW_PHONE)
+        store(cloudBackup = false)
+        val withoutADatabase = backUp(BackupTarget.CLOUD)
+        relabelTheCard("Card in use")
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup, finished = false)
+        assertThat(cardLabel()).isEqualTo("Card in use")
+
+        // A later restore that brings no database doesn't complete the broken one.
+        restore(context, LoyScanBackupAgent(), BackupTarget.CLOUD, withoutADatabase)
+        assertThat(cardLabel()).isEqualTo("Card in use")
+    }
+
+    @Test
+    fun aRestoreAfterABrokenOne_takesNothingOfIt() = runBlocking<Unit> { // #367
+        val backup = backUp(BackupTarget.NEW_PHONE)
+        assertThat(backup.map { it.name }).doesNotContain("loyscan.db-wal")
+        killedWithTheDatabaseOpen { db -> db.loyaltyCardDao().insert(aLoyaltyCardEntity(id = cardId(2), label = "Broken off")) }
+        val broken = backUp(BackupTarget.NEW_PHONE)
+        assertThat(broken.map { it.name }).contains("loyscan.db-wal")
+        emptyTheApp()
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, broken, finished = false)
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup)
+
+        withDatabase { db ->
+            assertThat(db.loyaltyCardDao().getAllWithStore().first().map { it.loyaltyCard.label }).containsExactly("Coffee card")
+        }
+    }
+
+    @Test
+    fun ofTwoRestores_theSecondIsOpened() = runBlocking<Unit> { // #367: LoyScan wasn't opened between them
+        val first = backUp(BackupTarget.NEW_PHONE)
+        relabelTheCard("Second backup")
+        val second = backUp(BackupTarget.NEW_PHONE)
+        emptyTheApp()
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, first)
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, second)
+
+        assertThat(cardLabel()).isEqualTo("Second backup")
+    }
+
+    @Test
+    fun aBackupRightAfterARestore_holdsTheRestoredCards() = runBlocking<Unit> { // #367: LoyScan wasn't opened since
+        store(cloudBackup = true)
+        val backup = backUp(BackupTarget.CLOUD)
+        emptyTheApp()
+        restore(context, LoyScanBackupAgent(), BackupTarget.CLOUD, backup)
+
+        val next = backUp(BackupTarget.CLOUD)
+        emptyTheApp()
+        restore(context, LoyScanBackupAgent(), BackupTarget.CLOUD, next)
+
+        assertThat(cardLabel()).isEqualTo("Coffee card")
+    }
+
+    @Test
+    fun aTransfer_carriesTheDatabaseOnce_andNothingOfABrokenRestore() { // #367
+        val backup = backUp(BackupTarget.NEW_PHONE)
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup)
+        assertThat(backUp(BackupTarget.NEW_PHONE).count { it.name == "loyscan.db" }).isEqualTo(1)
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup, finished = false)
+        assertThat(backUp(BackupTarget.NEW_PHONE).count { it.name == "loyscan.db" }).isEqualTo(1)
+    }
+
+    @Test
     fun overAndroidsQuota_theCardsGo_withTheMostRecentlyUsedCardsPhotos() = runBlocking<Unit> {
         store(cloudBackup = true)
         aPhoto("recent-photo", 2 * MB)
@@ -230,6 +331,16 @@ class LoyScanBackupAgentTest {
         val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         check(DataStoreUserPreferencesRepository(PreferencesModule.userPreferencesDataStore(context, scope)))
         scope.coroutineContext.job.cancelAndJoin()
+    }
+
+    private suspend fun cardLabel(): String? {
+        var label: String? = null
+        withDatabase { db -> label = db.loyaltyCardDao().getByIdWithStore(CARD_ID).first()?.loyaltyCard?.label }
+        return label
+    }
+
+    private suspend fun relabelTheCard(label: String) = withDatabase { db ->
+        db.openHelper.writableDatabase.execSQL("UPDATE loyalty_cards SET label = ?", arrayOf(label))
     }
 
     private suspend fun withDatabase(use: suspend (AppDatabase) -> Unit) {

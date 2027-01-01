@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.bdaniel.loyscan.data.local.db.AppDatabase
+import app.bdaniel.loyscan.testing.aLoyaltyCardEntity
+import app.bdaniel.loyscan.testing.aStoreEntity
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -45,6 +47,30 @@ class DatabaseModuleTest {
         db.loyaltyCardDao().getAllWithStore().first()
 
         assertThat(orphan.exists()).isFalse()
+    }
+
+    @Test
+    fun aRestoredDatabasesTakeoverCutOff_isFinishedOnTheNextStart() = runTest { // #367
+        val inUse = context.getDatabasePath("loyscan.db")
+        db.storeDao().insert(aStoreEntity())
+        db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+        db.loyaltyCardDao().insert(aLoyaltyCardEntity(label = "Only in the write-ahead file"))
+        val restored = File(context.filesDir, "restored_database").apply { mkdirs() }
+        // Killed after the database itself was moved into place: its write-ahead file is still in the other folder.
+        val database = inUse.readBytes()
+        File(inUse.path + "-wal").copyTo(File(restored, "loyscan.db-wal"))
+        db.close()
+        context.deleteDatabase("loyscan.db")
+        inUse.writeBytes(database)
+
+        val next = DatabaseModule.provideAppDatabase(context, photos)
+        try {
+            assertThat(next.loyaltyCardDao().getAllWithStore().first().map { it.loyaltyCard.label })
+                .containsExactly("Only in the write-ahead file")
+        } finally {
+            next.close()
+        }
+        assertThat(restored.exists()).isFalse()
     }
 
     @Test
