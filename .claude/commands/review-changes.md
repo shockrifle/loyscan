@@ -50,7 +50,8 @@ rule, a `Flow` that never emits or emits `EMPTY` first, configuration change and
 - `Fixes #N` closes the issue when the PR merges into `master`. It is a finding if it is used while criteria are still open (suggest
   `Refs #N` or finishing the work), or missing when everything is done.
 - Scope creep: changes that belong to a different open issue (`gh issue list`), or user-visible behaviour no
-  issue asks for.
+  issue asks for. Places fixed by a bug's sweep and small fixes under the filing bar (`wiki/CLAUDE.md`, "GitHub Issues
+  vs this wiki") belong to the PR.
 - If the change pays down an Open item of `wiki/hacks/_index.md` or `wiki/tech-debt/_index.md`, the page must be
   marked Resolved and moved in its `_index.md`, and the commit should close the issue the page links.
 
@@ -64,6 +65,8 @@ LoyScan is test-first (`wiki/decisions/2026-10-12-tdd-and-coverage.md`, how-to i
 - **A bug fix without a regression test is a major finding.** The test must fail without the fix: reason it
   through, or revert the fix locally to check if in doubt, then restore it. It should be named after the
   behaviour.
+- **A bug fixed in one place while the same pattern stands in others is a major finding** (`wiki/workflows/tdd.md`,
+  "Sweep the class"). Search for the pattern yourself and list the places; the PR's word isn't enough.
 - Check the tests actually exercise the change: assertions on the new branches and edge cases (null, empty, the
   no-row case, errors), not only the happy path. Per the rule-engine decision, every `CheckDigitAlgorithm` and
   every bundled card-number rule needs its own test vectors.
@@ -156,7 +159,8 @@ and don't pad the list with taste-level nits.
 3. **Issue acceptance criteria** — each criterion with met / partly / not met and the evidence.
 4. **Checks** — where they come from (CI's run `<id>` for `<sha>`, CI pending, or a local run), the unit test,
    coverage gate, lint and build results (pass/fail with the failing output), and the wiki checklist items still open.
-5. **Follow-ups** — true but out-of-scope problems, phrased as suggested new issues (title + label). Don't
-   create them.
+5. **Out of scope** — true problems the change didn't cause, each sorted by the filing bar (`wiki/CLAUDE.md`, "GitHub
+   Issues vs this wiki"): **file** (title + label, and which part of the bar it meets), **small fix** for this PR, or
+   **leave as is** (one line). Don't create issues.
 
 End with one line: whether the change is ready to merge, and if not, the blockers.

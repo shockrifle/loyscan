@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2027-01-01 · a filing bar for follow-ups, a sweep of the whole pattern in every bug fix, and one list of device checks run before a release · [[2027-01-01-follow-up-filing-bar]], [[device-checks]], [[CLAUDE]], [[tdd]], [[code-review]], [[release]], [[agent-skills]], [[workflows/_index]], [[decisions/_index]], [[index]] · the backlog count of 2027-01-01
 - 2027-01-01 · LoyScan's process once outlived a restore (1 of 25 on an Android 16 emulator), so the agent ends it after 5 s; how to force that on an emulator · [[2027-01-01-restore-beside-the-database-in-use]], [[google-backup]], [[test-backup-on-a-device]] · #367
 - 2027-01-01 · Review of #367: a restore with a database file that couldn't be written leaves the one in use alone; a backup lost the property's protection too (#318); the widget page on restores · [[google-backup]], [[card-widget]], [[2027-01-01-restore-beside-the-database-in-use]] · #367
 - 2027-01-01 · the restricted-backup property is gone from the manifest: a restore in the full app's process is safe now, checked on an Android 16 emulator; what Android does with a broken-off restore · [[2027-01-01-restore-beside-the-database-in-use]], [[2026-12-30-restricted-backup-mode-stays]], [[2026-12-16-opt-in-google-backup]], [[decisions/_index]], [[index]], [[android-app]], [[architecture]], [[test-backup-on-a-device]] · #367

@@ -34,7 +34,7 @@ Give each claim a verdict:
 - **Partly valid** — the point stands, but the reasoning or the suggested fix is off; say which part.
 - **Invalid** — the code is correct as it is; say why, with the file/line or wiki page that shows it.
 - **Unclear** — needs a decision or information I have (product intent, a trade-off not recorded anywhere); say what the question is.
-- **Out of scope** — true, but not caused by the reviewed change; note it as a possible follow-up issue.
+- **Out of scope** — true, but not caused by the reviewed change; sort it by the filing bar (`wiki/CLAUDE.md`, "GitHub Issues vs this wiki"): file, small fix in this PR, or leave as is.
 
 Don't soften an invalid claim into a fix just to satisfy the reviewer.
 
@@ -53,7 +53,7 @@ For the valid and partly valid claims, write a fix plan:
 
 - what changes, in which files and layers
 - if the reviewer suggested a fix: whether to follow it or do something else, and why
-- related places with the same problem that the review did not mention
+- for a bug, every other place with the same pattern (`wiki/workflows/tdd.md`, "Sweep the class"), and the small fixes from the out-of-scope claims
 - the test for each fix, written first (`wiki/workflows/tdd.md`): a valid bug claim gets a regression test that
   fails before the fix; a claim about missing behaviour gets a test for that behaviour
 - which wiki pages the fix makes inaccurate or calls for (run the "When to update" checklist in `wiki/CLAUDE.md`)
@@ -80,7 +80,7 @@ Then:
   (`wiki/decisions/2026-11-30-gate-the-head.md`). Raise the Kover `minBound` if coverage rose
   (`wiki/decisions/2026-10-09-coverage-gate-kover.md`)
 - update the wiki pages from the plan in the same commit as the code, and append a line to `wiki/_log.md`
-- commit locally on the change's branch, never on `master`; do not push, do not comment on the PR or issue, and do not create, edit or close GitHub issues — report back and I will answer the reviewer myself. Out-of-scope findings go in the report as suggested follow-up issues.
+- commit locally on the change's branch, never on `master`; do not push, do not comment on the PR or issue, and do not create, edit or close GitHub issues — report back and I will answer the reviewer myself. The report lists the out-of-scope findings that meet the filing bar as suggested issues, and the ones left as is for the PR's body.
 - keep commits within the "Public-safe" rule in `wiki/CLAUDE.md`
 
 ## 6. Draft the reply to the reviewer

@@ -74,6 +74,7 @@ inferred whys as inferred.
 - [[2026-12-28-share-task-listed-while-unfinished]] — a share's task is in Recents only while its flow is unfinished: out once its card is saved or Back reaches the list, in again for "Add another" or an edit (#85); a closed one is never listed (#354)
 - [[2026-12-30-restricted-backup-mode-stays]] — the widget's updater starts with a LoyScan screen or the widget, not the process, so a backup in the full app's process leaves the database alone (#319); its manifest property went with #367
 - [[2027-01-01-restore-beside-the-database-in-use]] — a restored database waits in a folder of its own and takes the old one's place on LoyScan's next start, so a widget that opens the database during a restore costs nothing; the restricted backup mode is gone from the manifest (#367)
+- [[2027-01-01-follow-up-filing-bar]] — a find becomes an issue only if it can lose data, break a main flow or block a release; a bug fix sweeps its pattern; device checks are one list per release
 
 ## Superseded
 

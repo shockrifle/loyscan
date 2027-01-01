@@ -48,7 +48,7 @@ reviewer: it rebuts claims it thinks are invalid, and disputes that survive one 
 reviewer re-reviews the fixes (at most 3 rounds). Once the gates are green (no blocker/major findings, the local
 gate passed before the first push, CI green on the PR's head SHA, and the coverage ratchet holding on that run:
 `minBound` not below the coverage's whole percent), it merges the PR, watches CI on `master`, comments
-on the issue and offers the review's follow-ups as new issues. The main session owns every CI wait: a background
+on the issue and offers the follow-ups that meet the filing bar as new issues ([[2027-01-01-follow-up-filing-bar]]). The main session owns every CI wait: a background
 `gh run watch` that notifies it on exit, so a wait costs no turns ([[2026-11-30-gate-the-head]]). On exit it rechecks
 the run's `status` and `conclusion` and watches again while the run isn't `completed`: on 2026-12-01 a watch exited 0
 with the run still `in_progress`. Before a push it stops the watch still running on the branch (TaskStop): the push cancels
@@ -115,7 +115,8 @@ The project is test-first ([[2026-10-12-tdd-and-coverage]], [[tdd]]), and `/revi
   **blocker**, and so is a lowered `minBound`.
 - **New logic without tests** is a major finding in every layer: each has a harness. Pure wiring (DI, theme) is
   exempt.
-- **A bug fix without a regression test** that fails without the fix is a major finding.
+- **A bug fix without a regression test** that fails without the fix is a major finding, and so is one that leaves the
+  same pattern standing elsewhere ([[tdd]], "Sweep the class").
 - A fake that no longer matches its interface's contract is a finding, and so is a missed ratchet (coverage rose
   but `minBound` didn't).
 

@@ -46,7 +46,7 @@ Moving cards into it from an older install: [[move-cards-to-a-new-install]].
 ## Each release
 
 1. **Smoke-test the minified build** on a phone or an emulator: `./gradlew connectedSmokeAndroidTest`
-   ([[build-and-run]] → Tests).
+   ([[build-and-run]] → Tests). Then run the pass in [[device-checks]].
 2. **Bump the version** in a PR: `loyscan.versionName=X.Y.Z` in `gradle.properties`, the only place it is set. Merge it
    when CI is green ([[code-review]]).
 3. **Tag the merged commit** on `master` and push the tag:

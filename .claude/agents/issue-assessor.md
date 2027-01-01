@@ -32,6 +32,7 @@ read files but change nothing.
 - **Blockers.** Work the issue needs that doesn't exist yet (a data model, a screen, another open issue).
 - **Size.** It fits one focused PR. If not, name the first slice that delivers behaviour on its own.
 - **Field work.** A criterion only a real card or a till can prove belongs in a `needs-field-check` issue.
+  One only a device can show becomes an entry on `wiki/workflows/device-checks.md`, which doesn't keep the issue open.
 
 ## Report
 
