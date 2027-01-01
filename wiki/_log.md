@@ -3,6 +3,7 @@
 Append-only, newest first, one self-contained line per entry. Format:
 `- YYYY-MM-DD · <action> · <pages touched> · <trigger>`
 
+- 2027-01-01 · LoyScan's process once outlived a restore (1 of 25 on an Android 16 emulator), so the agent ends it after 5 s · [[2027-01-01-restore-beside-the-database-in-use]], [[google-backup]] · #367
 - 2027-01-01 · Review of #367: a restore with a database file that couldn't be written leaves the one in use alone; a backup lost the property's protection too (#318); the widget page on restores · [[google-backup]], [[card-widget]], [[2027-01-01-restore-beside-the-database-in-use]] · #367
 - 2027-01-01 · the restricted-backup property is gone from the manifest: a restore in the full app's process is safe now, checked on an Android 16 emulator; what Android does with a broken-off restore · [[2027-01-01-restore-beside-the-database-in-use]], [[2026-12-30-restricted-backup-mode-stays]], [[2026-12-16-opt-in-google-backup]], [[decisions/_index]], [[index]], [[android-app]], [[architecture]], [[test-backup-on-a-device]] · #367
 - 2027-01-01 · a restored database waits in a folder of its own until LoyScan's next start, and restored pictures count as new, so a database opened during a restore costs nothing; Android's canonical-path and file-date traps · [[google-backup]], [[card-photos]], [[2026-12-30-restore-beside-an-old-write-ahead-file]], [[architecture]], [[test-harnesses-data]] · #367

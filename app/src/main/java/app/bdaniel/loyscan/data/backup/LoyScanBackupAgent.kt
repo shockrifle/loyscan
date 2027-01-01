@@ -4,7 +4,10 @@ import android.app.backup.BackupAgent
 import android.app.backup.BackupDataInput
 import android.app.backup.BackupDataOutput
 import android.app.backup.FullBackupDataOutput
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import app.bdaniel.loyscan.data.local.db.CardPhotoSweepCallback
 import app.bdaniel.loyscan.data.repository.DataStoreUserPreferencesRepository
 import app.bdaniel.loyscan.di.CardPhotosModule
@@ -14,6 +17,7 @@ import app.bdaniel.loyscan.di.PreferencesModule
 import app.bdaniel.loyscan.domain.CloudBackup
 import kotlinx.coroutines.runBlocking
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Decides what Android's backup takes (#24). A transfer to a new phone gets everything, as the rules files say. The
@@ -27,6 +31,7 @@ import java.io.File
 class LoyScanBackupAgent : BackupAgent() {
 
     private val restoredDatabase by lazy { RestoredDatabase.of(this) }
+    private var counted = false
 
     override fun onFullBackup(data: FullBackupDataOutput) {
         // LoyScan may not have been opened since a restore: its cards are the ones to back up (#367).
@@ -62,6 +67,8 @@ class LoyScanBackupAgent : BackupAgent() {
      * Android itself dates every restored file to January 1970, since it takes [mtime]'s seconds for milliseconds.
      */
     override fun onRestoreFile(data: ParcelFileDescriptor, size: Long, destination: File, type: Int, mode: Long, mtime: Long) {
+        if (!counted) restores.incrementAndGet()
+        counted = true
         val isDatabase = destination.name.startsWith(DatabaseModule.DATABASE_NAME)
         val isPicture = destination.parentFile?.name == CardPhotosModule.PHOTO_DIRECTORY
         super.onRestoreFile(
@@ -70,10 +77,28 @@ class LoyScanBackupAgent : BackupAgent() {
         )
     }
 
-    /** Called once everything has arrived, and not for a restore that broke off. Android ends the process after it. */
+    /** Called once everything has arrived, and not for a restore that broke off. */
     override fun onRestoreFinished() {
-        restoredDatabase.finish()
+        if (restoredDatabase.finish()) endTheProcessSoon()
         super.onRestoreFinished()
+    }
+
+    /**
+     * Android ends the process itself right after a restore, nearly always: one of 25 on an emulator lived on, with the old
+     * cards open (#367). Later, since Android clears the app's data when the process is gone before it has finished.
+     */
+    private fun endTheProcessSoon() {
+        val thisRestore = restores.get()
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (restores.get() == thisRestore) Process.killProcess(Process.myPid())
+        }, END_AFTER_MS)
+    }
+
+    private companion object {
+        const val END_AFTER_MS = 5_000L
+
+        /** Counts the restores in this process: a new one mustn't be cut off by the end of the one before. */
+        val restores = AtomicInteger()
     }
 
     // Key/value backup, which Android doesn't use here: the manifest says fullBackupOnly.

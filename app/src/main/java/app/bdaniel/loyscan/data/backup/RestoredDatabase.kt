@@ -38,15 +38,19 @@ class RestoredDatabase(private val inUse: File, filesDir: File) {
      * The restore has delivered everything: what it brought is the database from LoyScan's next start on. One that
      * brought no database leaves the one in use alone, and doesn't finish an earlier restore that broke off. Nor does one
      * with a file that isn't all there: Android goes on after a file it couldn't write, for want of space, and the
-     * database and its write-ahead file are only good together.
+     * database and its write-ahead file are only good together. Returns whether a database waits for the next start.
      */
-    fun finish(): Unit = synchronized(LOCK) {
-        if (expected.isEmpty()) return
+    fun finish(): Boolean = synchronized(LOCK) {
+        if (expected.isEmpty()) return false
         val whole = inUse.name in expected && expected.all { (name, size) -> File(arriving, name).length() == size }
         expected.clear()
-        if (!whole) return deleteUnfinished()
+        if (!whole) {
+            deleteUnfinished()
+            return false
+        }
         finished.deleteRecursively() // an earlier restore's, never opened
         move(arriving, finished)
+        return true
     }
 
     /**

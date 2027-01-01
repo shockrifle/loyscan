@@ -33,7 +33,8 @@ A placed widget can open the database at any moment of a restore, so the agent d
 1. `LoyScanBackupAgent.onRestoreFile` puts every `loyscan.db*` file in `files/restored_database.partial/`. A picture gets
    the current time as its date, or the photo sweep of an empty database would delete it ([[card-photos]]).
 2. `onRestoreFinished` renames the folder to `restored_database`. Android calls it only when everything has arrived, and
-   ends the process right after. A restore that broke off is never finished, so its files are never opened; the next
+   nearly always ends the process right after; if it doesn't, the agent ends it 5 s later. Not at once: Android clears the
+   app's data when the process is gone before it has finished. A restore that broke off is never finished, so its files are never opened; the next
    restore or backup deletes them. Android goes on after a file it couldn't write, so a database with
    a file missing or cut short is deleted too, and the one in use stays.
 3. `RestoredDatabase.takeOver` deletes the old database with the files beside it and moves the restored ones in, before
@@ -54,7 +55,8 @@ cards once LoyScan is opened.
 
 - `data/backup/LoyScanBackupAgentTest`: the real agent under `testing/BackupArchive.kt` ([[tdd]]): never on, no settings,
   unreadable settings, on and restored into an emptied app (also on Android 10), over the limit, turned off, and a new phone;
-  a restore with the database opened between its files, one broken off, two in a row, and a backup right after one (#367).
+  a restore with the database opened between its files, one broken off, two in a row, a backup right after one, and
+  a process that outlives one (#367).
 - `di/DatabaseModuleTest`: a takeover cut off is finished on the next start.
 - `data/backup/CloudBackupFilesTest`: the order, what fits, the archive's overhead, missing, foreign and unreadable files.
 - `BackupRulesTest`: the manifest and the two rules files.
