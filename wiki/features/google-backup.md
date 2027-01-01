@@ -34,8 +34,8 @@ A placed widget can open the database at any moment of a restore, so the agent d
    the current time as its date, or the photo sweep of an empty database would delete it ([[card-photos]]).
 2. `onRestoreFinished` renames the folder to `restored_database`. Android calls it only when everything has arrived, and
    ends the process right after. A restore that broke off is never finished, so its files are never opened; the next
-   restore or backup deletes them. Files that arrived without `loyscan.db` itself are deleted too: Android goes on after a
-   file it couldn't write.
+   restore or backup deletes them. Android goes on after a file it couldn't write, so a database with
+   a file missing or cut short is deleted too, and the one in use stays.
 3. `RestoredDatabase.takeOver` deletes the old database with the files beside it and moves the restored ones in, before
    anything opens the database: from `DatabaseModule.provideAppDatabase`, and from the agent before a backup, since
    LoyScan may not have been opened since. Cut off, it goes on where it stopped; a failed move is thrown.

@@ -227,6 +227,22 @@ class LoyScanBackupAgentTest {
     }
 
     @Test
+    fun aRestoreWhoseWriteAheadFileDidntArrive_leavesTheCardsAlone() = runBlocking<Unit> { // #367
+        killedWithTheDatabaseOpen { db -> db.loyaltyCardDao().insert(aLoyaltyCardEntity(id = cardId(2), label = "In the backup")) }
+        val backup = backUp(BackupTarget.NEW_PHONE)
+        relabelTheCard("Card in use")
+        val arriving = File(context.filesDir, "restored_database.partial/loyscan.db-wal")
+        var deleted = false
+
+        restore(context, LoyScanBackupAgent(), BackupTarget.NEW_PHONE, backup) { // as Android deletes a file it couldn't write
+            deleted = arriving.delete() || deleted
+        }
+
+        assertThat(deleted).isTrue()
+        assertThat(cardLabel()).isEqualTo("Card in use") // not the backup's database without its newest cards
+    }
+
+    @Test
     fun aRestoreAfterABrokenOne_takesNothingOfIt() = runBlocking<Unit> { // #367
         val backup = backUp(BackupTarget.NEW_PHONE)
         assertThat(backup.map { it.name }).doesNotContain("loyscan.db-wal")

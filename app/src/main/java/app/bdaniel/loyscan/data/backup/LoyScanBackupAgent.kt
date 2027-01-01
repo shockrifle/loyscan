@@ -65,7 +65,7 @@ class LoyScanBackupAgent : BackupAgent() {
         val isDatabase = destination.name.startsWith(DatabaseModule.DATABASE_NAME)
         val isPicture = destination.parentFile?.name == CardPhotosModule.PHOTO_DIRECTORY
         super.onRestoreFile(
-            data, size, if (isDatabase) restoredDatabase.fileFor(destination.name) else destination,
+            data, size, if (isDatabase) restoredDatabase.fileFor(destination.name, size) else destination,
             type, mode, if (isPicture) System.currentTimeMillis() else mtime,
         )
     }

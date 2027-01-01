@@ -22,12 +22,14 @@ class RestoredDatabase(private val inUse: File, filesDir: File) {
     // rules files allow, and it compares them as text. An app's own /data/user/0/... is /data/data/... there.
     private val arriving = File(filesDir.canonicalFile, "restored_database.partial")
     private val finished = File(filesDir, "restored_database")
-    private var receiving = false
 
-    /** Where the restored file [name] of the database goes, in place of its own folder. */
-    fun fileFor(name: String): File = synchronized(LOCK) {
-        if (!receiving) deleteUnfinished() // a broken restore's files aren't this one's
-        receiving = true
+    /** What this restore brings of the database: each file's name and size. */
+    private val expected = mutableMapOf<String, Long>()
+
+    /** Where the restored file [name] of the database, [size] bytes long, goes, in place of its own folder. */
+    fun fileFor(name: String, size: Long): File = synchronized(LOCK) {
+        if (expected.isEmpty()) deleteUnfinished() // a broken restore's files aren't this one's
+        expected[name] = size
         arriving.mkdirs()
         File(arriving, name)
     }
@@ -35,13 +37,14 @@ class RestoredDatabase(private val inUse: File, filesDir: File) {
     /**
      * The restore has delivered everything: what it brought is the database from LoyScan's next start on. One that
      * brought no database leaves the one in use alone, and doesn't finish an earlier restore that broke off. Nor does one
-     * whose database couldn't be written, for want of space: Android goes on with the next file, and a write-ahead file
-     * left without its database would be applied to the one in use.
+     * with a file that isn't all there: Android goes on after a file it couldn't write, for want of space, and the
+     * database and its write-ahead file are only good together.
      */
     fun finish(): Unit = synchronized(LOCK) {
-        if (!receiving) return
-        receiving = false
-        if (!File(arriving, inUse.name).isFile) return deleteUnfinished()
+        if (expected.isEmpty()) return
+        val whole = inUse.name in expected && expected.all { (name, size) -> File(arriving, name).length() == size }
+        expected.clear()
+        if (!whole) return deleteUnfinished()
         finished.deleteRecursively() // an earlier restore's, never opened
         move(arriving, finished)
     }
