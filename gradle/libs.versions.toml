@@ -1,12 +1,12 @@
 [versions]
 agp = "9.5.1"
 kotlin = "2.4.21"
-coreKtx = "1.19.1"
+coreKtx = "1.20.0"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 lifecycleRuntimeKtx = "2.10.0"
 activityCompose = "1.12.1"
-composeBom = "2026.09.00"
+composeBom = "2026.12.00"
 navigationCompose = "2.10.2"
 hilt = "2.60.1"
 hiltNavigationCompose = "1.4.0"
@@ -27,9 +27,9 @@ glance = "1.2.0"
 # Glance runs the widget in WorkManager and would resolve work-runtime 2.7.1, whose R8 rule drops the input merger's
 # constructor, so a release widget never loads (#331). 2.12.0 keeps it.
 work = "2.12.0"
-biometric = "1.1.0"
+biometric = "1.4.0"
 # MainActivity is a FragmentActivity for the biometric prompt (#20); Hilt alone would resolve fragment 1.5.1.
-fragment = "1.9.1"
+fragment = "1.9.2"
 # Test-only. coroutinesTest matches the kotlinx-coroutines-core version the app resolves.
 coroutinesTest = "1.9.0"
 turbine = "1.2.1"
